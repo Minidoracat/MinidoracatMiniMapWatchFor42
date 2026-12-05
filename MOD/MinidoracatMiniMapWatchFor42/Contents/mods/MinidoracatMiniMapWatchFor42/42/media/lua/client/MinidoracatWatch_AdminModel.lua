@@ -404,8 +404,8 @@ function M.ecoText(s)
     return T(s.sb.EcoKeepsMap and "Sum_EcoMap" or "Sum_Eco", what)
 end
 
--- 草稿下預裝會不會發生：有機率大於 0 的掉錶規則，而且預裝池（W.preloadPool：功能關閉的模組不裝）還有模組
--- （同玩家看的取得方式 C.acquireInfo 的條件）
+-- 草稿下預裝會不會發生：有機率大於 0 的掉錶規則，而且預裝池（W.preloadPool：功能關閉的模組不裝）還有模組。
+-- 同玩家看的取得方式 C.acquireInfo 的條件；那邊不比機率，是因為 W.guideList 的規則已經濾掉機率 0 的（A.lists）
 function M.preloadAny(s)
     local drops = false
     for _, r in ipairs(s.drops) do
