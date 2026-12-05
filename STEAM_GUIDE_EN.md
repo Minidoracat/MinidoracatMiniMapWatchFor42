@@ -92,10 +92,18 @@ No recipe to learn; needs a screwdriver, a surface and Electrical 3 (adjustable)
 [*] A Digital Watch you are wearing or have favorited is never used; the Battery must be full.
 [/list]
 The other six watches and the other modules are loot or zombie drops only (Carry Cores: see above).
+[h3]Dismantling[/h3]
+Take apart a map watch you don't need (any of the seven) with a screwdriver for 2 Scrap Electronics: "Dismantle Map Watch" in the crafting list. No surface or skill level needed, and "Allow crafting" doesn't affect it.
+[list]
+[*] Installed modules and the battery go back to your inventory first; the battery keeps its remaining charge, same as "Remove Battery".
+[*] A watch you are wearing or have favorited is never dismantled.
+[*] A watch with a module from a mod that was removed can't be dismantled (that module can't come out); add that mod back and it can.
+[/list]
 [h3]Zombie drops[/h3]
 [list]
 [*] The [b]first time a corpse is searched[/b], items roll by outfit.
 [*] Max 1 item per zombie by default.
+[*] Map watches dropped by zombies have a 25% chance by default to come with 1 or 2 random General modules installed. Modules for features the server turned off never appear, and they come out like any module you installed. Watches found in containers never come preloaded.
 [/list]
 Default rules:
 [table]
@@ -496,6 +504,7 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [tr][td]Amount[/td][td]Watches and modules Normal, cards Very Low[/td][/tr]
 [tr][td]Zombies carry map watch items[/td][td]On[/td][/tr]
 [tr][td]Max drops per zombie[/td][td]1[/td][/tr]
+[tr][td]Dropped watches with modules[/td][td]25%[/td][/tr]
 [/table]
 === ⚙️ For mod authors: API
 [list]
