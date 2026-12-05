@@ -228,6 +228,12 @@ F.missingTypes[MOD("GPS")] = true
 untouched("模組物品類型不存在：留在錶上", W.FAIL_MODULE, alice, wid, "std2", false)
 check(W.slotRecord(watch, "std2") ~= nil, "紀錄還在")
 F.missingTypes[MOD("GPS")] = nil
+-- 物品模組整個不在時，引擎找物品退到 Base 的同名物品（ScriptManager.java:1384-1395）：類型對不上就不拆，模組留在錶上
+local realInstance = instanceItem
+instanceItem = function(t) return t == MOD("GPS") and F.item("Base.GPS") or realInstance(t) end
+untouched("建出來的類型和紀錄不同（退到 Base 的同名物品）：留在錶上", W.FAIL_MODULE, alice, wid, "std2", false)
+check(alice.inv:getAllTypeRecurse("Base.GPS"):size() == 0, "沒有給出替代物品")
+instanceItem = realInstance
 
 -- 隨機序列：合法與不合法的指令混著跑，模組總數永遠守恆
 math.randomseed(42)

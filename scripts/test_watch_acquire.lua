@@ -551,6 +551,10 @@ do
     F.missingTypes["MinidoracatWatch.Module_Ledger"] = true
     check(not R.canDismantle(w), "模組登記還在、物品腳本不在（提供物品的 MOD 被移除）：這支錶不收")
     F.missingTypes["MinidoracatWatch.Module_Ledger"] = nil
+    local savedScript = F.scripts["MinidoracatWatch.Module_Ledger"]
+    F.scripts["MinidoracatWatch.Module_Ledger"] = F.scriptItem("Base.Module_Ledger") -- 引擎退到 Base 的同名物品
+    check(not R.canDismantle(w), "物品模組不在、找物品退到 Base 的同名物品：這支錶不收")
+    F.scripts["MinidoracatWatch.Module_Ledger"] = savedScript
     SB.Enabled = false
     check(not R.canDismantle(F.item(F.RIGHT)) and not MinidoracatWatch_dismantleShown(), "地圖錶系統關閉：不能拆、不列")
     SB.Enabled = true
@@ -698,7 +702,7 @@ do
     f:close()
     local scripts = {}
     for name, body in text:gmatch("craftRecipe%s+([%w_]+)%s*(%b{})") do
-        scripts[name] = { inputs = body:match("inputs%s*(%b{})") or "", outputs = body:match("outputs%s*(%b{})") or "" }
+        scripts[name] = { body = body, inputs = body:match("inputs%s*(%b{})") or "", outputs = body:match("outputs%s*(%b{})") or "" }
     end
     local n, matched, nScripts = 0, true, 0
     for out, name in pairs(R.RECIPES) do
@@ -745,6 +749,10 @@ do
     check(scripts.DismantleMinidoracatWatch ~= nil and not inR and nIds == 14 and onlyWatches, "拆解：14 支地圖手錶都列、不在 R.RECIPES")
     check(not dis.inputs:find("tags%[[^%]]*digital") and disWatch:find("mode:destroy", 1, true) and disWatch:find("IsNotWorn", 1, true)
         and disWatch:find("ItemCount", 1, true) and not dis.inputs:find("AllowFavorite", 1, true), "拆解：錶那格不用 tag；戴著的、收藏的不收")
+    -- 綁錯或沒綁 OnCreate：引擎只印 warn、錶照樣消耗，模組與電池消失（CraftRecipeData.java:420-432）
+    local function hook(k) return dis.body and dis.body:match("[\r\n]%s*" .. k .. "%s*=%s*([%w_.]+)") end
+    check(hook("OnTest") == "MinidoracatWatch_Recipe.canDismantle" and hook("OnCreate") == "MinidoracatWatch_Recipe.onDismantle"
+        and hook("OnAddToMenu") == "MinidoracatWatch_dismantleShown", "拆解：OnTest／OnCreate／OnAddToMenu 綁到拆解自己的函式")
     local scrapOut = tonumber(dis.outputs:match("item%s+(%d+)%s+Base%.ElectronicsScrap"))
     local scrapIn = tonumber(inputs:match("item%s+(%d+)%s+%[Base%.ElectronicsScrap%]"))
     check(scrapOut == 2 and scrapIn ~= nil and scrapOut < scrapIn, "拆解：回 2 個零件，少於做 ValuTech 用的")

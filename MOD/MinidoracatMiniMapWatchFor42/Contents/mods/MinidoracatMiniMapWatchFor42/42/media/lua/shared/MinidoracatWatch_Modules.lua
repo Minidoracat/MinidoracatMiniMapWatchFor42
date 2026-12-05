@@ -733,10 +733,13 @@ local function takeItem(player, item, container)
     if isServer() then sendRemoveItemFromContainer(container, item) end
 end
 
--- 槽位紀錄 → 建回的模組物品（還原 md）；類型沒登記或建不出來回 nil。拆下模組與拆解共用
+-- 槽位紀錄 → 建回的模組物品（還原 md）；類型沒登記或建不出來回 nil。拆下模組與拆解共用。
+-- 建出來的類型要和紀錄一樣：提供模組的物品模組整個不在時，引擎找物品會退到 Base 的同名物品（ScriptManager.java:1384-1395、
+-- 1418-1426），例如 OldParts.Battery 變成 Base.Battery
 local function moduleItem(rec)
     local def = rec and W.moduleByItem[rec.item]
     local item = def and instanceItem(def.item) -- LuaManager.java:5605
+    if item and item:getFullType() ~= def.item then return nil end
     if item and type(rec.md) == "table" then
         local md = item:getModData()
         for k, v in pairs(W.copyTable(rec.md)) do md[k] = v end

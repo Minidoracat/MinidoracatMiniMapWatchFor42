@@ -30,8 +30,9 @@ end
 -- ===== 拆解地圖手錶（配方 DismantleMinidoracatWatch；2026-12-05 使用者裁定，issue #1）=====
 -- 錶那格指名 14 支錶、不用 tag，R.protectWatches 不動它；不在 R.RECIPES（不受 AllowCraft／CraftLevel 管，同原版拆解）。
 -- OnTest：引擎對每格每個候選物品各問一次（CraftRecipeManager.java:782），螺絲起子那格也會來，不是錶就放行。
--- 裝著拆不下來的模組（類型沒登記，或登記還在、物品腳本已不在：提供模組的 MOD 被移除或改名）的錶不收，模組留在錶上
--- （模組總數守恆）。判準和 W.salvage 建回用的 instanceItem 一致：OnCreate 時錶已被消耗，那時才發現建不出來就晚了
+-- 裝著拆不下來的模組（類型沒登記，或物品腳本已不在：提供模組的 MOD 被移除或改名）的錶不收，模組留在錶上
+-- （模組總數守恆）。判準和 W.salvage 建回用的 moduleItem 一致：FindItem 找不到物品模組時會退到 Base 的同名物品，
+-- 所以比完整類型。OnCreate 時錶已被消耗，那時才發現建不出來就晚了
 function MinidoracatWatch_Recipe.canDismantle(item)
     if not W.enabled() then return false end
     if not W.isWatch(item) then return true end
@@ -40,7 +41,8 @@ function MinidoracatWatch_Recipe.canDismantle(item)
         local sm = getScriptManager()
         for id in pairs(slots) do
             local rec = W.slotRecord(item, id)
-            if rec and not (W.moduleByItem[rec.item] and sm:FindItem(rec.item)) then return false end
+            local s = rec and W.moduleByItem[rec.item] and sm:FindItem(rec.item)
+            if rec and not (s and s:getFullName() == rec.item) then return false end
         end
     end
     return true

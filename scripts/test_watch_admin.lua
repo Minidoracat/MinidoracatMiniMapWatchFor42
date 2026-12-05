@@ -246,6 +246,13 @@ do
     check(not find(M.summary(d, true), "已裝 1～2 個模組"), "summary: every general module's feature off, nothing to preload, no line")
     d.sb.RuleLight = 1
     check(find(M.summary(d, true), "已裝 1～2 個模組"), "summary: one feature left on, preload line back")
+    local savedDrops = d.drops
+    d.drops = {}
+    for _, r in ipairs(savedDrops) do
+        if string.sub(r.item, 1, 6) ~= "watch:" then d.drops[#d.drops + 1] = r end
+    end
+    check(#d.drops < #savedDrops and not find(M.summary(d, true), "已裝 1～2 個模組"), "summary: no rule drops a watch, no preload line")
+    d.drops = savedDrops
     for _, k in ipairs({ "RulePoi", "RuleNav", "RuleShare", "RuleScan", "RuleZombie" }) do d.sb[k] = base.sb[k] end
     d.sb.ZombiePreload = base.sb.ZombiePreload
     d.sb.ZombieDrops = false
@@ -1023,12 +1030,16 @@ do
         "zombies: drops off disables both number fields and drops a half-typed bad value")
     local preKey, descKey = "IGUI_MinidoracatWatch_Admin_Preload", "IGUI_MinidoracatWatch_Admin_Preload_desc"
     local savedPre, savedDesc = TR[preKey], TR[descKey]
+    TR[preKey] = string.rep("Preload ", 5) -- 40 字＝280px：比 200 寬、在頁寬 42% 以內
+    S6, zp, c6 = zombiesPage()
+    check(c6.ZombiePreload.x == mw(TR[preKey]) + 16 and c6.ZombieDropCap.x == c6.ZombiePreload.x,
+        "zombies: a label wider than 200 widens both label columns instead of being cut")
     TR[preKey], TR[descKey] = string.rep("Preload ", 20), string.rep("說明", 600)
     S6, zp, c6 = zombiesPage()
     local bottom = 0
     for _, ch in pairs(zp:getChildren()) do bottom = math.max(bottom, ch:getY() + ch:getHeight()) end
-    check(c6.ZombiePreload.x == c6.ZombieDropCap.x and c6.ZombiePreload.x <= math.floor(zp.width * 0.42),
-        "zombies: a long label is fitted and the two fields stay aligned")
+    check(c6.ZombiePreload.x == c6.ZombieDropCap.x and c6.ZombiePreload.x == math.floor(zp.width * 0.42),
+        "zombies: a too-long label stops at 42% of the page and the two fields stay aligned")
     check(bottom > S6.scrolls.zombies.height and zp.height >= bottom,
         "zombies: content taller than the view grows the pane, so the editor and buttons scroll into reach")
     TR[preKey], TR[descKey] = savedPre, savedDesc
