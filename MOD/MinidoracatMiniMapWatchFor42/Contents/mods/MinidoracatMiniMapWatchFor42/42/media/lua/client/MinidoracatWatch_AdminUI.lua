@@ -733,6 +733,12 @@ local function buildZombies(S, p)
     text(p, unit, dx + 68, y + (CH - FH) / 2, "textMuted")
     local hx = dx + 68 + measure(unit) + 12
     y = math.max(y + ROW + 2, para(p, T("DropCap_desc"), hx, y + (CH - FH) / 2, w - hx) + 4)
+    -- 掉落的地圖手錶預裝模組（2026-12-05）：同上一列的排法，單位是 %
+    local px = labeled(p, T("Preload"), 0, y, 200)
+    sbField(S, p, px, y, 60, "ZombiePreload")
+    text(p, "%", px + 68, y + (CH - FH) / 2, "textMuted")
+    local phx = px + 68 + measure("%") + 12
+    y = math.max(y + ROW + 2, para(p, T("Preload_desc"), phx, y + (CH - FH) / 2, w - phx, "textMuted") + 4)
     text(p, T("Rules"), 0, y, "text")
     y = y + FH + 6
     -- 批量列：全選｜機率設為／乘以｜數值｜套用｜刪除選取（已選幾條放在下一行）

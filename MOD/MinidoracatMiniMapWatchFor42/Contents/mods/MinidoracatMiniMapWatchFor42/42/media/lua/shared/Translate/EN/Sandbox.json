@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "When a corpse is searched for the first time, items are added following the drop rules in the server settings file (13 rules by default, grouped by the zombie's outfit). Corpses that were already searched are not affected.\nRules file: Zomboid/Lua/MinidoracatWatch/server name/server-settings.json (sp_save name in singleplayer); a default one is written if it is missing.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Max drops per zombie",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "When a zombie matches several rules, chances are rolled in order and stop once this many items dropped.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Dropped watches with modules (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Share of map watches dropped by zombies that already have 1 or 2 random General modules installed. Modules whose feature is turned off are never picked. They come out like any installed module. 0 = never.",
     "Sandbox_MinidoracatWatch_RuleLight": "Feature: Light",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "The Light Module's lamp: lights up the area around you; nearby players who can see you see it too (same as a vanilla flashlight).\nModule required: the Light Module must sit in a valid slot of a worn, charged watch.\nOff: nobody can turn the light on; lights that are on go out.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Module required",

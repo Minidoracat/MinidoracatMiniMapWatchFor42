@@ -652,4 +652,48 @@ check(W.applyUnlock(wp, "wt2", give(wp, "MinidoracatWatch.UnlockCard_Adv"):getID
     and W.slotValid(wp, W.slotById.wt2) and API.getWatchModuleState(wp, "weight2") == "active", "負重槽 II 用進階槽卡開啟")
 SB.SlotWt1, SB.SlotWt2, SB.SlotWt3, SB.SlotCore = nil, nil, nil, nil
 
+-- ===== 拆解地圖手錶（W.salvage，2026-12-05 issue #1）：配方 OnCreate 時錶已被引擎消耗，模組與電池退給玩家 =====
+F.mode = "server"
+F.reset()
+local sp = F.player("sal", 0)
+local function salvaged(charge, cap)
+    local w = F.item(F.LEFT) -- 已被移出容器：不在任何背包
+    if charge then W.setCharge(w, charge) end
+    if cap then w:getModData()[W.CAP_KEY] = cap end
+    return w
+end
+local sw = salvaged(0.5, 0.3) -- 裝入時 0.3、後來充到 0.5：退的電池不超過裝入時
+sw:getModData()[W.SLOTS_KEY] = { std1 = { id = "ledger", item = MOD("Ledger"), md = { serial = "S-1" } },
+    std2 = { id = "gps", item = MOD("GPS") },
+    gone = { id = "comm", item = MOD("Comm") } } -- 孤立槽位（提供槽位的 MOD 被移除）裡的模組照樣退
+W.salvage(sp, sw)
+local function count(t) return sp.inv:getAllTypeRecurse(t):size() end
+local led = sp.inv:getAllTypeRecurse(MOD("Ledger"))
+check(led:size() == 1 and led:get(0):getModData().serial == "S-1" and count(MOD("GPS")) == 1 and count(MOD("Comm")) == 1,
+    "拆解：三個模組（含孤立槽位裡的）都建回背包，modData 還原")
+local bats = sp.inv:getAllTypeRecurse(W.BATTERY_TYPE)
+check(bats:size() == 1 and bats:get(0):getCurrentUses() == W.batteryUses(0.3, F.BATTERY_DELTA, 142),
+    "電池照裝入時的電量退、整數格（擋用錶充電池）")
+check(#F.added == 4 and W.slotsOf(sw) == nil and sw:getModData()[W.CAP_KEY] == nil and W.charge(sw) == nil,
+    "伺服器每件送新增封包；錶上的模組、電池紀錄清掉")
+local n0 = #sp.inv.items
+W.salvage(sp, sw)
+check(#sp.inv.items == n0, "同一支錶再呼叫一次：不會多給")
+W.salvage(sp, salvaged())
+check(#sp.inv.items == n0 + 1 and sp.inv.items[#sp.inv.items]:getCurrentUses() == 142, "出廠的錶（沒有電量紀錄＝滿電）：退一顆滿電電池")
+W.salvage(sp, salvaged(W.NO_BATTERY))
+check(#sp.inv.items == n0 + 1, "沒電池、沒模組：什麼都不給")
+local odd = salvaged(W.NO_BATTERY)
+odd:getModData()[W.SLOTS_KEY] = { std1 = { id = "ledger", item = "Base.Katana" } }
+W.salvage(sp, odd)
+check(#sp.inv.items == n0 + 1 and count("Base.Katana") == 0, "紀錄被改成其他物品：不憑空變出物品")
+F.mode = "client"
+local cw = salvaged(0.5)
+cw:getModData()[W.SLOTS_KEY] = { std1 = { id = "ledger", item = MOD("Ledger") } }
+W.salvage(sp, cw)
+check(#sp.inv.items == n0 + 1 and W.slotRecord(cw, "std1") ~= nil, "MP 客戶端：不動")
+F.mode = "server"
+W.salvage(sp, F.item("Base.WristWatch_Left_DigitalBlack"))
+check(#sp.inv.items == n0 + 1, "不是地圖手錶：不動")
+
 F.finish("test_watch_modules")

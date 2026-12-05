@@ -457,3 +457,7 @@ option MinidoracatWatch.ZombieDrops
 
 option MinidoracatWatch.ZombieDropCap
 {type = integer, min = 1, max = 5, default = 1, page = MinidoracatWatchAcquire, translation = MinidoracatWatch_ZombieDropCap,}
+
+/* 殭屍掉的地圖手錶有幾 % 已裝 1～2 個一般模組（0＝不預裝；shared/MinidoracatWatch_DropData.lua 的 W.preloadChance） */
+option MinidoracatWatch.ZombiePreload
+{type = integer, min = 0, max = 100, default = 25, page = MinidoracatWatchAcquire, translation = MinidoracatWatch_ZombiePreload,}

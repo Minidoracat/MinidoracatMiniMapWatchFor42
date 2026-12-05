@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "死体を初めて調べたとき、サーバー設定ファイルのドロップルール（初期設定は服装グループごとの 13 件）に従ってアイテムを入れます。すでに調べた死体には影響しません。\nルールファイル：Zomboid/Lua/MinidoracatWatch/サーバー名/server-settings.json（シングルプレイは sp_セーブ名）。ない場合は初期設定のファイルを自動で書き出します。",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "ゾンビ 1 体あたりの最大ドロップ数",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "1 体のゾンビが複数のルールに当てはまるときは順に確率を判定し、この数に達したら止めます。",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "ドロップしたマップウォッチのモジュール搭載率（%%）",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "ゾンビが落とすマップウォッチのうち、ランダムな一般モジュールが 1～2 個取り付け済みのものの割合。機能がオフのモジュールは選ばれません。取り付け済みのモジュールは自分で付けたものと同じく取り外せます。0＝なし。",
     "Sandbox_MinidoracatWatch_RuleLight": "機能：ライト",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "ライトモジュールの明かり：点灯すると周囲を照らし、近くにいてあなたが見えるプレイヤーにも見えます（バニラの懐中電灯と同じ）。\nモジュール必須：身に着けた、電池のあるウォッチの有効なスロットにライトモジュールを装着する必要があります。\nオフ：誰も点灯できず、点灯中のライトは消えます。",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "モジュール必須",

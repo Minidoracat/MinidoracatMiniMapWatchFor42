@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Quando um cadáver é revistado pela primeira vez, itens são adicionados seguindo as regras de drop do arquivo de configurações do servidor (13 regras por padrão, agrupadas pelo traje do zumbi). Cadáveres que já foram revistados não são afetados.\nArquivo de regras: Zomboid/Lua/MinidoracatWatch/nome do servidor/server-settings.json (nome do sp_save no modo um jogador); um arquivo padrão é criado se não existir.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Máx. de drops por zumbi",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Quando um zumbi se encaixa em várias regras, as chances são sorteadas em ordem e param quando essa quantidade de itens tiver dropado.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Relógios dropados com módulos (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Parcela de relógios-mapa dropados por zumbis que já vêm com 1 ou 2 módulos Gerais aleatórios instalados. Módulos cuja função está desativada nunca são escolhidos. Eles podem ser removidos como qualquer módulo instalado. 0 = nunca.",
     "Sandbox_MinidoracatWatch_RuleLight": "Função: Luz",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "A lâmpada do Módulo de Luz: ilumina a área ao seu redor; jogadores próximos que conseguem ver você também a veem (igual a uma lanterna original).\nRequer módulo: o Módulo de Luz precisa estar num espaço válido de um relógio no pulso e com carga.\nDesligado: ninguém pode ligar a luz; as luzes acesas se apagam.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Requer módulo",

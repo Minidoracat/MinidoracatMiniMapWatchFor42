@@ -181,3 +181,22 @@ function W.dropItemType(id)
     if kind == "card" then return W.CARD_TYPES[rest] end
     return nil
 end
+
+-- 殭屍掉的地圖手錶預裝模組（2026-12-05 使用者裁定，issue #1）：沙盒 ZombiePreload% 的錶已裝 1～2 個一般模組。
+-- 伺服器生成（server/MinidoracatWatch_Drops.lua 的 D.preload）與玩家看的取得方式（C.acquireInfo）共用
+W.PRELOAD_SLOTS = { "std1", "std2" } -- 標準槽：免費、一定有效
+function W.preloadChance()
+    local n = tonumber(W.sandbox("ZombiePreload", 25))
+    if not n or n ~= n then return 25 end
+    return math.max(0, math.min(100, math.floor(n)))
+end
+
+-- 會預裝的模組：一般模組去掉這台伺服器關掉作用的（W.moduleOff：功能關閉的模組對玩家沒用）
+function W.preloadPool()
+    local out = {}
+    for _, id in ipairs(W.GENERAL_MODULES) do
+        local def = W.modules[id]
+        if def and not W.moduleOff(def) then out[#out + 1] = id end
+    end
+    return out
+end

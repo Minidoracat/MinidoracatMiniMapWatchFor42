@@ -262,6 +262,18 @@ check(C.pctText(2) == "2" and C.pctText(2 / 6) == "0.33" and C.pctText(0.05) == 
     and C.pctText(0.0001) == "<0.001", "機率的寫法：整數不帶小數、0.1 以上兩位、更小三位")
 local bat = C.acquireInfo(W.BATTERY_TYPE)
 check(bat.vanilla == true and #bat.loot == 0 and bat.craft == false, "電池：原版物品、不在本 MOD 的分佈表、不能製作")
+-- 殭屍掉的地圖手錶可能已預裝（2026-12-05）：有掉錶的規則才寫；只寫會預裝的一般模組；開放程度 3 帶 %
+check(C.acquireInfo(MOD("Comm")).preload == nil, "沒有掉錶的規則：不寫預裝")
+W.clientLists.drops[#W.clientLists.drops + 1] = { group = "army", item = "watch:ranger", chance = 2 }
+check(C.acquireInfo(MOD("Comm")).preload == 25 and C.acquireInfo(MOD("Eco")).preload == nil
+    and C.acquireInfo(W.watchType("Ranger")).preload == nil, "開放程度 3：一般模組寫預裝的 %；核心模組、錶不寫")
+SB.ZombiePreload = 0
+check(C.acquireInfo(MOD("Comm")).preload == nil, "預裝 0%：不寫")
+SB.ZombiePreload, SB.RuleLight = nil, 2
+check(C.acquireInfo(MOD("Light")).preload == nil and C.acquireInfo(MOD("Comm")).preload == 25, "照明功能關閉：照明模組不在預裝池")
+SB.RuleLight, SB.AcquireGuide = nil, nil
+check(C.acquireInfo(MOD("Comm")).preload == true and acquire("comm"):find("\nIGUI_MinidoracatWatch_Guide_Preload\n", 1, true),
+    "開放程度 2：不寫 %；面板說明在殭屍那句後面多一句")
 W.clientLists.drops, W.clientLists.dropCap, W.clientLists.lootItems, SB.AcquireGuide = nil, nil, {}, nil
 end
 
@@ -1622,6 +1634,10 @@ MinidoracatEconomy, W.econStatus, C.Pay.sheet, C.Pay.busy, SB.SlotExt = nil, nil
     check(texts(MOD("Eco")):find("Tier_veryRare", 1, true) and commText:find("Guide_Pct|2", 1, true)
         and commText:find("Guide_NoteCap|1", 1, true) and commText:find("Guide_NoteTier", 1, true),
         "開放程度 3：稀有度、每隻的機率、每隻上限")
+    W.clientLists.drops = { { group = "army", item = "watch:any", chance = 1 } }
+    local ledText = texts(MOD("Ledger"))
+    check(ledText:find("Guide_PreloadPct|25", 1, true) and not ledText:find("Guide_ZombieNone", 1, true)
+        and not texts(MOD("Eco")):find("Preload", 1, true), "開放程度 3：殭屍不帶、只可能預裝的模組寫預裝的 %，不寫殭屍不帶；核心模組沒有")
     gb:forceClick()
     check(G.win ~= nil and G.win.onTop and G.current == want, "開著時再按「取得方式」：同一個視窗拉到最上面")
     local action = MinidoracatWatchSound.SECTION.actions[1]

@@ -600,6 +600,27 @@ F.mode = "server"
 getSandboxOptions = nil
 for _, e in ipairs(W.SOLO_PROFILE) do SBS[e.key] = savedSolo[e.key] end
 
+F.print("情境十七：拆解地圖手錶與預裝模組（2026-12-05，issue #1）→ 殭屍掉的錶預裝的模組能拆下；"
+    .. "拆解配方的 OnCreate 把錶上的模組與電池退回，模組總數守恆")
+F.load("shared/MinidoracatWatch_Recipe.lua")
+local dw = corpse.items[1]
+local pre = W.slotRecord(dw, "std1")
+check(pre and pre.id == "ledger" and W.slotRecord(dw, "std2") == nil,
+    "情境十的屍體：錶已預裝一個模組（每一擲都中：裝 1 個、名錄進標準槽 1）")
+local dz = F.player("dz", 0)
+dz.inv:AddItem(dw)
+dz.inv:AddItem(F.item("Base.Screwdriver"))
+local gpsMod = dz.inv:AddItem(F.item("MinidoracatWatch.Module_GPS"))
+check(W.applyModuleChange(dz, dw:getID(), "std2", true, gpsMod:getID()) == true, "再自己裝一個定位模組")
+W.setCharge(dw, 0.5)
+dz.inv:DoRemoveItem(dw) -- 引擎先把錶移出容器才呼叫 OnCreate（CraftRecipeData.java:785）
+MinidoracatWatch_Recipe.onDismantle({ getAllConsumedItems = function() return F.javaList({ dw }) end }, dz)
+local function has(t) return dz.inv:getAllTypeRecurse(t):size() end
+local batt = dz.inv:getAllTypeRecurse(W.BATTERY_TYPE)
+check(has("MinidoracatWatch.Module_Ledger") == 1 and has("MinidoracatWatch.Module_GPS") == 1 and batt:size() == 1
+    and batt:get(0):getCurrentUses() == W.batteryUses(0.5, F.BATTERY_DELTA, 142) and W.slotsOf(dw) == nil,
+    "拆解：預裝的與自己裝的模組都退回、半格電退一顆同電量的電池、錶上沒有紀錄")
+
 F.print()
 if F.failures > 0 then
     F.print(F.failures .. " 項失敗")

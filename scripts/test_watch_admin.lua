@@ -204,7 +204,7 @@ do
     check(has(s, "電池：滿電約 72 小時（現實時間），離線時不耗電，暫停時不耗電"), "summary: battery line")
     check(has(s, "模組耗電：建議值，開燈時 +100%"), "summary: drains at defaults")
     check(has(s, "戰利品：7 款地圖手錶都會出現"), "summary: all seven styles in loot")
-    check(has(s, "殭屍掉落：13 條規則，每隻最多 1 件"), "summary: drops")
+    check(has(s, "殭屍掉落：13 條規則，每隻最多 1 件") and has(s, "掉落的地圖手錶：25% 已裝 1～2 個模組"), "summary: drops, preload line")
     check(has(s, "充電：只能換電池"), "summary: charge defaults to battery swaps only")
     s = M.summary(base, true)
     check(has(s, "擴充槽：租用每 7 天 60 倖存幣，或買斷 400 倖存幣"), "summary: rent and buy with Economy")
@@ -235,7 +235,11 @@ do
     s = M.summary(d, true)
     check(has(s, "進階槽：經濟系統，但買斷和租用都沒有開放"), "summary: economy with nothing on sale")
     check(has(s, "模組耗電：已調整 1 項，開燈時 +100%"), "summary: tuned drains counted")
-    check(has(s, "殭屍掉落：關閉") and has(s, "戰利品：6 款地圖手錶會出現"), "summary: drops off, six styles")
+    check(has(s, "殭屍掉落：關閉") and not find(s, "已裝 1～2 個模組") and has(s, "戰利品：6 款地圖手錶會出現"),
+        "summary: drops off (no preload line), six styles")
+    d.sb.ZombieDrops, d.sb.ZombiePreload = true, 0
+    check(not find(M.summary(d, true), "已裝 1～2 個模組"), "summary: preload 0 has no line")
+    d.sb.ZombieDrops = false
     check(has(s, "充電：車上約 6 小時充滿"), "summary: charge line names the car hours")
     check(has(s, "沒電時：所有功能停用"), "summary: dead mode line")
     d.sb.SlotExtCard = true

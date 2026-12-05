@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Quand un cadavre est fouillé pour la première fois, des objets sont ajoutés selon les règles de butin du fichier de réglages du serveur (13 règles par défaut, regroupées selon la tenue du zombie). Les cadavres déjà fouillés ne sont pas concernés.\nFichier des règles : Zomboid/Lua/MinidoracatWatch/nom du serveur/server-settings.json (nom de sp_save en solo) ; un fichier par défaut est créé s'il est absent.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Butin max par zombie",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Quand un zombie correspond à plusieurs règles, les chances sont tirées dans l'ordre et s'arrêtent une fois ce nombre d'objets obtenu.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Montres lâchées avec modules (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Part des montres-cartes lâchées par les zombies qui ont déjà 1 ou 2 modules de base aléatoires installés. Les modules dont la fonction est désactivée ne sont jamais choisis. Ils se retirent comme tout module installé. 0 = jamais.",
     "Sandbox_MinidoracatWatch_RuleLight": "Fonction : éclairage",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "La lampe du Module d'éclairage : éclaire la zone autour de vous ; les joueurs proches qui vous voient la voient aussi (comme une torche classique).\nModule requis : le Module d'éclairage doit se trouver dans un emplacement valide d'une montre portée et chargée.\nDésactivé : personne ne peut allumer la lampe ; les lampes allumées s'éteignent.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Module requis",

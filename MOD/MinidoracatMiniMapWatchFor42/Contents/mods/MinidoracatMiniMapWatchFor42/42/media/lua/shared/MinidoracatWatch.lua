@@ -379,7 +379,8 @@ function W.batteryUses(charge, useDelta, maxUses)
     return n
 end
 
-local function giveBattery(player, charge)
+-- 拆解配方（W.salvage）也用：退的電池照同一套整數格
+function W.giveBattery(player, charge)
     local inv = player:getInventory()
     local battery = instanceItem(W.BATTERY_TYPE) -- LuaManager.java:5605
     if not battery or not inv then return end
@@ -417,12 +418,12 @@ function W.applyBatteryChange(player, watchId, install, batteryId)
         if isServer() then sendRemoveItemFromContainer(container, battery) end
         W.setCharge(watch, charge)
         watch:getModData()[W.CAP_KEY] = charge
-        if back then giveBattery(player, back) end
+        if back then W.giveBattery(player, back) end
     else
         if old == nil then return false, W.FAIL_NO_BATTERY end
         W.setCharge(watch, W.NO_BATTERY)
         watch:getModData()[W.CAP_KEY] = nil
-        giveBattery(player, back)
+        W.giveBattery(player, back)
     end
     -- 只有伺服器能同步 modData：sendToRelative 給玩家附近的所有連線（含本人），客戶端以容器＋物品 ID
     -- 找到同一件物品後整表覆蓋（LuaManager.java:12326-12334、SyncItemModDataPacket；單機是 no-op）

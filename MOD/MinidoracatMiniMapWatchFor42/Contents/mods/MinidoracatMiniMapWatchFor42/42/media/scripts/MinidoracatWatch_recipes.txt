@@ -115,4 +115,34 @@ module Base
             item 1 MinidoracatWatch.MapWatch_ValuTech_Left,
         }
     }
+
+    /*
+        拆解地圖手錶（2026-12-05 使用者裁定，issue #1）：七款錶左右手 14 個物品 → 2 個電子零件，裝著的模組與電池退回
+        （OnCreate＝MinidoracatWatch_Recipe.onDismantle → W.salvage）。
+        - 版型照原版 recipes_electrical.txt:37-54 DismantleElectronics（拆解動作、60、手上做、電學經驗 2、不需要技能）。
+        - 錶那格指名、不用 tag：shared/MinidoracatWatch_Recipe.lua 的 R.protectWatches 只拿掉因為 tag 才收的地圖手錶。
+        - 不在 R.RECIPES：不受沙盒「允許製作」與電學等級管；螺絲起子固定要（不看 NeedScrewdriver，那是裝拆模組用的）。
+        - flags[IsNotWorn]＝戴著、拿在手上的不收；收藏的不收（沒寫 AllowFavorite）。屍體容器裡的引擎不檢查穿戴（同 ValuTech 那條）。
+        - OnTest＝總開關，且裝著拆不下來的模組（類型沒登記）的錶不收。產出 2 個零件，少於做 ValuTech 用的 3 個。
+    */
+    craftRecipe DismantleMinidoracatWatch
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        OnCreate = MinidoracatWatch_Recipe.onDismantle,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.MapWatch_ValuTech_Left;MinidoracatWatch.MapWatch_ValuTech_Right;MinidoracatWatch.MapWatch_Paws_Left;MinidoracatWatch.MapWatch_Paws_Right;MinidoracatWatch.MapWatch_Nexus_Left;MinidoracatWatch.MapWatch_Nexus_Right;MinidoracatWatch.MapWatch_Spiffo_Left;MinidoracatWatch.MapWatch_Spiffo_Right;MinidoracatWatch.MapWatch_Ranger_Left;MinidoracatWatch.MapWatch_Ranger_Right;MinidoracatWatch.MapWatch_Luthex_Left;MinidoracatWatch.MapWatch_Luthex_Right;MinidoracatWatch.MapWatch_BB3000_Left;MinidoracatWatch.MapWatch_BB3000_Right] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 2 Base.ElectronicsScrap,
+        }
+    }
 }

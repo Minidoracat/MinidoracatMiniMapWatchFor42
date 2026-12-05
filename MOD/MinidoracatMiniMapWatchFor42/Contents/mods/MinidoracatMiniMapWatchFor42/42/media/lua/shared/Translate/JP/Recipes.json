@@ -2,5 +2,6 @@
     "CraftMinidoracatWatchLedger": "ディレクトリモジュールを作る",
     "CraftMinidoracatWatchComm": "通信モジュールを作る",
     "CraftMinidoracatWatchLight": "ライトモジュールを作る",
-    "CraftMinidoracatWatchValuTech": "ValuTech マップウォッチを作る"
+    "CraftMinidoracatWatchValuTech": "ValuTech マップウォッチを作る",
+    "DismantleMinidoracatWatch": "マップウォッチを分解"
 }

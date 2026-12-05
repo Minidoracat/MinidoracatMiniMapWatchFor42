@@ -648,7 +648,7 @@ function C.dropShare(id, fullType)
     return W.dropItemType(id) == fullType and 1 or 0
 end
 
--- 回 { level, loot = { { place, tier? } … }, vanilla?, drops = { { group, pct?, random } … }, dropCap?, craft = 電學等級 | false }；
+-- 回 { level, loot = { { place, tier? } … }, vanilla?, drops = { { group, pct?, random } … }, dropCap?, preload?, craft = 電學等級 | false }；
 -- 開放程度 1 或系統關閉回 nil。place 是翻譯好的地點名（同名的表合成一筆、留最常見的）
 function C.acquireInfo(fullType)
     local level = W.guideLevel()
@@ -674,6 +674,19 @@ function C.acquireInfo(fullType)
         end
     end
     if rates and #info.drops > 0 then info.dropCap = W.guideList("dropCap") end
+    -- 殭屍掉的地圖手錶可能已裝好這個模組（2026-12-05）：只寫會預裝的一般模組，而且有規則會掉錶。開放程度 3 帶 %（W.preloadChance）
+    local def = W.moduleByItem[fullType]
+    local chance = def and W.preloadChance() or 0
+    if chance > 0 then
+        local pooled = false
+        for _, id in ipairs(W.preloadPool()) do pooled = pooled or id == def.id end
+        for _, r in ipairs(pooled and W.guideList("drops") or {}) do
+            if string.sub(tostring(r.item), 1, 6) == "watch:" then
+                info.preload = rates and chance or true
+                break
+            end
+        end
+    end
     local R = MinidoracatWatch_Recipe -- Recipe 是 shared 檔，遊戲裡一定比本檔先載入
     if R and R.RECIPES[fullType] and R.canCraft() then info.craft = R.level() end
     return info
@@ -716,6 +729,9 @@ function C.acquireLines(id)
             end
         end
         out[#out + 1] = getText("IGUI_MinidoracatWatch_Acquire_Zombie", table.concat(groups, sep))
+    end
+    if info.preload then
+        out[#out + 1] = getText("IGUI_MinidoracatWatch_Guide_Preload")
     end
     if info.craft then
         out[#out + 1] = info.craft > 0 and getText("IGUI_MinidoracatWatch_Acquire_Craft", tostring(info.craft))

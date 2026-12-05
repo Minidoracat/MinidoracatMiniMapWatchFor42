@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Wird eine Leiche zum ersten Mal durchsucht, werden Gegenstände nach den Drop-Regeln in der Servereinstellungsdatei hinzugefügt (standardmäßig 13 Regeln, gruppiert nach dem Outfit des Zombies). Bereits durchsuchte Leichen sind nicht betroffen.\nRegeldatei: Zomboid/Lua/MinidoracatWatch/Servername/server-settings.json (im Einzelspieler der sp_save-Name); fehlt sie, wird eine Standarddatei geschrieben.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Max. Drops pro Zombie",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Passt ein Zombie zu mehreren Regeln, wird der Reihe nach gewürfelt und gestoppt, sobald so viele Gegenstände gedroppt sind.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Gedroppte Uhren mit Modulen (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Anteil der von Zombies gedroppten Kartenuhren, in denen bereits 1 oder 2 zufällige Standardmodule eingebaut sind. Module, deren Funktion deaktiviert ist, werden nie gewählt. Sie lassen sich wie jedes eingebaute Modul ausbauen. 0 = nie.",
     "Sandbox_MinidoracatWatch_RuleLight": "Funktion: Licht",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "Die Lampe des Lichtmoduls: erhellt die Umgebung um dich; Spieler in der Nähe, die dich sehen, sehen es auch (wie eine Taschenlampe aus dem Grundspiel).\nModul nötig: Das Lichtmodul muss in einem gültigen Slot einer getragenen, geladenen Uhr stecken.\nAus: Niemand kann das Licht einschalten; eingeschaltete Lichter gehen aus.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Modul nötig",

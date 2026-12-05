@@ -162,10 +162,15 @@ function G.layout(fullType, width)
         end
     end
     y = heading(ops, "skull", T("Guide_Zombie"), y)
-    if #info.drops == 0 then
+    if #info.drops == 0 and not info.preload then
         y = para(UI, ops, T("Guide_ZombieNone"), INDENT, y, width - INDENT, "textMuted")
     else
         for _, d in ipairs(info.drops) do y = row(UI, ops, C.groupName(d.group), zombieValue(d), y, width) end
+        -- 殭屍掉的地圖手錶可能已裝好這個模組（C.acquireInfo 的 preload：開放程度 3 是 %，2 是 true）
+        if info.preload then
+            local s = info.preload == true and T("Guide_Preload") or T("Guide_PreloadPct", tostring(info.preload))
+            y = para(UI, ops, s, INDENT, y, width - INDENT, "text")
+        end
     end
     y = heading(ops, "screwdriver", T("Guide_Craft"), y)
     local craft = info.craft and (info.craft > 0 and T("Acquire_Craft", tostring(info.craft)) or T("Acquire_CraftAny"))

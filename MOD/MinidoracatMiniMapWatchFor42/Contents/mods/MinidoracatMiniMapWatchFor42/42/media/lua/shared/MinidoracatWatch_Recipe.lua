@@ -27,16 +27,52 @@ function MinidoracatWatch_recipeShown()
     return MinidoracatWatch_Recipe.canCraft()
 end
 
+-- ===== 拆解地圖手錶（配方 DismantleMinidoracatWatch；2026-12-05 使用者裁定，issue #1）=====
+-- 錶那格指名 14 支錶、不用 tag，R.protectWatches 不動它；不在 R.RECIPES（不受 AllowCraft／CraftLevel 管，同原版拆解）。
+-- OnTest：引擎對每格每個候選物品各問一次（CraftRecipeManager.java:782），螺絲起子那格也會來，不是錶就放行。
+-- 裝著拆不下來的模組（類型沒登記：提供模組的 MOD 被移除）的錶不收，模組留在錶上（模組總數守恆）
+function MinidoracatWatch_Recipe.canDismantle(item)
+    if not W.enabled() then return false end
+    if not W.isWatch(item) then return true end
+    local slots = W.slotsOf(item)
+    if slots then
+        for id in pairs(slots) do
+            local rec = W.slotRecord(item, id)
+            if rec and not W.moduleByItem[rec.item] then return false end
+        end
+    end
+    return true
+end
+
+function MinidoracatWatch_dismantleShown()
+    return W.enabled()
+end
+
+-- OnCreate 只在權威端跑：MP 伺服器的 complete、單機的 perform（ISHandcraftAction.lua:195-197、214-217、237）。
+-- 這時錶已被移出容器（CraftRecipeData.java:785 的 destroyAllSurvivingDestroyInputs 早於 luaCallOnCreate），
+-- 物件與 modData 還在，從消耗清單拿（同原版 RecipeCodeOnCreate.dismantleFlashlight，:133-143）
+function MinidoracatWatch_Recipe.onDismantle(data, character)
+    local used = data:getAllConsumedItems()
+    for i = 0, used:size() - 1 do
+        local item = used:get(i)
+        if W.isWatch(item) then W.salvage(character, item) end
+    end
+end
+
+-- OnAddToMenu 名稱 → 同一個條件（Neat Crafting 代問用）
+R.SHOWN = { MinidoracatWatch_recipeShown = MinidoracatWatch_recipeShown,
+    MinidoracatWatch_dismantleShown = MinidoracatWatch_dismantleShown }
+
 -- Neat Crafting（Workshop 3502080466）自己畫清單、不問 OnAddToMenu，每條清單路徑都經 NC_FilterBar:shouldIncludeRecipe
--- （1.7.4 的 NC_FilterBar.lua:351、562、608、630），所以替 OnAddToMenu 是上面那個函式的配方代問。
+-- （1.7.4 的 NC_FilterBar.lua:351、562、608、630），所以替 OnAddToMenu 是 R.SHOWN 裡那幾個函式的配方代問。
 -- 它是 client 檔、比本檔晚載入，遊戲開始才包（同 PackThrow Recipes.lua、Knox Pass Core.lua）
 function MinidoracatWatch_Recipe.wrapNeatCrafting()
     local F = NC_FilterBar
     if type(F) ~= "table" or type(F.shouldIncludeRecipe) ~= "function" or F.minidoracatWatchFilter then return false end
     local orig = F.shouldIncludeRecipe
     F.shouldIncludeRecipe = function(self, recipe)
-        if recipe ~= nil and recipe:getOnAddToMenu() == "MinidoracatWatch_recipeShown"
-            and not MinidoracatWatch_Recipe.canCraft() then return false end
+        local shown = recipe ~= nil and R.SHOWN[recipe:getOnAddToMenu() or ""]
+        if shown and not shown() then return false end
         return orig(self, recipe)
     end
     F.minidoracatWatchFilter = true

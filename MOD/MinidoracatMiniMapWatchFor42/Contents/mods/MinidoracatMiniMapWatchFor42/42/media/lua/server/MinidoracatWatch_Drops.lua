@@ -155,6 +155,20 @@ end
 -- ZombRand(n)＝0..n-1 的整數（LuaManager.java ZombRand）；離線測試換成固定種子的亂數
 function D.rand() return ZombRand(1000000) / 1000000 end
 
+-- 純函式：預裝的槽位紀錄 { [槽位] = { id, item } }，沒中或池是空的回 nil。中了裝 1 或 2 個（各半），不重複，
+-- 照順序進 W.PRELOAD_SLOTS（shared/MinidoracatWatch_DropData.lua）
+function D.preload(chance, pool, rand)
+    if chance <= 0 or #pool == 0 or rand() * 100 >= chance then return nil end
+    local left = {}
+    for i, id in ipairs(pool) do left[i] = id end
+    local out = {}
+    for i = 1, math.min(rand() < 0.5 and 1 or 2, #left) do
+        local def = W.modules[table.remove(left, math.floor(rand() * #left) + 1)]
+        out[W.PRELOAD_SLOTS[i]] = { id = def.id, item = def.item }
+    end
+    return out
+end
+
 function D.onFill(roomName, containerType, container)
     if roomName ~= "Zombie" then return end
     -- 原版會對 OnFillContainer 傳非容器的第三參數（"Zombie Bag" 傳分佈物件，ItemPickerJava.java:630；家族 pitfalls.md）
@@ -163,8 +177,15 @@ function D.onFill(roomName, containerType, container)
     local outfit = type(containerType) == "string" and containerType or nil
     for _, t in ipairs(D.roll(outfit, W.Config.get("zombieDrops"), D.cap(), D.rand)) do
         local item = container:AddItem(t)
-        -- 嗶嗶腕機生成時已隨機定色（ItemVisual.java:185-194）：先改回預設的綠色，戴上時再照 modData 套
-        if item and W.hasScreen(item) then W.setChoice(item:getVisual(), 0) end
+        if item and W.isWatch(item) then
+            -- 嗶嗶腕機生成時已隨機定色（ItemVisual.java:185-194）：先改回預設的綠色，戴上時再照 modData 套
+            if W.hasScreen(item) then W.setChoice(item:getVisual(), 0) end
+            -- 預裝模組寫在同一個事件裡：MP 時伺服器填完才把整箱送出，modData 跟著物品序列化（RequestItemsForContainerPacket
+            -- .java:44-50 → AddInventoryItemToContainerPacket.java:58 → InventoryItem.save :1701-1703）。
+            -- 這是物品生成（同掉一個模組），不經 applyModuleChange；模組總數守恆從這支錶存在起算
+            local slots = D.preload(W.preloadChance(), W.preloadPool(), D.rand)
+            if slots then item:getModData()[W.SLOTS_KEY] = slots end
+        end
     end
 end
 

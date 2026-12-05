@@ -733,6 +733,17 @@ local function takeItem(player, item, container)
     if isServer() then sendRemoveItemFromContainer(container, item) end
 end
 
+-- 槽位紀錄 → 建回的模組物品（還原 md）；類型沒登記或建不出來回 nil。拆下模組與拆解共用
+local function moduleItem(rec)
+    local def = rec and W.moduleByItem[rec.item]
+    local item = def and instanceItem(def.item) -- LuaManager.java:5605
+    if item and type(rec.md) == "table" then
+        local md = item:getModData()
+        for k, v in pairs(W.copyTable(rec.md)) do md[k] = v end
+    end
+    return item
+end
+
 function W.applyModuleChange(player, watchId, slotId, install, itemId)
     if isClient() then return false, W.FAIL_MODULE end
     if not W.isFiniteInt(watchId) or type(slotId) ~= "string" or type(install) ~= "boolean" then
@@ -776,14 +787,8 @@ function W.applyModuleChange(player, watchId, slotId, install, itemId)
         wmd[W.SLOTS_KEY][slotId] = { id = def.id, item = def.item, md = md }
     else
         if not rec then return false, W.FAIL_SLOT_EMPTY end
-        local def = W.moduleByItem[rec.item]
-        if not def then return false, W.FAIL_MODULE end
-        local item = instanceItem(def.item) -- LuaManager.java:5605
+        local item = moduleItem(rec)
         if not item then return false, W.FAIL_MODULE end
-        if type(rec.md) == "table" then
-            local md = item:getModData()
-            for k, v in pairs(W.copyTable(rec.md)) do md[k] = v end
-        end
         W.settleNow(player)
         -- 以下不再有失敗點
         W.slotsOf(watch)[slotId] = nil
@@ -794,6 +799,28 @@ function W.applyModuleChange(player, watchId, slotId, install, itemId)
     -- 只有伺服器能同步 modData（LuaManager.java:12326-12334；單機是 no-op）
     if isServer() then syncItemModData(player, watch) end
     return true
+end
+
+-- 拆解配方的 OnCreate（shared/MinidoracatWatch_Recipe.lua）：錶已被引擎消耗，把上面的模組與電池還給玩家。
+-- 模組照「拆下」建回，電池照「取出電池」（W.returnCharge＋整數格，擋用錶充電池）。類型沒登記的紀錄由配方的
+-- OnTest 擋在前面（那支錶不能當材料）。最後清掉錶上的紀錄：同一支錶再呼叫一次也不會多給。
+function W.salvage(player, watch)
+    if isClient() or not player or not W.isWatch(watch) then return end
+    local inv = player:getInventory()
+    if not inv then return end
+    for id in pairs(W.slotsOf(watch) or {}) do
+        local item = moduleItem(W.slotRecord(watch, id))
+        if item then
+            inv:AddItem(item)
+            if isServer() then sendAddItemToContainer(inv, item) end
+        end
+    end
+    local charge = W.charge(watch)
+    if charge ~= nil then W.giveBattery(player, W.returnCharge(watch, charge)) end
+    local md = watch:getModData()
+    md[W.SLOTS_KEY], md[W.CAP_KEY] = nil, nil
+    W.setCharge(watch, W.NO_BATTERY)
+    W.invalidate()
 end
 
 -- ===== 解鎖卡（伺服器／單機）=====

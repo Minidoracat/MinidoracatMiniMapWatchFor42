@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Bir ceset ilk kez arandığında sunucu ayar dosyasındaki düşürme kurallarına göre eşya eklenir (varsayılan olarak 13 kural, zombinin kıyafetine göre gruplanmış). Daha önce aranmış cesetler etkilenmez.\nKural dosyası: Zomboid/Lua/MinidoracatWatch/sunucu adı/server-settings.json (tek oyunculuda sp_save adı); eksikse varsayılan bir dosya yazılır.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Zombi başına en fazla düşürme",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Bir zombi birden çok kurala uyduğunda ihtimaller sırayla denenir ve bu kadar eşya düştüğünde durur.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Modüllü düşen saatler (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Zombilerden düşen harita saatlerinden zaten 1 veya 2 rastgele Genel modül takılı gelenlerin oranı. Özelliği kapalı olan modüller asla seçilmez. Diğer takılı modüller gibi çıkarılabilirler. 0 = asla.",
     "Sandbox_MinidoracatWatch_RuleLight": "Özellik: Işık",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "Işık Modülünün lambası: çevrenizi aydınlatır; sizi görebilen yakındaki oyuncular da görür (orijinal el feneri gibi).\nModül gerekli: Işık Modülü, takılı ve şarjlı bir saatin geçerli bir yuvasında olmalıdır.\nKapalı: kimse ışığı açamaz; açık ışıklar söner.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Modül gerekli",

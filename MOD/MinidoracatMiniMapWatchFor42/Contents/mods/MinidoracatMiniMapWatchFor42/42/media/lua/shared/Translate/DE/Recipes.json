@@ -2,5 +2,6 @@
     "CraftMinidoracatWatchLedger": "Verzeichnismodul herstellen",
     "CraftMinidoracatWatchComm": "Funkmodul herstellen",
     "CraftMinidoracatWatchLight": "Lichtmodul herstellen",
-    "CraftMinidoracatWatchValuTech": "ValuTech-Kartenuhr herstellen"
+    "CraftMinidoracatWatchValuTech": "ValuTech-Kartenuhr herstellen",
+    "DismantleMinidoracatWatch": "Kartenuhr zerlegen"
 }

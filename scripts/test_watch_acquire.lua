@@ -272,6 +272,62 @@ SB.Enabled = false
 check(#fill("Zombie", "Survivalist").items == 0, "地圖錶系統關閉：不放")
 SB.Enabled = true
 
+-- ===== 預裝模組（2026-12-05 issue #1）：ZombiePreload% 的錶已裝 1～2 個一般模組，不重複、只進 std1／std2 =====
+check(W.preloadChance() == 25, "預裝：預設 25%")
+SB.ZombiePreload = 150
+local hi = W.preloadChance()
+SB.ZombiePreload = -3
+check(hi == 100 and W.preloadChance() == 0, "預裝：超出範圍夾到 0..100")
+SB.ZombiePreload = nil
+local pool = W.preloadPool()
+check(table.concat(pool, ",") == table.concat(W.GENERAL_MODULES, ","), "預裝池：預設六個一般模組")
+SB.RuleLight = 2
+local noLight = W.preloadPool()
+check(W.moduleOff(W.modules.light) and #noLight == 5 and not table.concat(noLight, ","):find("light", 1, true),
+    "照明功能關閉：照明模組不預裝")
+SB.RuleLight = nil
+check(D.preload(0, pool, lcg(1)) == nil and D.preload(100, {}, lcg(1)) == nil, "0% 或池是空的：不預裝")
+do
+    local rand, ones, shape, seen, M = lcg(5), 0, true, {}, 20000
+    for _ = 1, M do
+        local s = D.preload(100, pool, rand)
+        local n = 0
+        for k, rec in pairs(s or {}) do
+            n = n + 1
+            local def = W.modules[rec.id]
+            shape = shape and (k == "std1" or k == "std2") and def ~= nil and rec.item == def.item and rec.md == nil
+            seen[rec.id] = true
+        end
+        shape = shape and s ~= nil and s.std1 ~= nil and not (s.std2 and s.std2.id == s.std1.id) and n >= 1 and n <= 2
+        if n == 1 then ones = ones + 1 end
+    end
+    local every = true
+    for _, id in ipairs(pool) do every = every and seen[id] == true end
+    check(shape and every, "100%：每支都裝 1～2 個、不重複、只進 std1／std2、紀錄是 { id, item }；池裡每個都抽得到")
+    check(math.abs(ones / M - 0.5) < 0.02, string.format("裝 1 個與 2 個各半（1 個 %.3f）", ones / M))
+    local hit, r2 = 0, lcg(9)
+    for _ = 1, 40000 do if D.preload(25, pool, r2) then hit = hit + 1 end end
+    check(math.abs(hit / 40000 - 0.25) < 0.01, string.format("25%%：實得 %.4f", hit / 40000))
+    local one = D.preload(100, { "light" }, lcg(1))
+    check(one.std1.id == "light" and one.std2 == nil, "池只剩一個：最多裝 1 個")
+end
+SB.ZombiePreload = 100
+c = fill("Zombie", "Survivalist02_Mid")
+local pw = c.items[1]
+check(W.isWatch(pw) and W.slotRecord(pw, "std1") ~= nil, "屍體上的錶：預裝寫進錶的 modData")
+do
+    local pp = F.player("pre", 0)
+    pp.inv:AddItem(pw)
+    pp.inv:AddItem(F.item("Base.Screwdriver"))
+    local id = W.slotRecord(pw, "std1").item
+    check(W.applyModuleChange(pp, pw:getID(), "std1", false) == true and pp.inv:getAllTypeRecurse(id):size() == 1,
+        "預裝的模組和自己裝的一樣能拆下")
+end
+SB.ZombiePreload = 0
+c = fill("Zombie", "Survivalist02_Mid")
+check(W.slotsOf(c.items[1]) == nil, "0%：不預裝")
+SB.ZombiePreload = nil
+
 -- ===== 戰利品分佈 =====
 local vanilla = readFile(PZ .. "/media/lua/server/Items/ProceduralDistributions.lua")
 if vanilla then
@@ -463,17 +519,40 @@ do
     local NC = NC_FilterBar
     local function fake(hook) return { getOnAddToMenu = function() return hook end } end
     local ours, plain, other = fake("MinidoracatWatch_recipeShown"), fake(nil), fake("OtherMod_recipeShown")
+    local dis = fake("MinidoracatWatch_dismantleShown")
     check(NC:shouldIncludeRecipe(ours) == true and NC:shouldIncludeRecipe(plain) == true, "Neat Crafting：預設照它自己的篩選列出")
     SB.AllowCraft = false
-    check(NC:shouldIncludeRecipe(ours) == false and NC:shouldIncludeRecipe(plain) == true and NC:shouldIncludeRecipe(other) == true,
-        "Neat Crafting：沙盒關閉製作，只有地圖錶的配方不列")
+    check(NC:shouldIncludeRecipe(ours) == false and NC:shouldIncludeRecipe(plain) == true and NC:shouldIncludeRecipe(other) == true
+        and NC:shouldIncludeRecipe(dis) == true, "Neat Crafting：沙盒關閉製作，只有地圖錶的製作配方不列（拆解照列）")
     SB.AllowCraft = nil
     SB.Enabled = false
-    check(NC:shouldIncludeRecipe(ours) == false, "Neat Crafting：地圖錶系統關閉，地圖錶的配方不列")
+    check(NC:shouldIncludeRecipe(ours) == false and NC:shouldIncludeRecipe(dis) == false, "Neat Crafting：地圖錶系統關閉，地圖錶的配方不列")
     SB.Enabled = true
     answer = false
     check(NC:shouldIncludeRecipe(ours) == false and NC:shouldIncludeRecipe(plain) == false, "Neat Crafting 自己的篩選說不列：照樣不列")
     NC_FilterBar = nil
+end
+-- 拆解（2026-12-05 issue #1）：OnTest 對每個候選物品問一次；裝著拆不下來的模組（類型沒登記）的錶不收
+do
+    local R = MinidoracatWatch_Recipe
+    local w, sd = F.item(F.LEFT), F.item("Base.Screwdriver")
+    check(R.canDismantle(w) and R.canDismantle(sd) and MinidoracatWatch_dismantleShown(), "拆解：預設錶與螺絲起子都可以、列在合成清單")
+    SB.AllowCraft = false
+    check(R.canDismantle(w) and MinidoracatWatch_dismantleShown(), "沙盒關閉製作：拆解照樣可以（同原版拆解）")
+    SB.AllowCraft = nil
+    w:getModData()[W.SLOTS_KEY] = { std1 = { id = "ledger", item = "MinidoracatWatch.Module_Ledger" } }
+    check(R.canDismantle(w), "裝著已登記的模組：可以")
+    w:getModData()[W.SLOTS_KEY].std2 = { id = "gone", item = "OtherMod.Gone" }
+    check(not R.canDismantle(w) and R.canDismantle(sd), "裝著類型沒登記的模組：這支錶不收（螺絲起子照樣）")
+    SB.Enabled = false
+    check(not R.canDismantle(F.item(F.RIGHT)) and not MinidoracatWatch_dismantleShown(), "地圖錶系統關閉：不能拆、不列")
+    SB.Enabled = true
+    -- OnCreate：錶已被移出容器，從消耗清單拿
+    local dp, w2 = F.player("dis", 0), F.item(F.RIGHT)
+    w2:getModData()[W.SLOTS_KEY] = { std1 = { id = "light", item = "MinidoracatWatch.Module_Light" } }
+    R.onDismantle({ getAllConsumedItems = function() return F.javaList({ F.item("Base.ElectronicsScrap"), w2 }) end }, dp)
+    check(dp.inv:getAllTypeRecurse("MinidoracatWatch.Module_Light"):size() == 1 and dp.inv:getAllTypeRecurse(W.BATTERY_TYPE):size() == 1
+        and #dp.inv.items == 2 and W.slotsOf(w2) == nil, "OnCreate：消耗清單裡的錶退模組與電池，其他物品不理")
 end
 -- 電學等級（CraftLevel）：執行期改配方的 SkillRequired（clearRequiredSkills＋addRequiredSkill），變了才改
 do
@@ -621,7 +700,7 @@ do
     end
     for _ in pairs(scripts) do nScripts = nScripts + 1 end
     -- 腳本多一條沒登記的配方（例：別款錶）會讓合成選單列出它、卻不受沙盒開關與等級管
-    check(n == 4 and matched and nScripts == n, "R.RECIPES 四筆：每筆的鍵就是那條配方的產出物，腳本裡也只有這四條")
+    check(n == 4 and matched and nScripts == n + 1, "R.RECIPES 四筆：每筆的鍵就是那條配方的產出物，腳本裡另外只有拆解一條")
     check(R.RECIPES[W.watchType("ValuTech")] == "CraftMinidoracatWatchValuTech" and R.RECIPES[W.watchType("Paws")] == nil,
         "七款錶只有 ValuTech 有配方")
     local inputs = (scripts.CraftMinidoracatWatchValuTech or { inputs = "" }).inputs
@@ -644,6 +723,24 @@ do
     -- 不要求滿電：快沒電的電池做一支錶再取出就變滿電
     check(batLine:find("mode:destroy", 1, true) and batLine:find("IsFull", 1, true) and batLine:find("ItemCount", 1, true),
         "做錶：整顆滿電電池用掉（成品視為滿電，電量守恆）")
+    -- 拆解（2026-12-05 issue #1）：不在 R.RECIPES（不受允許製作與電學等級管）；錶那格指名 14 支、不用 tag
+    local dis = scripts.DismantleMinidoracatWatch or { inputs = "", outputs = "" }
+    local disWatch = ""
+    for line in dis.inputs:gmatch("[^\r\n]+") do
+        if line:find("MapWatch_", 1, true) then disWatch = line end
+    end
+    local nIds, onlyWatches, inR = 0, true, false
+    for id in (disWatch:match("%[([^%]]*)%]") or ""):gmatch("[^;]+") do
+        nIds = nIds + 1
+        onlyWatches = onlyWatches and W.WATCH_TYPES[id] == true
+    end
+    for _, name in pairs(R.RECIPES) do inR = inR or name == "DismantleMinidoracatWatch" end
+    check(scripts.DismantleMinidoracatWatch ~= nil and not inR and nIds == 14 and onlyWatches, "拆解：14 支地圖手錶都列、不在 R.RECIPES")
+    check(not dis.inputs:find("tags%[[^%]]*digital") and disWatch:find("mode:destroy", 1, true) and disWatch:find("IsNotWorn", 1, true)
+        and disWatch:find("ItemCount", 1, true) and not dis.inputs:find("AllowFavorite", 1, true), "拆解：錶那格不用 tag；戴著的、收藏的不收")
+    local scrapOut = tonumber(dis.outputs:match("item%s+(%d+)%s+Base%.ElectronicsScrap"))
+    local scrapIn = tonumber(inputs:match("item%s+(%d+)%s+%[Base%.ElectronicsScrap%]"))
+    check(scrapOut == 2 and scrapIn ~= nil and scrapOut < scrapIn, "拆解：回 2 個零件，少於做 ValuTech 用的")
 end
 
 -- ===== 嗶嗶腕機的螢幕：伺服器 =====

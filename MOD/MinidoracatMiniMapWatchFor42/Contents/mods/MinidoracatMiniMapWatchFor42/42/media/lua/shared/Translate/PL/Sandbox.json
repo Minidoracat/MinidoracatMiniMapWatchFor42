@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Gdy zwłoki są przeszukiwane po raz pierwszy, dodawane są przedmioty według reguł łupów z pliku ustawień serwera (domyślnie 13 reguł, pogrupowanych według stroju zombie). Nie dotyczy to zwłok, które już przeszukano.\nPlik reguł: Zomboid/Lua/MinidoracatWatch/nazwa serwera/server-settings.json (w grze jednoosobowej nazwa zapisu sp_save); jeśli go brakuje, zapisywany jest domyślny.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Maks. łupów na zombie",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Gdy zombie pasuje do kilku reguł, szanse są losowane po kolei, a losowanie kończy się, gdy wypadnie tyle przedmiotów.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Upuszczone zegarki z modułami (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Odsetek zegarków z mapą upuszczonych przez zombie, które mają już zamontowane 1 lub 2 losowe moduły ogólne. Moduły, których funkcja jest wyłączona, nigdy nie są wybierane. Można je zdemontować jak każdy zamontowany moduł. 0 = nigdy.",
     "Sandbox_MinidoracatWatch_RuleLight": "Funkcja: Oświetlenie",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "Lampka Modułu oświetlenia: oświetla okolicę wokół ciebie; pobliscy gracze, którzy cię widzą, też ją widzą (jak zwykła latarka).\nWymaga modułu: Moduł oświetlenia musi być w prawidłowym gnieździe noszonego, naładowanego zegarka.\nWył.: nikt nie może włączyć światła; włączone światła gasną.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Wymaga modułu",

@@ -78,7 +78,7 @@ M.FIELDS = {
     { "LootBB3000", B, nil, nil, true }, { "LootWatchAmount", E, 1, 4, 3 }, { "LootModules", B, nil, nil, true },
     { "LootModuleAmount", E, 1, 4, 3 }, { "LootCards", B, nil, nil, true }, { "LootCardAmount", E, 1, 4, 1 },
     { "AllowCraft", B, nil, nil, true }, { "CraftLevel", I, 0, 10, 3 }, { "NeedScrewdriver", B, nil, nil, true },
-    { "ZombieDrops", B, nil, nil, true }, { "ZombieDropCap", I, 1, 5, 1 },
+    { "ZombieDrops", B, nil, nil, true }, { "ZombieDropCap", I, 1, 5, 1 }, { "ZombiePreload", I, 0, 100, 25 },
 }
 M.FIELD = {}
 for _, f in ipairs(M.FIELDS) do
@@ -460,6 +460,7 @@ function M.summary(s, econReady)
     out[#out + 1] = M.ecoText(s)
     if s.sb.ZombieDrops then
         out[#out + 1] = T("Sum_Drops", tostring(#s.drops), tostring(s.sb.ZombieDropCap))
+        if s.sb.ZombiePreload > 0 then out[#out + 1] = T("Sum_Preload", tostring(s.sb.ZombiePreload)) end
     else
         out[#out + 1] = T("Sum_DropsOff")
     end

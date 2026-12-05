@@ -210,6 +210,8 @@
     "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Cuando se registra un cadáver por primera vez, se añaden objetos según las reglas de botín del archivo de ajustes del servidor (13 reglas por defecto, agrupadas por el atuendo del zombi). Los cadáveres ya registrados no se ven afectados.\nArchivo de reglas: Zomboid/Lua/MinidoracatWatch/nombre del servidor/server-settings.json (en un jugador: sp_nombre de la partida); si no existe, se crea uno predeterminado.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Máx. objetos por zombi",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Si un zombi coincide con varias reglas, las probabilidades se tiran en orden y se detienen al soltar esta cantidad de objetos.",
+    "Sandbox_MinidoracatWatch_ZombiePreload": "Relojes soltados con módulos (%%)",
+    "Sandbox_MinidoracatWatch_ZombiePreload_tooltip": "Proporción de relojes de mapa soltados por zombis que ya traen 1 o 2 módulos generales aleatorios instalados. Nunca se eligen módulos cuya función esté desactivada. Se pueden quitar como cualquier módulo instalado. 0 = nunca.",
     "Sandbox_MinidoracatWatch_RuleLight": "Función: Luz",
     "Sandbox_MinidoracatWatch_RuleLight_tooltip": "La lámpara del Módulo de luz: ilumina la zona a tu alrededor; los jugadores cercanos que te ven también la ven (igual que una linterna normal).\nRequiere módulo: el Módulo de luz debe estar en un espacio válido de un reloj puesto y con carga.\nDesactivado: nadie puede encender la luz; las luces encendidas se apagan.",
     "Sandbox_MinidoracatWatch_RuleLight_option1": "Requiere módulo",
