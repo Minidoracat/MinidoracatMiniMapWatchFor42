@@ -464,7 +464,8 @@ function F.scriptItem(t, extra)
 end
 -- 假 ScriptManager：物品腳本照上面；配方預設一條都沒有，測試用 over 換掉要的方法
 function F.scriptManager(over)
-    local sm = { FindItem = function(_, t) return F.scriptItem(t) end, getItem = function(_, t) return F.scriptItem(t) end,
+    local function find(_, t) if F.missingTypes[t] then return nil end return F.scriptItem(t) end
+    local sm = { FindItem = find, getItem = find,
         getCraftRecipe = function() return nil end,
         getAllCraftRecipes = function() return F.javaList({}) end, getAllBuildableRecipes = function() return F.javaList({}) end }
     for k, v in pairs(over or {}) do sm[k] = v end

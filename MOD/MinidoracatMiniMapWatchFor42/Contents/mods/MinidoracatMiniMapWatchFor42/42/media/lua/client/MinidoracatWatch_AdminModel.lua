@@ -404,6 +404,18 @@ function M.ecoText(s)
     return T(s.sb.EcoKeepsMap and "Sum_EcoMap" or "Sum_Eco", what)
 end
 
+-- 草稿的功能規則下，預裝池（W.preloadPool：功能關閉的模組不裝）還有沒有模組；一般模組的功能全關時一個也不會裝
+function M.preloadAny(s)
+    for _, id in ipairs(W.GENERAL_MODULES) do
+        local b, on = W.BUILTIN[id], true
+        for _, f in ipairs(M.FEATURES) do
+            if b and f.id == b.feature then on = f.values[s.sb[f.key]] ~= "off" end
+        end
+        if on then return true end
+    end
+    return false
+end
+
 -- ===== 目前設定一覽（設計稿 summaryItems）=====
 -- econReady＝伺服器的 Economy 整合是 READY（W.econStatus）。
 function M.summary(s, econReady)
@@ -460,7 +472,9 @@ function M.summary(s, econReady)
     out[#out + 1] = M.ecoText(s)
     if s.sb.ZombieDrops then
         out[#out + 1] = T("Sum_Drops", tostring(#s.drops), tostring(s.sb.ZombieDropCap))
-        if s.sb.ZombiePreload > 0 then out[#out + 1] = T("Sum_Preload", tostring(s.sb.ZombiePreload)) end
+        if s.sb.ZombiePreload > 0 and M.preloadAny(s) then
+            out[#out + 1] = T("Sum_Preload", tostring(s.sb.ZombiePreload))
+        end
     else
         out[#out + 1] = T("Sum_DropsOff")
     end

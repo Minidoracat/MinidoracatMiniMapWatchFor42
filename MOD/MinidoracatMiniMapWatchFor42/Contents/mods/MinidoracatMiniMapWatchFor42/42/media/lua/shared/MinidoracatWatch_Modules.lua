@@ -802,24 +802,33 @@ function W.applyModuleChange(player, watchId, slotId, install, itemId)
 end
 
 -- 拆解配方的 OnCreate（shared/MinidoracatWatch_Recipe.lua）：錶已被引擎消耗，把上面的模組與電池還給玩家。
--- 模組照「拆下」建回，電池照「取出電池」（W.returnCharge＋整數格，擋用錶充電池）。類型沒登記的紀錄由配方的
--- OnTest 擋在前面（那支錶不能當材料）。最後清掉錶上的紀錄：同一支錶再呼叫一次也不會多給。
+-- 模組照「拆下」建回，電池照「取出電池」（W.returnCharge＋整數格，擋用錶充電池）。建不出來的紀錄由配方的
+-- OnTest 擋在前面（那支錶不能當材料）。同 applyModuleChange：先備好要給的東西、清掉錶上的紀錄，再發，
+-- 同一支錶再呼叫一次也不會多給。
 function W.salvage(player, watch)
     if isClient() or not player or not W.isWatch(watch) then return end
     local inv = player:getInventory()
     if not inv then return end
+    local items = {}
     for id in pairs(W.slotsOf(watch) or {}) do
         local item = moduleItem(W.slotRecord(watch, id))
         if item then
-            inv:AddItem(item)
-            if isServer() then sendAddItemToContainer(inv, item) end
+            items[#items + 1] = item
+        else
+            W.log("salvage: slot " .. tostring(id) .. " module could not be rebuilt and is lost")
         end
     end
     local charge = W.charge(watch)
-    if charge ~= nil then W.giveBattery(player, W.returnCharge(watch, charge)) end
+    local back = charge ~= nil and W.returnCharge(watch, charge) or nil
+    -- 以下不再有失敗點
     local md = watch:getModData()
     md[W.SLOTS_KEY], md[W.CAP_KEY] = nil, nil
     W.setCharge(watch, W.NO_BATTERY)
+    for _, item in ipairs(items) do
+        inv:AddItem(item)
+        if isServer() then sendAddItemToContainer(inv, item) end
+    end
+    if back ~= nil then W.giveBattery(player, back) end
     W.invalidate()
 end
 

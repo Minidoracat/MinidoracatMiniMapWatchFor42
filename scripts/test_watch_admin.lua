@@ -239,6 +239,15 @@ do
         "summary: drops off (no preload line), six styles")
     d.sb.ZombieDrops, d.sb.ZombiePreload = true, 0
     check(not find(M.summary(d, true), "已裝 1～2 個模組"), "summary: preload 0 has no line")
+    d.sb.ZombiePreload = 100
+    check(find(M.summary(d, true), "100% 已裝 1～2 個模組"), "summary: preload line with the chance")
+    for _, k in ipairs({ "RulePoi", "RuleNav", "RuleShare", "RuleScan", "RuleZombie" }) do d.sb[k] = 4 end
+    d.sb.RuleLight = 2
+    check(not find(M.summary(d, true), "已裝 1～2 個模組"), "summary: every general module's feature off, nothing to preload, no line")
+    d.sb.RuleLight = 1
+    check(find(M.summary(d, true), "已裝 1～2 個模組"), "summary: one feature left on, preload line back")
+    for _, k in ipairs({ "RulePoi", "RuleNav", "RuleShare", "RuleScan", "RuleZombie" }) do d.sb[k] = base.sb[k] end
+    d.sb.ZombiePreload = base.sb.ZombiePreload
     d.sb.ZombieDrops = false
     check(has(s, "充電：車上約 6 小時充滿"), "summary: charge line names the car hours")
     check(has(s, "沒電時：所有功能停用"), "summary: dead mode line")
@@ -996,6 +1005,33 @@ do
     check(#two == 4 and two[1].x == 0 and two[2].x == half and two[3].x == 0 and two[4].x == half
         and two[1].y == two[2].y and two[3].y == two[4].y and two[3].y > two[1].y,
         "overview: a title too wide for four columns puts two presets per row")
+    -- ===== 殭屍掉落頁（2026-12-05 審查）：兩列欄位對齊、長標籤截字；掉落關掉時兩個數字欄停用並丟掉壞值；
+    -- 說明很長（大字級、長翻譯）把規則表壓到最小高度時，Pane 長到裝得下編輯列與按鈕（外層 ScrollPanel 才捲得到）=====
+    local function zombiesPage()
+        AU.state = nil
+        local S6 = AU.build(0, F.player("admin"), st)
+        return S6, S6.panes.zombies, S6.ctrl
+    end
+    local S6, zp, c6 = zombiesPage()
+    check(c6.ZombiePreload and c6.ZombiePreload.parent == zp and c6.ZombiePreload.x == c6.ZombieDropCap.x
+        and c6.ZombiePreload.y > c6.ZombieDropCap.y, "zombies: preload field sits below the cap field, same column")
+    c6.ZombiePreload.onChange(nil, "abc")
+    local blockedP = S6.bad[c6.ZombiePreload] == true
+    c6.ZombieDrops:setChecked(false)
+    check(blockedP and S6.bad[c6.ZombiePreload] == nil and c6.ZombiePreload.enabled == false and c6.ZombieDropCap.enabled == false
+        and c6.ZombiePreload.text == tostring(S6.draft.sb.ZombiePreload),
+        "zombies: drops off disables both number fields and drops a half-typed bad value")
+    local preKey, descKey = "IGUI_MinidoracatWatch_Admin_Preload", "IGUI_MinidoracatWatch_Admin_Preload_desc"
+    local savedPre, savedDesc = TR[preKey], TR[descKey]
+    TR[preKey], TR[descKey] = string.rep("Preload ", 20), string.rep("說明", 600)
+    S6, zp, c6 = zombiesPage()
+    local bottom = 0
+    for _, ch in pairs(zp:getChildren()) do bottom = math.max(bottom, ch:getY() + ch:getHeight()) end
+    check(c6.ZombiePreload.x == c6.ZombieDropCap.x and c6.ZombiePreload.x <= math.floor(zp.width * 0.42),
+        "zombies: a long label is fitted and the two fields stay aligned")
+    check(bottom > S6.scrolls.zombies.height and zp.height >= bottom,
+        "zombies: content taller than the view grows the pane, so the editor and buttons scroll into reach")
+    TR[preKey], TR[descKey] = savedPre, savedDesc
     AU.state = nil
     MinidoracatUI = nil
     F.mode = "server"

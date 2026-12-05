@@ -279,6 +279,9 @@ local hi = W.preloadChance()
 SB.ZombiePreload = -3
 check(hi == 100 and W.preloadChance() == 0, "預裝：超出範圍夾到 0..100")
 SB.ZombiePreload = nil
+NATIVE["MinidoracatWatch.ZombiePreload"] = 0 -- 單機在原版沙盒視窗改成 0：SandboxVars 還是預設
+check(W.preloadChance() == 0, "預裝：原生沙盒值優先（原版沙盒視窗改了就生效）")
+NATIVE["MinidoracatWatch.ZombiePreload"] = nil
 local pool = W.preloadPool()
 check(table.concat(pool, ",") == table.concat(W.GENERAL_MODULES, ","), "預裝池：預設六個一般模組")
 SB.RuleLight = 2
@@ -544,6 +547,10 @@ do
     check(R.canDismantle(w), "裝著已登記的模組：可以")
     w:getModData()[W.SLOTS_KEY].std2 = { id = "gone", item = "OtherMod.Gone" }
     check(not R.canDismantle(w) and R.canDismantle(sd), "裝著類型沒登記的模組：這支錶不收（螺絲起子照樣）")
+    w:getModData()[W.SLOTS_KEY].std2 = nil
+    F.missingTypes["MinidoracatWatch.Module_Ledger"] = true
+    check(not R.canDismantle(w), "模組登記還在、物品腳本不在（提供物品的 MOD 被移除）：這支錶不收")
+    F.missingTypes["MinidoracatWatch.Module_Ledger"] = nil
     SB.Enabled = false
     check(not R.canDismantle(F.item(F.RIGHT)) and not MinidoracatWatch_dismantleShown(), "地圖錶系統關閉：不能拆、不列")
     SB.Enabled = true

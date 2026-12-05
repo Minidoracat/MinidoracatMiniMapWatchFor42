@@ -220,10 +220,12 @@ for m in MEDIA_DIRS:
             for key in RECIPE_REQUIRED:
                 if not re.search(rf"(?m)^\s*{key}\s*=", body):
                     recipe_bad.append(f"{where}：缺 {key}")
-            ot = re.search(r"(?m)^\s*OnTest\s*=\s*([\w.]+)\s*,", body)
-            if ot and not re.search(rf"function\s+{re.escape(ot.group(1))}\s*\(|{re.escape(ot.group(1))}\s*=\s*function",
-                                    _lua_src):
-                recipe_bad.append(f"{where}：OnTest {ot.group(1)} 在 Lua 裡找不到")
+            # OnCreate 沒綁上時引擎只印一行 warn、材料照樣消耗（拆解配方就是錶上的模組與電池消失）
+            for hook in ("OnTest", "OnCreate"):
+                ot = re.search(rf"(?m)^\s*{hook}\s*=\s*([\w.]+)\s*,", body)
+                if ot and not re.search(rf"function\s+{re.escape(ot.group(1))}\s*\(|{re.escape(ot.group(1))}\s*=\s*function",
+                                        _lua_src):
+                    recipe_bad.append(f"{where}：{hook} {ot.group(1)} 在 Lua 裡找不到")
             om = re.search(r"(?m)^\s*OnAddToMenu\s*=\s*([\w.]+)\s*,", body)
             if om and ("." in om.group(1) or not re.search(rf"(?m)^function\s+{re.escape(om.group(1))}\s*\(", _lua_src)):
                 recipe_bad.append(f"{where}：OnAddToMenu {om.group(1)} 要是 Lua 裡的全域函式（不能有點號）")

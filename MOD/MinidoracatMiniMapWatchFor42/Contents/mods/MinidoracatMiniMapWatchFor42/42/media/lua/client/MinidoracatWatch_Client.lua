@@ -666,7 +666,9 @@ function C.acquireInfo(fullType)
     for i, place in ipairs(info.loot) do
         info.loot[i] = { place = place, tier = rates and W.lootTier(best[place]) or nil }
     end
+    local dropsWatch = false -- 有規則會掉地圖手錶（預裝那句要用）
     for _, r in ipairs(W.guideList("drops") or {}) do
+        dropsWatch = dropsWatch or string.sub(tostring(r.item), 1, 6) == "watch:"
         local share = C.dropShare(r.item, fullType)
         if share > 0 then
             info.drops[#info.drops + 1] = { group = r.group, random = share < 1,
@@ -674,18 +676,12 @@ function C.acquireInfo(fullType)
         end
     end
     if rates and #info.drops > 0 then info.dropCap = W.guideList("dropCap") end
-    -- 殭屍掉的地圖手錶可能已裝好這個模組（2026-12-05）：只寫會預裝的一般模組，而且有規則會掉錶。開放程度 3 帶 %（W.preloadChance）
+    -- 殭屍掉的地圖手錶可能已裝好這個模組（2026-12-05）：只寫會預裝的一般模組（同 W.preloadPool），而且有規則會掉錶。
+    -- 開放程度 3 帶 %（W.preloadChance）
     local def = W.moduleByItem[fullType]
-    local chance = def and W.preloadChance() or 0
-    if chance > 0 then
-        local pooled = false
-        for _, id in ipairs(W.preloadPool()) do pooled = pooled or id == def.id end
-        for _, r in ipairs(pooled and W.guideList("drops") or {}) do
-            if string.sub(tostring(r.item), 1, 6) == "watch:" then
-                info.preload = rates and chance or true
-                break
-            end
-        end
+    if dropsWatch and def and GENERAL[def.id] and not W.moduleOff(def) then
+        local chance = W.preloadChance()
+        if chance > 0 then info.preload = rates and chance or true end
     end
     local R = MinidoracatWatch_Recipe -- Recipe 是 shared 檔，遊戲裡一定比本檔先載入
     if R and R.RECIPES[fullType] and R.canCraft() then info.craft = R.level() end

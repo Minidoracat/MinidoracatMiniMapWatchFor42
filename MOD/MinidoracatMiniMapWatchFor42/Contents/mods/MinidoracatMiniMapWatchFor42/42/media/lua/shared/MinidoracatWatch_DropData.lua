@@ -185,8 +185,9 @@ end
 -- 殭屍掉的地圖手錶預裝模組（2026-12-05 使用者裁定，issue #1）：沙盒 ZombiePreload% 的錶已裝 1～2 個一般模組。
 -- 伺服器生成（server/MinidoracatWatch_Drops.lua 的 D.preload）與玩家看的取得方式（C.acquireInfo）共用
 W.PRELOAD_SLOTS = { "std1", "std2" } -- 標準槽：免費、一定有效
+-- 原生沙盒值優先：單機在原版沙盒視窗改了要馬上生效（同 W.lootAmount）
 function W.preloadChance()
-    local n = tonumber(W.sandbox("ZombiePreload", 25))
+    local n = tonumber(W.nativeSandbox("ZombiePreload", 25))
     if not n or n ~= n then return 25 end
     return math.max(0, math.min(100, math.floor(n)))
 end

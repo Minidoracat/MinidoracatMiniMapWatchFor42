@@ -726,7 +726,9 @@ local function buildZombies(S, p)
     local w = p.width
     sbCheck(S, p, 0, 0, "ZombieDrops", T("DropsOn"))
     local y = para(p, T("DropsOn_desc"), 0, CH + 2, w) + 4
-    local dx = labeled(p, T("DropCap"), 0, y, 200)
+    -- 兩列標籤同寬（欄位對齊）：照較長的字寬、最多頁寬 42%，再長才截字（寫死 200 時英文、德文的預裝標籤被截）
+    local lw = math.min(math.max(200, measure(T("DropCap")) + 16, measure(T("Preload")) + 16), math.floor(w * 0.42))
+    local dx = labeled(p, T("DropCap"), 0, y, lw)
     sbField(S, p, dx, y, 60, "ZombieDropCap")
     -- 單位與說明依實際字寬往右排、說明在頁寬內換行：寫死 dx+68／dx+110 時德文的單位壓到說明、說明超出視窗
     local unit = T("Unit_items")
@@ -734,7 +736,7 @@ local function buildZombies(S, p)
     local hx = dx + 68 + measure(unit) + 12
     y = math.max(y + ROW + 2, para(p, T("DropCap_desc"), hx, y + (CH - FH) / 2, w - hx) + 4)
     -- 掉落的地圖手錶預裝模組（2026-12-05）：同上一列的排法，單位是 %
-    local px = labeled(p, T("Preload"), 0, y, 200)
+    local px = labeled(p, T("Preload"), 0, y, lw)
     sbField(S, p, px, y, 60, "ZombiePreload")
     text(p, "%", px + 68, y + (CH - FH) / 2, "textMuted")
     local phx = px + 68 + measure("%") + 12
@@ -942,6 +944,8 @@ function AU.refresh(S)
     gate(S, "CarHours", S.draft.sb.ChargeCar == true)
     gate(S, "HouseHours", S.draft.sb.ChargeHouse == true)
     for _, k in ipairs(WEIGHT_FIELDS) do gate(S, k, S.draft.sb.WeightEnabled == true) end
+    gate(S, "ZombieDropCap", S.draft.sb.ZombieDrops == true)
+    gate(S, "ZombiePreload", S.draft.sb.ZombieDrops == true)
     -- 各物品的戰利品倍率：上面的開關關著就停用；結果照草稿（數量 × 倍率）重算
     local ap = S.panes.acquire
     for _, r in ipairs(ap and S.lootRows or {}) do
@@ -1074,7 +1078,7 @@ function AU.build(pn, player, st)
     S.draft = M.copy(S.base)
     S.rev = st.rev
     -- 每個分類是一個 UI.ScrollPanel（rev 16）裡的 Pane：內容比視窗高就捲動。殭屍掉落的規則表自己會捲（VirtualList），
-    -- 那一頁的 Pane 固定等於可視高度、讓規則表撐滿。
+    -- 高度撐滿可視高度；字大或視窗矮時規則表夾在最小高度，下面的編輯列與按鈕超出可視高度，也靠外層捲動。
     S.scrolls = {}
     for _, id in ipairs(AU.TABS) do
         local sp = UI.ScrollPanel.new({ x = PAD, y = py, width = w - PAD * 2, height = ph, theme = THEME })
@@ -1083,7 +1087,7 @@ function AU.build(pn, player, st)
         sp:addChild(p)
         S.scrolls[id], S.panes[id] = sp, p
         builders[id](S, p)
-        if id ~= "zombies" then fitPane(p) end
+        fitPane(p)
     end
     AU.showTab(S, "overview")
     AU.syncAll(S)
