@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "지도 시계",
-    "IGUI_MinidoracatWatch_WhatsNew": "디지털 손목시계로 ValuTech 지도 시계를 만들 수 있습니다. 새 미니맵 규칙 \"시계를 볼 때만\". 기본 분해 제작법이 지도 시계를 없애지 않습니다.",
+    "IGUI_MinidoracatWatch_WhatsNew": "새 제작법 \"지도 시계 분해하기\": 전기 회로 부속을 얻고 모듈과 건전지는 돌려받습니다. 좀비가 드롭한 지도 시계에 모듈이 장착되어 있을 수 있습니다.",
     "IGUI_MinidoracatWatch_Open": "지도 시계 열기",
     "IGUI_MinidoracatWatch_InsertBattery": "건전지 넣기",
     "IGUI_MinidoracatWatch_ReplaceBattery": "건전지 교체",
