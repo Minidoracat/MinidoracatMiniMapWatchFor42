@@ -1363,11 +1363,14 @@ function M:drawHeader(UI, colors, w)
         end
     elseif self.skin == "ranger" then
         UI.Skin.dot(self, 5, 5, 5, colors.rivet)
-        UI.Skin.dot(self, right - 4, 5, 5, colors.rivet) -- 有電量膠囊時被它蓋住（改版前就這樣）
     end
     -- 電量膠囊（關閉鈕左邊）：低電量＝警示色、沒電＝錯誤色；嗶嗶腕機的數字用等寬字
     local c = w and W.charge(w)
-    if c == nil or not W.needBattery() then return end -- 不需要電池：不顯示電量
+    if c == nil or not W.needBattery() then -- 不需要電池：不顯示電量
+        -- 遊騎兵右上的釘只在沒有膠囊時畫：有膠囊時會露半顆在膠囊的圓角外
+        if self.skin == "ranger" then UI.Skin.dot(self, right - 4, 5, 5, colors.rivet) end
+        return
+    end
     local f = self.mono and UIFont.Code or UIFont.Small
     local pct = C.percent(c) .. "%"
     local pw = 6 + 20 + 4 + measure(pct, f) + 8
