@@ -870,7 +870,7 @@ do
     check(blocked and ext.econ:getIsVisible() == false and S2.bad[S2.ctrl.SlotExtBuyPrice] == nil
         and S2.ctrl.SlotExtBuyPrice.invalid == false and S2.ctrl.SlotExtBuyPrice.text == tostring(S2.draft.sb.SlotExtBuyPrice),
         "slots: switching to free hides the price fields and drops a half-typed bad value")
-    check(row1.dirty == true and row1.sub == M.tierText(M.tierEntry(S2.draft, "SlotExt"), false)
+    check(row1.dirty == true and row1.sub .. (row1.sub2 and " " .. row1.sub2 or "") == M.tierText(M.tierEntry(S2.draft, "SlotExt"), false)
         and S2.slotRows[2].dirty == false and S2.tabDirty.slots == true and S2.tabDirty.battery ~= true
         and S2.tabs.labels.slots == getText("IGUI_MinidoracatWatch_Admin_TabDirty", getText("IGUI_MinidoracatWatch_Admin_Tab_slots"))
         and S2.tabs.labels.battery == getText("IGUI_MinidoracatWatch_Admin_Tab_battery"),

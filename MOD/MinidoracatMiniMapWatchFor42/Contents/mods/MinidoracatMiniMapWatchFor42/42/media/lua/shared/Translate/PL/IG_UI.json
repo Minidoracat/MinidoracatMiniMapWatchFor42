@@ -484,7 +484,7 @@
     "IGUI_MinidoracatWatch_Admin_Preload_desc": "Odsetek upuszczonych zegarków z mapą, które mają już zamontowane 1 lub 2 losowe moduły ogólne (moduły z wyłączoną funkcją są pomijane). 0 = nigdy.",
     "IGUI_MinidoracatWatch_Admin_Rules": "Reguły łupów",
     "IGUI_MinidoracatWatch_Admin_PickAll": "Zaznacz wszystkie",
-    "IGUI_MinidoracatWatch_Admin_PickNone": "Nic nie zaznaczono: wybierz regułę i włącz \"Dodaj do zaznaczonych\" albo użyj \"Zaznacz wszystkie\", aby zmienić szanse lub usunąć naraz.",
+    "IGUI_MinidoracatWatch_Admin_PickNone": "Nic nie zaznaczono: włącz \"Dodaj do zaznaczonych\" przy regule albo użyj \"Zaznacz wszystkie\".",
     "IGUI_MinidoracatWatch_Admin_PickN": "Zaznaczono: %1",
     "IGUI_MinidoracatWatch_Admin_BatchSet": "Ustaw szansę na",
     "IGUI_MinidoracatWatch_Admin_BatchMul": "Pomnóż szansę przez",

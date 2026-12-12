@@ -47,7 +47,7 @@ local INSP_PAIRS = {
     { "text", "surface", 4.5, "檢視區內文" }, { "textMuted", "surface", 4.5, "檢視區次要文字" },
     { "warnText", "surface", 4.5, "檢視區警示字" }, { "errorText", "surface", 4.5, "檢視區錯誤字" },
     { "text", "well", 4.5, "檢視區按鈕" }, { "onAccent", "accent", 4.5, "檢視區主要按鈕" },
-    { "warnText", "warnSurface", 4.5, "檢視區警示框" },
+    { "warnText", "warnSurface", 4.5, "檢視區警示框" }, { "ring", "surface", 3, "模組清單的選取外框" },
 }
 
 local keys = {}

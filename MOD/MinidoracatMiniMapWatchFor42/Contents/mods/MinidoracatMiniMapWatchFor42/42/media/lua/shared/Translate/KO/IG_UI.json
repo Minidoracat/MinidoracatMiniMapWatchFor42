@@ -540,7 +540,7 @@
     "IGUI_MinidoracatWatch_Admin_Conflict": "다른 관리자가 방금 설정을 변경했습니다. 현재 설정을 다시 불러왔으며, 내 변경 사항은 적용되지 않았습니다.",
     "IGUI_MinidoracatWatch_Admin_WriteFailed": "서버 설정 파일을 쓰지 못해 아무것도 적용되지 않았습니다.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "서버가 거부함: %1",
-    "IGUI_MinidoracatWatch_Admin_EditHint": "목록에서 규칙을 클릭하면 여기서 편집할 수 있습니다.",
+    "IGUI_MinidoracatWatch_Admin_EditHint": "규칙을 클릭하면 여기서 편집할 수 있습니다.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "건전지 불필요: 시계가 방전되지 않습니다",
     "IGUI_MinidoracatWatch_Foot_NoBatteryNeeded": "건전지 불필요: 시계가 방전되지 않습니다.",
     "IGUI_MinidoracatWatch_PayReason_CARD_UNLOCKED": "이미 잠금 해제 카드로 이 슬롯을 열었으므로 결제할 필요가 없습니다.",

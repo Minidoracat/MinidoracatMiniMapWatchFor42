@@ -429,7 +429,7 @@ end
 -- 套用的畫點），右邊一次編輯一個槽位（AU.selectSlot）：開啟方式在最上面；經濟系統才用得到的欄位（買斷、租用、幣別、續租、
 -- 解鎖卡）在下面的子區塊 form.econ，開啟方式不是「經濟系統」時整塊隱藏（AU.refresh，同時丟掉裡面打到一半的壞值）。
 AU.SLOT_W = 300
-local SLOT_ROW = FH * 2 + 12
+local SLOT_ROW = FH * 3 + 14 -- 名稱＋最多兩行開啟方式（拉丁語系的租買價格一行放不下）
 local SlotCell = ISUIElement:derive("MinidoracatWatchAdminSlotCell")
 function SlotCell:render()
     local e = self.entry
@@ -440,6 +440,7 @@ function SlotCell:render()
     local c, m = sel and COL.accent or COL.text, COL.textMuted
     self:drawText(e.name, 12, 5, c.r, c.g, c.b, 1, FONT)
     self:drawText(e.sub or "", 12, 7 + FH, m.r, m.g, m.b, 1, FONT)
+    if e.sub2 then self:drawText(e.sub2, 12, 9 + FH * 2, m.r, m.g, m.b, 1, FONT) end
     if e.dirty and DOT then DOT(self, self.width - 16, 5 + math.floor((FH - 6) / 2), 6, COL.accent, nil, nil) end
 end
 
@@ -588,8 +589,10 @@ local function refreshSlots(S)
             x, e = M.tierEntry(S.base, r.key), M.tierEntry(S.draft, r.key)
             r.dirty = entryChanged(x, e)
         end
-        local sub = M.tierText(e, econReady)
-        r.sub = UI.Text and UI.Text.fit and UI.Text.fit(sub, AU.SLOT_W - 40, FONT) or sub
+        -- 開啟方式換成兩行，還放不下就截第二行
+        local lines = wrap(M.tierText(e, econReady), AU.SLOT_W - 40)
+        r.sub, r.sub2 = lines[1] or "", lines[2]
+        if lines[3] and UI.Text.fit then r.sub2 = UI.Text.fit(lines[2] .. " " .. lines[3], AU.SLOT_W - 40, FONT) end
         local f = S.slotForms[r.id]
         if f.binds and S.draft.addon[r.slot.id] == nil then
             local typing = false -- 打到一半的壞值留著（打對一個字就會建立這個槽位自己的設定）
@@ -1288,7 +1291,8 @@ function AU.check(S)
     -- 由下往上：按鈕｜原因｜警告；剩下的高度給修改清單
     local by = h - PAD - CH
     R.confirm = button(win, w - PAD - 150, by, T("Confirm"), function() AU.confirm(S, R.reason:getText()) end, "primary", 150, nil)
-    R.back = button(win, w - PAD - 150 - GAP - 130, by, T("Back"), function() AU.back(S) end, "normal", 130, nil)
+    local backW = math.max(130, measure(T("Back")) + 32) -- 德文「Zurück zum Bearbeiten」放不進 130
+    R.back = button(win, w - PAD - 150 - GAP - backW, by, T("Back"), function() AU.back(S) end, "normal", backW, nil)
     local fy = by - GAP - CH
     R.reason = UI.TextField.new({ x = PAD, y = fy, width = iw, height = CH, theme = THEME, text = reason or "",
         placeholder = T("Reason_ph"), onChange = function() R.reason:setInvalid(false) end })

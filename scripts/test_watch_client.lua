@@ -898,8 +898,9 @@ local function cellDraw(i)
     local got = { texts = {} }
     cell.drawRect = function(_, x, y, w, h, a, r, g, bl) if x == 0 and w == 3 then got.bar = { r = r, g = g, b = bl } end end
     cell.drawText = function(_, t) got.texts[#got.texts + 1] = t end
+    cell.theme.border = function(_, _, _, _, _, _, c) got.ring = c end
     cell:render()
-    cell.drawRect, cell.drawText = nil, nil
+    cell.drawRect, cell.drawText, cell.theme.border = nil, nil, nil
     return got
 end
 local function filters()
@@ -922,6 +923,9 @@ F.texts = {}
 panel:prerender()
 check(panel.pickDesc == C.moduleDesc(coreMods[ml:getSelectedIndex()].id) and table.concat(F.texts):find(panel.pickDesc, 1, true),
     "選中模組的說明畫在清單下面（換槽位時選取留在同一種）")
+local selRow = ml:getSelectedIndex()
+check(cellDraw(selRow).ring == "ring" and cellDraw(selRow == 1 and 2 or 1).ring == nil,
+    "選中那列畫選取外框（ring；框架的選取底在淺色液晶上看不出來），其他列不畫")
 MinidoracatWatchAPI.registerWatchModule({ id = "radio", name = "IGUI_X_Radio", class = "standard", drain = 5,
     item = "MyRadio.RadioModule", desc = "IGUI_X_RadioDesc" })
 check(C.moduleDesc("radio") == "IGUI_X_RadioDesc" and C.moduleDesc("weather") == nil,

@@ -53,7 +53,8 @@ S.SKINS = {
         battSurface = "#1E1F22", battText = "#C8D4B2" },
         -- 檢視區是綠灰液晶（styles.mjs:325）：裡面的字、按鈕換一套色
         insp = { surface = "#B9C6A3", text = "#1E2A1A", textMuted = "#3A4632", well = "#A9B794", border = "#6F7A63",
-            accent = "#1E2A1A", onAccent = "#D4DEC0", warnSurface = "#E4D08A", warnText = "#3A2A00", errorText = "#7A1712" },
+            accent = "#1E2A1A", onAccent = "#D4DEC0", warnSurface = "#E4D08A", warnText = "#3A2A00", errorText = "#7A1712",
+            ring = "#1E2A1A" },
         -- 電量列是銀色面板：chip 用深色字與框，主要按鈕深底淺字
         foot = { textMuted = "#3D4046", accent = "#1E1F22", onAccent = "#E8E8E8" } },
     luthex = { layout = "ring", shape = "circle", radius = 10, controlRadius = 6, colors = {

@@ -592,6 +592,10 @@ function ModCell:render()
     local UI = C.ui()
     UI.Table.rowBackground(self)
     local colors, h = self.theme.colors, self.height
+    -- 選中那列（安裝鈕裝的就是它）加選取外框：框架的選取底是半透明疊色，在 ValuTech 的淺色液晶上幾乎看不出來
+    if self.list and self.index and self.list:isSelected(self.index) then
+        self.theme:border(self, 0, 0, self.width, h, "ring", "rect")
+    end
     local bar = colors[CLASS_TOKEN[def.class]]
     if bar then rect(self, 0, 3, 3, h - 6, bar) end
     local is = h - 8
@@ -1348,6 +1352,9 @@ end
 -- ===== 繪製 =====
 function M:drawHeader(UI, colors, w)
     local th = self:contentTop()
+    -- 標題列右側按鈕（調整鈕、關閉鈕）左邊的位置：電量膠囊與遊騎兵右上的釘都靠它排
+    local tune, right = self.btnTune, self.width - th - 6
+    if tune and tune:getIsVisible() then right = tune.x - 6 end
     rect(self, 0, th - (self.skin == "crt" and 2 or 1), self.width, self.skin == "crt" and 2 or 1, colors.headLine)
     if self.skin == "spiffo" then
         for x = 0, self.width - 1, 32 do
@@ -1356,7 +1363,7 @@ function M:drawHeader(UI, colors, w)
         end
     elseif self.skin == "ranger" then
         UI.Skin.dot(self, 5, 5, 5, colors.rivet)
-        UI.Skin.dot(self, self.width - th - 10, 5, 5, colors.rivet)
+        UI.Skin.dot(self, right - 4, 5, 5, colors.rivet) -- 有電量膠囊時被它蓋住（改版前就這樣）
     end
     -- 電量膠囊（關閉鈕左邊）：低電量＝警示色、沒電＝錯誤色；嗶嗶腕機的數字用等寬字
     local c = w and W.charge(w)
@@ -1364,8 +1371,6 @@ function M:drawHeader(UI, colors, w)
     local f = self.mono and UIFont.Code or UIFont.Small
     local pct = C.percent(c) .. "%"
     local pw = 6 + 20 + 4 + measure(pct, f) + 8
-    local tune, right = self.btnTune, self.width - th - 6
-    if tune and tune:getIsVisible() then right = tune.x - 6 end
     local px, ph = right - pw, th - 8
     local bg, fg = colors.battSurface or colors.well, colors.battText or colors.text
     if c <= 0 then bg, fg = colors.errorSurface, colors.errorText
