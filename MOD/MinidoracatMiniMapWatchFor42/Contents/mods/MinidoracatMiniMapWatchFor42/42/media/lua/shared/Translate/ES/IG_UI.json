@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Reloj de mapa",
-    "IGUI_MinidoracatWatch_WhatsNew": "Panel del reloj de mapa renovado: cada espacio muestra su módulo y los vacíos se llenan desde una lista. La tarjeta de desbloqueo pide confirmación.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Panel del reloj renovado: cada espacio muestra su módulo y los vacíos se llenan desde una lista. La tarjeta de desbloqueo pide confirmar.",
     "IGUI_MinidoracatWatch_Open": "Abrir reloj de mapa",
     "IGUI_MinidoracatWatch_InsertBattery": "Insertar pila",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Cambiar pila",
