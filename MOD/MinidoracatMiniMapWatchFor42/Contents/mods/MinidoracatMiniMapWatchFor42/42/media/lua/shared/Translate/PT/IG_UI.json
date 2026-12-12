@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Relógio-Mapa",
-    "IGUI_MinidoracatWatch_WhatsNew": "Receita \"Desmontar Relógio-Mapa\": dá Sucata Eletrónica e devolve módulos e pilha. Os de zombies podem vir com módulos.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Painel do Relógio-Mapa renovado: cada espaço mostra o seu módulo e os vazios preenchem-se a partir de uma lista. O Cartão de Desbloqueio pede confirmação.",
     "IGUI_MinidoracatWatch_Open": "Abrir Relógio-Mapa",
     "IGUI_MinidoracatWatch_InsertBattery": "Inserir Pilha",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Trocar Pilha",

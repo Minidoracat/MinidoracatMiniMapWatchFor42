@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Zegarek z mapą",
-    "IGUI_MinidoracatWatch_WhatsNew": "Nowy przepis \"Rozmontuj Zegarek z mapą\": daje Części elektroniczne, moduły i bateria wracają. Zegarki z mapą od zombie mogą mieć już moduły.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Nowy panel Zegarka z mapą: każde gniazdo pokazuje swój moduł, a puste wypełniasz z listy. Karta odblokowania pyta przed użyciem.",
     "IGUI_MinidoracatWatch_Open": "Otwórz zegarek z mapą",
     "IGUI_MinidoracatWatch_InsertBattery": "Włóż baterię",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Wymień baterię",

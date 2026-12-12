@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Map Watch",
-    "IGUI_MinidoracatWatch_WhatsNew": "New recipe \"Dismantle Map Watch\" gives Scrap Electronics and returns modules and battery. Zombie-dropped watches may have modules.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Redesigned Map Watch panel: each slot shows its module, and empty slots let you pick one from a list. Unlock Cards now ask before use.",
     "IGUI_MinidoracatWatch_Open": "Open Map Watch",
     "IGUI_MinidoracatWatch_InsertBattery": "Insert Battery",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Replace Battery",

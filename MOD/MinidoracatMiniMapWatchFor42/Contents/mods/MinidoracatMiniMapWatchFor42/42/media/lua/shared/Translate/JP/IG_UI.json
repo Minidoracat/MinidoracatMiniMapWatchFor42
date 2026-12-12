@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "マップウォッチ",
-    "IGUI_MinidoracatWatch_WhatsNew": "新レシピ「マップウォッチを分解」：電子廃材になり、モジュールと乾電池は戻ります。ゾンビが落とすマップウォッチにモジュールが付いていることがあります。",
+    "IGUI_MinidoracatWatch_WhatsNew": "マップウォッチのパネルを刷新：各スロットに装着中のモジュールを表示し、空きスロットは一覧から選んで装着。アンロックカードは使う前に確認します。",
     "IGUI_MinidoracatWatch_Open": "マップウォッチを開く",
     "IGUI_MinidoracatWatch_InsertBattery": "電池を入れる",
     "IGUI_MinidoracatWatch_ReplaceBattery": "電池を交換",

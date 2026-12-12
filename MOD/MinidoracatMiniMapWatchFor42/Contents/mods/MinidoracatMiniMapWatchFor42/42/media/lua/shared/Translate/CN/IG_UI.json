@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "地图手表",
-    "IGUI_MinidoracatWatch_WhatsNew": "新配方「拆解地图手表」：拆成电子废料，模块和电池会退回背包。僵尸掉落的地图手表有时已经装好模块。",
+    "IGUI_MinidoracatWatch_WhatsNew": "地图手表面板改版：每个槽位直接写装了什么，空槽从清单挑模块安装。用解锁卡开槽位前会先确认。",
     "IGUI_MinidoracatWatch_Open": "打开地图手表",
     "IGUI_MinidoracatWatch_InsertBattery": "装入电池",
     "IGUI_MinidoracatWatch_ReplaceBattery": "更换电池",
