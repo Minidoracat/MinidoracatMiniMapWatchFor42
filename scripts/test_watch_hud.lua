@@ -380,8 +380,8 @@ w2:getModData()[W.KEY] = 0
 step(2000)
 H.check(0, alice, F.now)
 check(#toasts == 3 and toasts[3].title == "IGUI_MinidoracatWatch_Toast_Dead"
-    and toasts[3].message == "IGUI_MinidoracatWatch_Toast_Dead_light|IGUI_MinidoracatWatch_Toast_Dead_msg",
-    "沒電：一則，燈剛熄就併在同一則")
+    and toasts[3].message == "IGUI_MinidoracatWatch_Toast_Dead_light|IGUI_MinidoracatWatch_Toast_Dead_msg|IGUI_MinidoracatWatch_DeadMap_free",
+    "沒電：一則，燈剛熄就併在同一則；小地圖那句照生效的規則（閘門沒註冊＝不受影響）")
 step()
 H.check(0, alice, F.now)
 check(#toasts == 3, "沒電只報一次")
@@ -573,7 +573,8 @@ step()
 H.check(1, bob, F.now)
 t = toasts[n0 + 2]
 check(#toasts == n0 + 2 and t.title == "IGUI_MinidoracatWatch_Toast_Dead"
-    and t.message == "IGUI_MinidoracatWatch_Toast_Dead_weight|IGUI_MinidoracatWatch_Toast_Dead_msg" and t.holdMs == 8000,
+    and t.message == "IGUI_MinidoracatWatch_Toast_Dead_weight|IGUI_MinidoracatWatch_Toast_Dead_msg|IGUI_MinidoracatWatch_DeadMap_free"
+    and t.holdMs == 8000,
     "加成中沒電：併進沒電那一則（負重核心也停止），不另報，停 8 秒")
 F.unwear(bob, bw)
 F.fire("OnClothingUpdated", bob)
@@ -588,7 +589,8 @@ bw2:getModData()[W.KEY] = 0
 step(61000)
 H.check(1, bob, F.now)
 t = toasts[n0 + 3]
-check(#toasts == n0 + 3 and t.message == "IGUI_MinidoracatWatch_Toast_Dead_msg" and t.holdMs == nil, "沒有負重加成時沒電：照舊")
+check(#toasts == n0 + 3 and t.message == "IGUI_MinidoracatWatch_Toast_Dead_msg|IGUI_MinidoracatWatch_DeadMap_free" and t.holdMs == nil,
+    "沒有負重加成時沒電：照舊")
 -- 經濟系統租用的負重槽到期：照現有的到期那一則（槽位名＋核心停用），停 8 秒；不另報暫停
 local bw3 = wear(bob, 0.8)
 SB.SlotWt2 = 3

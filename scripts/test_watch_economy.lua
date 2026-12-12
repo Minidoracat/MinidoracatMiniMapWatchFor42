@@ -487,9 +487,10 @@ CE.states.watch_ext.plan.permanentEnabled = true
 P.press("buy", me, ext)
 fresh()
 ui = P.ui(me, nil, ext)
-check(P.sheet and P.sheet.kind == "permanent" and hasLine(ui, "PaySheetAmount|IGUI_MinidoracatWatch_Money|400")
-    and btn(ui, "pay")[3] == true,
-    "買斷確認頁：金額 400、可付款")
+check(P.sheet and P.sheet.kind == "permanent" and ui.sheet and ui.sheet.amount:find("PaySheetAmount|IGUI_MinidoracatWatch_Money|400", 1, true)
+    and ui.sheet.balance and ui.sheet.short == nil and ui.sheet.auto == nil and btn(ui, "pay")[3] == true
+    and #ui.buttons == 2 and ui.buttons[2][1] == "cancel",
+    "買斷確認頁：金額 400、餘額、可付款；按鈕只有付款與取消，買斷沒有自動續租")
 P.press("pay", me, ext)
 check(lastSent("quote").kind == "permanent" and lastSent("quote").q == 1 and P.busy.watch_ext == "quote", "付款先報價")
 fresh()
@@ -498,7 +499,7 @@ check(btn(P.ui(me, nil, ext), "pay")[3] == false, "報價中：付款鈕停用�
 CE.cb({ ok = true, quote = { id = "q1", orderId = "q1", amount = 450, currency = "survivor", termsRevision = 6 } })
 check(count("purchase") == 0 and P.sheet.notice == true, "報價和確認頁不同（價格剛變更）：不付款")
 fresh()
-check(hasLine(P.ui(me, nil, ext), "PayPriceChanged"), "確認頁提示價格剛變更")
+check(P.ui(me, nil, ext).sheet.notice == "IGUI_MinidoracatWatch_PayPriceChanged", "確認頁提示價格剛變更")
 -- 伺服器沒回應（付款）：鎖住、只查原訂單
 P.press("pay", me, ext)
 CE.cb({ ok = true, quote = { id = "q2", orderId = "q2", amount = 400, currency = "survivor", termsRevision = 5 } })
@@ -528,10 +529,16 @@ CE.states.watch_ext = env("watch_ext", ent(0, {}), nil, 30)
 P.press("rent", me, ext)
 fresh()
 ui = P.ui(me, nil, ext)
-check(btn(ui, "pay")[3] == false and hasLine(ui, "PaySheetShort|IGUI_MinidoracatWatch_Money|30"),
+check(btn(ui, "pay")[3] == false and ui.sheet.short and ui.sheet.short:find("PaySheetShort|IGUI_MinidoracatWatch_Money|30", 1, true),
     "餘額不足：付款鈕停用、說還差多少")
 CE.states.watch_ext = env("watch_ext", ent(0, {}))
+check(ui.sheet.auto and ui.sheet.auto.on == false and ui.sheet.auto.enabled and ui.sheet.terms == nil,
+    "新租約確認頁：自動續租勾選預設不勾、不顯示條款")
 P.press("sheetAuto", me, ext)
+fresh()
+ui = P.ui(me, nil, ext)
+check(ui.sheet.auto and ui.sheet.auto.on == true and ui.sheet.terms and ui.sheet.terms:find("PaySheetAuto", 1, true),
+    "勾自動續租：勾選打勾、顯示續租條款")
 P.press("pay", me, ext)
 CE.cb({ ok = false, error = "insufficient_funds" })
 check(P.msg.watch_ext[1] == "err:insufficient_funds" and count("purchase") == 2, "伺服器說餘額不足：顯示原因、沒付款")

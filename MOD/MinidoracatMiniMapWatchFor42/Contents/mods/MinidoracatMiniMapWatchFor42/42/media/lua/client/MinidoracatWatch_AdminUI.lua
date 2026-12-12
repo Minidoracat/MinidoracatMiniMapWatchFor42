@@ -1,6 +1,7 @@
 -- MinidoracatWatch_AdminUI.lua（client）：管理員設定視窗（Phase 4）與齒輪設定的「地圖錶管理」分類，以及伺服器清單的同步。
--- 版面照設計稿 admin.mjs：總覽、功能、槽位與價格、電池、核心、取得方式、殭屍掉落七個分類＋快速方案＋「檢查並套用」。
--- 控制項一律用 UI 框架（規劃書 §0）：UI.Window／Tabs／Checkbox／Dropdown／TextField／Button／Dialog／Table／Toast；
+-- 版面照設計稿 admin.mjs：總覽、功能、槽位與價格、電池、核心、取得方式、殭屍掉落七個分類＋快速方案＋「檢查並套用」
+-- （另開檢查窗 S.review，列出全部修改並填原因；2026-12 介面改版 temp/uiux-1212）。有改過還沒套用的頁籤名稱後面加「·」。
+-- 控制項一律用 UI 框架（規劃書 §0）：UI.Window／Tabs／Checkbox／Dropdown／TextField／Button／Table／ScrollPanel／Toast；
 -- 框架缺席或版本不足時分類照樣出現，按「開啟地圖錶設定」只提示，不退回原版外觀。
 -- 資料與文字在 MinidoracatWatch_AdminModel.lua；伺服器端（權限、版本、設定檔、審計）在 server/MinidoracatWatch_Admin.lua。
 require "ISUI/ISUIElement"
@@ -168,8 +169,9 @@ function AU.open(pn)
     end
     if not W.isSettingsAdmin(player) then return notify(player, T("Denied")) end
     if AU.state and AU.state.win then
-        AU.state.win:setVisible(true)
-        AU.state.win:bringToTop()
+        local win = AU.state.review and AU.state.review.win or AU.state.win -- 檢查窗開著時主視窗是藏起來的
+        win:setVisible(true)
+        win:bringToTop()
         return
     end
     if isClient() then
@@ -210,7 +212,7 @@ end
 -- ============================================================
 if not AU.uiReady then return end
 
--- 不透明底的預設 theme（框架預設 surface 半透明，後面的視窗會透出來疊在設定標籤上）；確認框也用這個
+-- 不透明底的預設 theme（框架預設 surface 半透明，後面的視窗會透出來疊在設定標籤上）；檢查窗也用這個
 require "MinidoracatWatch_Skins"
 local THEME = MinidoracatWatchClient.Skins.defaultTheme(UI)
 local COL = THEME.colors
@@ -229,11 +231,14 @@ local function measure(s) return getTextManager():MeasureStringX(FONT, s) end
 local function wrap(text, width) return UI.Text.wrap(text, width, FONT) end -- 快取的唯讀表：只讀不改
 
 -- ===== 分頁內容：自繪元件（ISUIElement 基底、不畫底），畫自己的文字列；放在 UI.ScrollPanel 裡捲動 =====
+-- 文字列帶 dot＝在它左邊 10px 畫一個同色小點（一覽裡改過還沒套用的值）
+local DOT = UI.Skin and UI.Skin.dot
 local Pane = ISUIElement:derive("MinidoracatWatchAdminPane")
 function Pane:render()
     for i = 1, #self.texts do
         local t = self.texts[i]
         local c = COL[t.token] or COL.text
+        if t.dot and DOT then DOT(self, t.x - 10, t.y + math.floor((FH - 6) / 2), 6, c, nil, nil) end
         self:drawText(t.text, t.x, t.y, c.r, c.g, c.b, c.a, FONT)
     end
 end
@@ -320,7 +325,7 @@ local function field(S, p, x, y, w, get, set, parse, msg)
         end })
     p:addChild(tf)
     S.binds[#S.binds + 1] = function()
-        markBad(S, tf, false)
+        markBad(S, tf, false, nil)
         tf:setText(tostring(get()))
     end
     return tf
@@ -383,7 +388,7 @@ local function buildOverview(S, p)
             AU.syncAll(S)
             S.msg = T("PresetApplied", T("Preset_" .. id))
             changed(S)
-        end, id == "standard" and "primary" or "normal", cw)
+        end, "normal", cw, nil) -- 起點一樣重：不把「標準」畫成主要按鈕（和頁尾「檢查並套用」搶）
         maxY = math.max(maxY, para(p, T("Preset_" .. id .. "_desc"), x, rowY + CH + 4, cw))
     end
     y = maxY + GAP
@@ -420,95 +425,187 @@ local function buildFeatures(S, p)
 end
 
 -- ===== 分類：槽位與價格 =====
--- 兩張表、列相同（內建六級 M.TIERS＋其他 MOD 的預設＋每個第三方槽位）：上表是開啟方式與價格，下表「續租與提醒」是每個槽位
--- 自己的幣別、每期天數、重試、提醒、自動續租。
+-- 左邊 AU.SLOT_W 寬的槽位清單（內建六級 M.TIERS＋其他 MOD 的預設＋每個第三方槽位；兩行：名稱與目前的開啟方式，改過還沒
+-- 套用的畫點），右邊一次編輯一個槽位（AU.selectSlot）：開啟方式在最上面；經濟系統才用得到的欄位（買斷、租用、幣別、續租、
+-- 解鎖卡）在下面的子區塊 form.econ，開啟方式不是「經濟系統」時整塊隱藏（AU.refresh，同時丟掉裡面打到一半的壞值）。
+AU.SLOT_W = 300
+local SLOT_ROW = FH * 2 + 12
+local SlotCell = ISUIElement:derive("MinidoracatWatchAdminSlotCell")
+function SlotCell:render()
+    local e = self.entry
+    if not e then return end
+    UI.Table.rowBackground(self)
+    local sel = self.list:isSelected(self.index)
+    if sel then self:drawRect(0, 0, 2, self.height, 1, COL.accent.r, COL.accent.g, COL.accent.b) end
+    local c, m = sel and COL.accent or COL.text, COL.textMuted
+    self:drawText(e.name, 12, 5, c.r, c.g, c.b, 1, FONT)
+    self:drawText(e.sub or "", 12, 7 + FH, m.r, m.g, m.b, 1, FONT)
+    if e.dirty and DOT then DOT(self, self.width - 16, 5 + math.floor((FH - 6) / 2), 6, COL.accent, nil, nil) end
+end
+
+-- 經濟系統的欄位，照設計稿 adminSlots 的順序：{ 設定欄位（W.SLOT_CFG_KEYS）, 沙盒鍵後綴, 控制項 }
+local ECON_ROWS = { { "buy", "Buy", "check" }, { "buyPrice", "BuyPrice", "field" }, { "rent", "Rent", "check" },
+    { "rentPrice", "RentPrice", "field" }, { "rentDays", "RentDays", "field" }, { "currency", "Currency", "dropdown" },
+    { "autoRenew", "AutoRenew", "check" }, { "retryHours", "RetryHours", "field" },
+    { "reminderHours", "ReminderHours", "field" }, { "card", "Card", "check" } }
+local CTRL_W = { check = 40, field = 96, dropdown = 220 }
+
 local function buildSlots(S, p)
     local w = p.width
     local y = para(p, T("Slots_desc"), 0, 0, w) + 2
-    S.noEconY = y
     if W.econStatus ~= "READY" then y = para(p, T("NoEcon_hint"), 0, y, w, "errorText") + 2 end
-    -- 欄：槽位｜開啟方式｜買斷｜買斷價格｜租用｜每期租金｜也接受解鎖卡｜（第三方：用預設）
-    local cx = { 0, 170, 350, 396, 502, 548, 656, 730 }
-    local heads = { "Col_slot", "Col_mode", "Col_buy", "Col_buyPrice", "Col_rent", "Col_rentPrice", "Col_card" }
-    for i, k in ipairs(heads) do text(p, T(k), cx[i], y, "textMuted") end
-    y = y + FH + 6
+    y = y + 4
+    local fit = UI.Text and UI.Text.fit
+    local fx = AU.SLOT_W + GAP * 2
+    local fw = w - fx
     local modeOpts = {}
     for i, m in ipairs(M.MODES) do modeOpts[i] = { id = i, label = T("ModeOpt_" .. m) } end
     local price, priceMsg = intParser(1, 1000000000), rangeText(1, 1000000000)
-    local function sbRow(name, key)
-        text(p, name, cx[1], y + (CH - FH) / 2, "text")
-        dropdown(S, p, cx[2], y, 170, modeOpts, function() return S.draft.sb[key] end, function(v) S.draft.sb[key] = v end)
-        sbCheck(S, p, cx[3], y, key .. "Buy", "", 40)
-        sbField(S, p, cx[4], y, 96, key .. "BuyPrice")
-        sbCheck(S, p, cx[5], y, key .. "Rent", "", 40)
-        sbField(S, p, cx[6], y, 96, key .. "RentPrice")
-        sbCheck(S, p, cx[7], y, key .. "Card", "", 40)
-        y = y + ROW
-    end
-    for _, t in ipairs(M.TIERS) do sbRow(getText("IGUI_MinidoracatWatch_Slot_" .. t.id), t.key) end
-    sbRow(T("AddonDefault"), "SlotAddon")
-    -- 第三方槽位逐槽設定（兩張表共用）：改任何一欄就建立這個槽位的設定（存設定檔）；「用預設」刪掉它
-    local addon = M.addonSlots()
+    local curOpts = enumOptions("SlotAddonCurrency")
+    -- 第三方槽位：改任何一欄就建立這個槽位的設定（存設定檔）；「用預設」刪掉它
     local function entry(id)
         if not S.draft.addon[id] then S.draft.addon[id] = M.copyEntry(M.slotEntry(S.draft, id)) end
         return S.draft.addon[id]
     end
     local function cur(id, f) return M.slotEntry(S.draft, id)[f] end
-    for _, slot in ipairs(addon) do
-        local id = slot.id
-        text(p, M.slotName(slot), cx[1], y + (CH - FH) / 2, "text")
-        dropdown(S, p, cx[2], y, 170, modeOpts, function() return W.MODE_VALUE[cur(id, "mode")] end,
-            function(v) entry(id).mode = M.MODES[v] end)
-        check(S, p, cx[3], y, "", function() return cur(id, "buy") end, function(v) entry(id).buy = v end, 40)
-        field(S, p, cx[4], y, 96, function() return cur(id, "buyPrice") end, function(v) entry(id).buyPrice = v end, price,
-            priceMsg)
-        check(S, p, cx[5], y, "", function() return cur(id, "rent") end, function(v) entry(id).rent = v end, 40)
-        field(S, p, cx[6], y, 96, function() return cur(id, "rentPrice") end, function(v) entry(id).rentPrice = v end, price,
-            priceMsg)
-        check(S, p, cx[7], y, "", function() return cur(id, "card") end, function(v) entry(id).card = v end, 40)
-        button(p, cx[8], y, T("UseDefault"), function()
-            S.draft.addon[id] = nil
-            AU.syncAll(S)
-            changed(S)
-        end, "ghost", w - cx[8])
-        y = y + ROW
+    -- 表單一列：標籤在左、控制項靠右；回控制項的 x
+    local function at(pane, ry, col, kind)
+        local cw = CTRL_W[kind]
+        text(pane, fit and fit(T("Col_" .. col), fw - cw - GAP, FONT) or T("Col_" .. col), 0, ry + (CH - FH) / 2, "text")
+        return fw - cw
     end
-    -- 續租與提醒。欄：槽位｜幣別｜每期天數｜到期後重試（小時）｜到期前提醒（小時）｜允許自動續租；
-    -- 欄名在自己的欄寬內換行（德文等長字串），列從最低的欄名下面開始
-    y = y + 4
-    text(p, T("Renewal"), 0, y, "text")
-    y = para(p, T("Renewal_desc"), 0, y + FH + 4, w) + 4
-    local rx = { 0, 170, 340, 450, 590, 730 }
-    local top = y
-    for i, k in ipairs({ "Col_slot", "Col_currency", "Col_rentDays", "Col_retryHours", "Col_reminderHours", "Col_autoRenew" }) do
-        y = math.max(y, para(p, T(k), rx[i], top, (rx[i + 1] or w) - rx[i] - GAP, "textMuted"))
-    end
-    y = y + 4
-    local function renewRow(name, key)
-        text(p, name, rx[1], y + (CH - FH) / 2, "text")
-        sbDropdown(S, p, rx[2], y, 150, key .. "Currency")
-        sbField(S, p, rx[3], y, 80, key .. "RentDays")
-        sbField(S, p, rx[4], y, 80, key .. "RetryHours")
-        sbField(S, p, rx[5], y, 80, key .. "ReminderHours")
-        sbCheck(S, p, rx[6], y, key .. "AutoRenew", "", 40)
-        y = y + ROW
-    end
-    for _, t in ipairs(M.TIERS) do renewRow(getText("IGUI_MinidoracatWatch_Slot_" .. t.id), t.key) end
-    renewRow(T("AddonDefault"), "SlotAddon")
-    local curOpts = enumOptions("SlotAddonCurrency")
-    for _, slot in ipairs(addon) do
-        local id = slot.id
-        text(p, M.slotName(slot), rx[1], y + (CH - FH) / 2, "text")
-        dropdown(S, p, rx[2], y, 150, curOpts, function() return W.CURRENCY_VALUE[cur(id, "currency")] end,
-            function(v) entry(id).currency = W.CURRENCIES[v] end)
-        for i, f in ipairs({ { "rentDays", "SlotAddonRentDays" }, { "retryHours", "SlotAddonRetryHours" },
-            { "reminderHours", "SlotAddonReminderHours" } }) do
-            local spec = M.FIELD[f[2]]
-            field(S, p, rx[2 + i], y, 80, function() return cur(id, f[1]) end, function(v) entry(id)[f[1]] = v end,
-                intParser(spec.min, spec.max), rangeText(spec.min, spec.max))
+    S.slotRows, S.slotForms = {}, {}
+    -- key＝內建槽位（含其他 MOD 的預設）的沙盒鍵；slot＝第三方槽位
+    local function form(id, name, key, slot)
+        local f = { fields = {} }
+        local b0 = #S.binds
+        local fp = newPane(S, fx, y, fw, 0)
+        p:addChild(fp)
+        local fy = 0
+        if slot then
+            local bw = measure(T("UseDefault")) + 30
+            button(fp, fw - bw, 0, T("UseDefault"), function()
+                S.draft.addon[slot.id] = nil
+                AU.syncAll(S)
+                changed(S)
+            end, "ghost", bw, nil)
+            fy = ROW
         end
-        check(S, p, rx[6], y, "", function() return cur(id, "autoRenew") end, function(v) entry(id).autoRenew = v end, 40)
-        y = y + ROW
+        local mx = at(fp, fy, "mode", "dropdown")
+        if key then
+            S.ctrl[key] = dropdown(S, fp, mx, fy, CTRL_W.dropdown, modeOpts, function() return S.draft.sb[key] end,
+                function(v) S.draft.sb[key] = v end)
+        else
+            dropdown(S, fp, mx, fy, CTRL_W.dropdown, modeOpts, function() return W.MODE_VALUE[cur(slot.id, "mode")] end,
+                function(v) entry(slot.id).mode = M.MODES[v] end)
+        end
+        local ep = newPane(S, 0, fy + ROW, fw, 0)
+        fp:addChild(ep)
+        local ey = 0
+        for _, r in ipairs(ECON_ROWS) do
+            local name_, kind = r[1], r[3]
+            local x = at(ep, ey, name_, kind)
+            if key then
+                local k = key .. r[2]
+                if kind == "check" then sbCheck(S, ep, x, ey, k, "", CTRL_W.check)
+                elseif kind == "dropdown" then sbDropdown(S, ep, x, ey, CTRL_W.dropdown, k)
+                else
+                    f.fields[#f.fields + 1] = { tf = sbField(S, ep, x, ey, CTRL_W.field, k), get = function() return S.draft.sb[k] end }
+                end
+            else
+                local id = slot.id
+                local get = function() return cur(id, name_) end
+                if kind == "check" then
+                    check(S, ep, x, ey, "", get, function(v) entry(id)[name_] = v end, CTRL_W.check)
+                elseif kind == "dropdown" then
+                    dropdown(S, ep, x, ey, CTRL_W.dropdown, curOpts, function() return W.CURRENCY_VALUE[cur(id, "currency")] end,
+                        function(v) entry(id).currency = W.CURRENCIES[v] end)
+                else
+                    local parse, msg = price, priceMsg
+                    if name_ ~= "buyPrice" and name_ ~= "rentPrice" then
+                        local spec = M.FIELD["SlotAddon" .. r[2]]
+                        parse, msg = intParser(spec.min, spec.max), rangeText(spec.min, spec.max)
+                    end
+                    local tf = field(S, ep, x, ey, CTRL_W.field, get, function(v) entry(id)[name_] = v end, parse, msg)
+                    f.fields[#f.fields + 1] = { tf = tf, get = get }
+                end
+            end
+            ey = ey + ROW
+        end
+        fitPane(ep)
+        fitPane(fp)
+        f.pane, f.econ = fp, ep
+        -- 第三方槽位沒有自己的設定時跟著「其他 MOD 的預設」：預設一改就照生效值重寫這張表單（refreshSlots）
+        if slot then
+            f.binds = {}
+            for i = b0 + 1, #S.binds do f.binds[#f.binds + 1] = S.binds[i] end
+        end
+        S.slotForms[id] = f
+        S.slotRows[#S.slotRows + 1] = { id = id, key = key, slot = slot,
+            name = fit and fit(name, AU.SLOT_W - 40, FONT) or name, sub = "", dirty = false }
+    end
+    for _, t in ipairs(M.TIERS) do form(t.key, getText("IGUI_MinidoracatWatch_Slot_" .. t.id), t.key, nil) end
+    form("SlotAddon", T("AddonDefault"), "SlotAddon", nil)
+    for _, slot in ipairs(M.addonSlots()) do form("addon:" .. slot.id, M.slotName(slot), nil, slot) end
+    local listH = math.max(SLOT_ROW * 3, math.min(#S.slotRows * SLOT_ROW, p.height - y))
+    -- 點列與鍵盤／手把移到哪一列都換右邊的表單：反白的列一定是正在編輯的槽位
+    local function pick(_, item) if item then AU.selectSlot(S, item.id) end end
+    S.slotList = UI.Table.new({ x = 0, y = y, width = AU.SLOT_W, height = listH, rowHeight = SLOT_ROW, cell = SlotCell,
+        theme = THEME, onSelect = pick, onHighlight = pick })
+    p:addChild(S.slotList)
+    S.slotList:setItems(S.slotRows)
+    AU.selectSlot(S, S.slotRows[1].id)
+end
+
+-- 右邊只顯示這個槽位的表單（id＝S.slotRows 的 id：沙盒鍵，或 "addon:"..第三方槽位 id）
+function AU.selectSlot(S, id)
+    for i, r in ipairs(S.slotRows) do
+        local on = r.id == id
+        S.slotForms[r.id].pane:setVisible(on)
+        if on then
+            S.slotSel = id
+            S.slotList:setSelectedIndex(i)
+        end
+    end
+end
+
+local function entryChanged(x, y)
+    for _, k in ipairs(W.SLOT_CFG_KEYS) do
+        if x[k] ~= y[k] then return true end
+    end
+    return false
+end
+-- 槽位清單的第二行與點、右邊表單的經濟系統區塊（開啟方式不是經濟系統就隱藏，丟掉裡面的壞值：隱藏的欄位不擋套用）
+local function refreshSlots(S)
+    local econReady = W.econStatus == "READY"
+    for _, r in ipairs(S.slotRows) do
+        local x, e
+        if r.slot then
+            local id = r.slot.id
+            x, e = M.slotEntry(S.base, id), M.slotEntry(S.draft, id)
+            r.dirty = entryChanged(x, e) or (S.base.addon[id] == nil) ~= (S.draft.addon[id] == nil)
+        else
+            x, e = M.tierEntry(S.base, r.key), M.tierEntry(S.draft, r.key)
+            r.dirty = entryChanged(x, e)
+        end
+        local sub = M.tierText(e, econReady)
+        r.sub = UI.Text and UI.Text.fit and UI.Text.fit(sub, AU.SLOT_W - 40, FONT) or sub
+        local f = S.slotForms[r.id]
+        if f.binds and S.draft.addon[r.slot.id] == nil then
+            local typing = false -- 打到一半的壞值留著（打對一個字就會建立這個槽位自己的設定）
+            for _, fd in ipairs(f.fields) do if S.bad[fd.tf] then typing = true end end
+            if not typing then for _, b in ipairs(f.binds) do b() end end
+        end
+        local econ = e.mode == "econ"
+        if not econ then
+            for _, fd in ipairs(f.fields) do
+                if S.bad[fd.tf] then
+                    markBad(S, fd.tf, false, nil)
+                    fd.tf:setText(tostring(fd.get()))
+                end
+            end
+        end
+        f.econ:setVisible(econ)
     end
 end
 
@@ -699,28 +796,27 @@ local function buildAcquire(S, p)
     text(p, T("Shop"), 0, y, "text")
     local dy = para(p, T("Shop_desc"), 0, y + FH + 4, w - bw - GAP)
     local _, why = AU.shopApi()
-    S.shopBtn = button(p, w - bw, y, T("ShopBtn"), function() AU.openShop(S) end, "normal", bw)
+    S.shopBtn = button(p, w - bw, y, T("ShopBtn"), function() AU.openShop(S) end, "normal", bw, nil)
     S.shopBtn:setEnabled(why == nil)
     if why then dy = para(p, T(why), 0, dy, w - bw - GAP, "errorText") end
     buildLootItems(S, p, math.max(dy, y + CH) + GAP * 2)
 end
 
 -- ===== 分類：殭屍掉落 =====
+-- 加入批量修改的列（S.picked）畫左緣 accent 條＋勾；點列只選來編輯，勾選用編輯列的開關或空白鍵（AU.togglePick）
 local RuleCell = ISUIElement:derive("MinidoracatWatchAdminRuleCell")
 function RuleCell:onBind() self.label = M.ruleSentence(self.entry) end
 function RuleCell:render()
     local lit = UI.Table.rowBackground(self)
     local S = self.list.S
     local box = FH
-    local by = math.floor((self.height - box) / 2)
-    local picked = S and S.picked[self.entry]
-    if picked then self:drawRect(6, by, box, box, 1, COL.accent.r, COL.accent.g, COL.accent.b) end
-    self:drawRectBorder(6, by, box, box, 1, COL.textMuted.r, COL.textMuted.g, COL.textMuted.b)
-    if picked and UI.Icons and UI.Icons.draw then UI.Icons.draw(self, "check", 6, by, box, COL.onAccent or COL.text) end
+    if S and S.picked[self.entry] then
+        self:drawRect(0, 0, 3, self.height, 1, COL.accent.r, COL.accent.g, COL.accent.b)
+        if UI.Icons and UI.Icons.draw then UI.Icons.draw(self, "check", 6, math.floor((self.height - box) / 2), box, COL.accent) end
+    end
     local c = lit and COL.text or COL.textMuted
     self:drawText(self.label or "", 12 + box, (self.height - FH) / 2, c.r, c.g, c.b, 1, FONT)
 end
-AU.PICK_W = FH + 14 -- 列首勾選框的點擊範圍
 
 local function buildZombies(S, p)
     local w = p.width
@@ -756,22 +852,21 @@ local function buildZombies(S, p)
     p:addChild(S.batchOp)
     S.batchValue = UI.TextField.new({ x = bx + 126, y = y, width = 70, height = CH, text = "2", theme = THEME })
     p:addChild(S.batchValue)
-    S.batchApply = button(p, bx + 202, y, T("BatchApply"), function() AU.batch(S, false) end, "normal", 150)
-    S.batchDel = button(p, bx + 358, y, T("BatchDel"), function() AU.batch(S, true) end, "danger", w - bx - 358)
+    S.batchApply = button(p, bx + 202, y, T("BatchApply"), function() AU.batch(S, false) end, "normal", 150, nil)
+    S.batchDel = button(p, bx + 358, y, T("BatchDel"), function() AU.batch(S, true) end, "danger", w - bx - 358, nil)
     y = y + ROW
     -- 已選幾條／沒選時的提示用整頁寬放在批量列下一行：夾在勾選框與右邊控制項之間只剩約 250px，英文、德文的提示都會壓到控制項
     S.pickText = text(p, "", 0, y, "textMuted")
     y = y + FH + 6
-    -- 規則清單（UI.Table＝VirtualList）：點列首方框＝勾選，點其他地方＝在下方編輯這條
+    -- 規則清單（UI.Table＝VirtualList）：點列＝在下方編輯這條；焦點在清單上時空白鍵切換這條加不加入批量修改
     local editorH = ROW * 2 + FH + 12
     local listH = math.max(ROW * 3, p.height - y - editorH)
     S.rules = UI.Table.new({ x = 0, y = y, width = w, height = listH, rowHeight = FH + 10, cell = RuleCell, theme = THEME,
-        onSelect = function(list, item, index)
-            if list:getMouseX() < AU.PICK_W then
-                S.picked[item] = not S.picked[item] or nil
-                AU.refreshRules(S)
-            else
-                AU.selectRule(S, index)
+        onSelect = function(_, _, index) AU.selectRule(S, index) end,
+        onKey = function(_, key, item)
+            if key == Keyboard.KEY_SPACE and item then
+                AU.togglePick(S, item)
+                return true
             end
         end })
     S.rules.S = S
@@ -820,9 +915,20 @@ local function buildZombies(S, p)
             AU.refreshRules(S)
             AU.syncEditor(S)
         end
-    end, "danger", 84)
+    end, "danger", 84, nil)
     y = y + ROW
-    S.edOutfits = UI.TextField.new({ x = 0, y = y, width = 360, height = CH, theme = THEME, placeholder = T("Outfits_ph"),
+    -- 第二列：加入批量修改｜自訂服裝欄或服裝說明｜新增｜還原預設
+    S.edPick = UI.Checkbox.new({ x = 0, y = y, label = T("PickThis"), theme = THEME, onChange = function(_, v)
+        local r = cur()
+        if not r then return end
+        S.picked[r] = v or nil
+        AU.refreshRules(S)
+    end })
+    p:addChild(S.edPick)
+    local ox = S.edPick:getWidth() + GAP * 2
+    S.edHintW = w - 300 - GAP - ox
+    S.edOutfits = UI.TextField.new({ x = ox, y = y, width = math.min(360, S.edHintW), height = CH, theme = THEME,
+        placeholder = T("Outfits_ph"),
         onChange = function(_, s)
             local r = cur()
             if not (r and r.group == "custom") then return end
@@ -832,14 +938,14 @@ local function buildZombies(S, p)
             AU.refreshRules(S)
         end })
     p:addChild(S.edOutfits)
-    S.edHint = text(p, "", 0, y + (CH - FH) / 2, "textMuted")
+    S.edHint = text(p, "", ox, y + (CH - FH) / 2, "textMuted")
     button(p, w - 300, y, T("RuleAdd"), function() AU.addRule(S) end, "normal", 140, "plus")
     button(p, w - 154, y, T("RuleReset"), function()
         S.draft.drops = M.copyDrops(W.defaultDrops())
         S.picked, S.ruleIndex = {}, nil
         AU.refreshRules(S)
         AU.syncEditor(S)
-    end, "normal", 154)
+    end, "normal", 154, nil)
 end
 
 -- 新增一條（所有殭屍、隨機一款地圖錶、1%），選取它在下方編輯
@@ -850,7 +956,13 @@ function AU.addRule(S)
     S.rules:scrollToIndex(#S.draft.drops)
 end
 
--- 規則清單、勾選數、空清單提示（清單變了就呼叫）
+-- 這條規則加入／移出批量修改
+function AU.togglePick(S, r)
+    S.picked[r] = not S.picked[r] or nil
+    AU.refreshRules(S)
+end
+
+-- 規則清單、勾選數、空清單提示、編輯列的「加入批量修改」（清單或勾選變了就呼叫）
 function AU.refreshRules(S)
     local drops = S.draft.drops
     local keep = {}
@@ -865,6 +977,8 @@ function AU.refreshRules(S)
     S.batchApply:setEnabled(n > 0)
     S.batchDel:setEnabled(n > 0)
     S.emptyText.text = #drops == 0 and T("RulesEmpty") or ""
+    local r = drops[S.ruleIndex or 0]
+    S.edPick:setChecked(r ~= nil and keep[r] == true, true)
     changed(S)
 end
 
@@ -878,9 +992,10 @@ end
 function AU.syncEditor(S)
     local r = S.draft.drops[S.ruleIndex or 0]
     if not r then S.ruleIndex = nil end
-    for _, c in ipairs({ S.edGroup, S.edChance, S.edItem, S.edDel }) do c:setEnabled(r ~= nil) end
-    markBad(S, S.edChance, false)
-    markBad(S, S.edOutfits, false)
+    for _, c in ipairs({ S.edGroup, S.edChance, S.edItem, S.edDel, S.edPick }) do c:setEnabled(r ~= nil) end
+    S.edPick:setChecked(r ~= nil and S.picked[r] == true, true)
+    markBad(S, S.edChance, false, nil)
+    markBad(S, S.edOutfits, false, nil)
     if r then
         S.edGroup:setSelected(r.group, true)
         S.edItem:setSelected(r.item, true)
@@ -895,7 +1010,7 @@ function AU.syncEditor(S)
     else
         S.edHint.text = (not custom and outfits and #outfits > 0) and T("GroupOutfits", table.concat(outfits, ", ")) or ""
     end
-    if UI.Text and UI.Text.fit then S.edHint.text = UI.Text.fit(S.edHint.text, S.rules.width - 320, FONT) end
+    if UI.Text and UI.Text.fit then S.edHint.text = UI.Text.fit(S.edHint.text, S.edHintW, FONT) end
 end
 
 -- 批量：機率設為／乘以（夾在 0..100），或刪除選取
@@ -931,7 +1046,7 @@ Footer.render = Pane.render
 local function gate(S, key, on)
     local tf = S.ctrl[key]
     if not on and S.bad[tf] then
-        markBad(S, tf, false)
+        markBad(S, tf, false, nil)
         tf:setText(tostring(S.draft.sb[key]))
     end
     tf:setEnabled(on)
@@ -946,6 +1061,7 @@ function AU.refresh(S)
     for _, k in ipairs(WEIGHT_FIELDS) do gate(S, k, S.draft.sb.WeightEnabled == true) end
     gate(S, "ZombieDropCap", S.draft.sb.ZombieDrops == true)
     gate(S, "ZombiePreload", S.draft.sb.ZombieDrops == true)
+    refreshSlots(S)
     -- 各物品的戰利品倍率：上面的開關關著就停用；結果照草稿（數量 × 倍率）重算
     local ap = S.panes.acquire
     for _, r in ipairs(ap and S.lootRows or {}) do
@@ -953,16 +1069,31 @@ function AU.refresh(S)
         local s = M.lootResultText(S.draft, r.row)
         r.res.text = UI.Text.fit and UI.Text.fit(s, ap.width - r.res.x, FONT) or s
     end
+    -- 一覽兩欄表：項目｜目前（換行）；和伺服器現況（base）同 id 不同值＝改過還沒套用：accent＋點
     local p = S.summaryPane
     local keep = {}
     for _, t in ipairs(p.texts) do if not t.summary then keep[#keep + 1] = t end end
     p.texts = keep
+    local econReady = W.econStatus == "READY"
+    local rows, was = M.summary(S.draft, econReady), {}
+    for _, r in ipairs(M.summary(S.base, econReady)) do was[r.id] = r.value end
+    local lw = 0
+    for _, r in ipairs(rows) do lw = math.max(lw, measure(r.label)) end
+    lw = math.min(lw + 12, math.floor(p.width * 0.4))
+    local vx = lw + 14 -- 點畫在值的左邊 10px
     local y = S.summaryTop
-    for _, line in ipairs(M.summary(S.draft, W.econStatus == "READY")) do
-        for _, l in ipairs(wrap(T("Bullet", line), p.width)) do
-            text(p, l, 0, y, "textMuted").summary = true
+    text(p, T("SumL_item"), 0, y, "textMuted").summary = true
+    text(p, T("SumL_now"), vx, y, "textMuted").summary = true
+    y = y + FH + 6
+    for _, r in ipairs(rows) do
+        local edited = was[r.id] ~= r.value
+        text(p, UI.Text.fit and UI.Text.fit(r.label, lw, FONT) or r.label, 0, y, "text").summary = true
+        for i, l in ipairs(wrap(r.value, p.width - vx)) do
+            local t = text(p, l, vx, y, edited and "accent" or "textMuted")
+            t.summary, t.dot = true, edited and i == 1
             y = y + FH + 2
         end
+        y = y + 2
     end
     local c = S.calcPane
     keep = {}
@@ -978,8 +1109,18 @@ function AU.refresh(S)
     end
     fitPane(p) -- 一覽行數會變：捲動範圍跟著
     fitPane(c)
-    local _, _, n = M.diff(S.base, S.draft)
+    local _, _, n, tabs = M.diff(S.base, S.draft)
     S.dirty = n
+    -- 頁籤：有改過還沒套用的頁名稱後面加標記（AU.build 已照全部加標記的寬度留好右邊狀態字的位置）
+    local dirty = S.tabDirty
+    for _, id in ipairs(AU.TABS) do dirty[id] = false end
+    for i = 1, n do dirty[tabs[i]] = true end
+    if S.tabs.setItemLabel then
+        for _, id in ipairs(AU.TABS) do
+            local name = T("Tab_" .. id)
+            S.tabs:setItemLabel(id, dirty[id] and T("TabDirty", name) or name)
+        end
+    end
     S.dirtyText.text = n == 0 and T("Clean") or T("Dirty", tostring(n))
     S.msg = AU.liveMsg(S)
     -- 頁尾訊息最多兩行（頁尾高 CH+16 放得下兩行字），寬度到變更數（dirtyText）為止：寫死 width-420 時長訊息會壓到
@@ -991,7 +1132,7 @@ function AU.refresh(S)
     S.msgText2.text = rest and (UI.Text and UI.Text.fit and UI.Text.fit(rest, msgW, FONT) or rest) or ""
     S.msgText.y = rest and (FOOT_H - FH * 2 - 2) / 2 or (FOOT_H - FH) / 2
     S.msgText2.y = S.msgText.y + FH + 2
-    S.discard:setEnabled(n > 0)
+    S.discard:setEnabled(n > 0 and not S.busy) -- 送出中放棄會把草稿退回舊的 base，伺服器回覆後反而多出反向的修改
     S.apply:setEnabled(n > 0 and not S.busy)
 end
 
@@ -1006,6 +1147,7 @@ end
 function AU.reload(st)
     local S = AU.state
     if not S then return end
+    AU.back(S) -- 檢查窗列的是舊草稿：收掉，回主視窗看新狀態
     S.base = M.readBase(st)
     S.draft = M.copy(S.base)
     S.rev = st.rev
@@ -1025,7 +1167,12 @@ function AU.close()
     AU.state = nil
     if not S then return end
     UI.Dropdown.close(S.win)
-    if UI.Dialog and S.dialog then UI.Dialog.close(S.dialog, false) end
+    if S.review then
+        S.review.win:setVisible(false) -- setVisible(false) 才會交回手把與鍵盤焦點（框架 Window:setVisible）
+        S.review.win:removeFromUIManager()
+        S.review = nil
+    end
+    S.win:setVisible(false)
     S.win:removeFromUIManager()
 end
 
@@ -1037,7 +1184,7 @@ end
 function AU.build(pn, player, st)
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
     local w, h = math.min(WIN_W, sw - 40), math.min(WIN_H, sh - 40)
-    local S = { pn = pn, player = player, binds = {}, bad = {}, picked = {}, panes = {}, ctrl = {} }
+    local S = { pn = pn, player = player, binds = {}, bad = {}, picked = {}, panes = {}, ctrl = {}, tabDirty = {} }
     AU.state = S
     local win = UI.Window.new({ x = math.floor((sw - w) / 2), y = math.floor((sh - h) / 2), width = w, height = h,
         title = T("Title"), icon = watchIcon(), theme = THEME, onClose = function() AU.close() end })
@@ -1049,8 +1196,15 @@ function AU.build(pn, player, st)
     S.tabs = UI.Tabs.new({ x = PAD, y = top, items = items, selected = "overview", theme = THEME,
         onSelect = function(_, id) AU.showTab(S, id) end })
     win:addChild(S.tabs)
+    -- 右邊狀態字的位置照「每頁都加了修改標記」時的頁籤寬（標記出現時頁籤變寬，不壓到狀態字）
+    local tabsRight = S.tabs:getRight()
+    if S.tabs.setItemLabel then
+        for _, id in ipairs(AU.TABS) do S.tabs:setItemLabel(id, T("TabDirty", T("Tab_" .. id))) end
+        tabsRight = S.tabs:getRight()
+        for _, id in ipairs(AU.TABS) do S.tabs:setItemLabel(id, T("Tab_" .. id)) end
+    end
     local econ = W.econStatus == "READY" and T("EconOn") or T("EconOff")
-    local head = newPane(S, S.tabs:getRight() + GAP, top, w - S.tabs:getRight() - GAP - PAD, S.tabs.height)
+    local head = newPane(S, tabsRight + GAP, top, w - tabsRight - GAP - PAD, S.tabs.height)
     -- 七個分頁在德文等語言下剩給狀態的寬度不多：截短，不壓到頁籤
     if UI.Text and UI.Text.fit then econ = UI.Text.fit(econ, head.width, FONT) end
     text(head, econ, head.width - measure(econ), (S.tabs.height - FH) / 2, W.econStatus == "READY" and "accent" or "textMuted")
@@ -1065,12 +1219,12 @@ function AU.build(pn, player, st)
     S.footer = foot
     S.msgText = text(foot, "", PAD, (FOOT_H - FH) / 2, "accent")
     S.msgText2 = text(foot, "", PAD, 0, "accent")
-    S.apply = button(foot, w - PAD - 170, 8, T("Apply"), function() AU.check(S) end, "primary", 170)
+    S.apply = button(foot, w - PAD - 170, 8, T("Apply"), function() AU.check(S) end, "primary", 170, nil)
     S.discard = button(foot, w - PAD - 170 - GAP - 120, 8, T("Discard"), function()
         S.draft = M.copy(S.base)
         S.msg = nil
         AU.syncAll(S)
-    end, "normal", 120)
+    end, "normal", 120, nil)
     S.dirtyText = text(foot, "", S.discard:getX() - 150, (FOOT_H - FH) / 2, "textMuted")
     local builders = { overview = buildOverview, features = buildFeatures, slots = buildSlots, battery = buildBattery,
         cores = buildCores, acquire = buildAcquire, zombies = buildZombies }
@@ -1095,36 +1249,115 @@ function AU.build(pn, player, st)
 end
 
 -- ===== 檢查並套用 =====
--- 先擋不合法欄位與沒修改；再列出「這次會改變」（原本 → 改成，含改價要玩家重新同意的警告），要求填原因。
-AU.MAX_LINES = 14
-function AU.check(S, err)
+-- 先擋不合法欄位與沒修改；再開檢查窗 S.review（主視窗藏起來）：依頁籤分組列出全部修改（捲動）、改價要玩家重新同意的
+-- 警告（在捲動區外，不會被捲走）、原因欄。送出的就是檢查窗列出的那份草稿（AU.confirm 比對），送出前不能再改。
+local REVIEW_W, REVIEW_H = 620, 560
+local function trim(s)
+    s = string.gsub(tostring(s or ""), "^%s+", "")
+    return (string.gsub(s, "%s+$", ""))
+end
+function AU.check(S)
+    if S.busy then return end
+    local reason = S.review and S.review.reason:getText() -- 重列時（草稿在檢查窗開著時變了）保留已填的原因
+    AU.back(S)
     local nbad = 0
     for _ in pairs(S.bad) do nbad = nbad + 1 end
     if nbad > 0 or M.problems(S.draft) > 0 then
         S.msg = T("Invalid")
         return changed(S)
     end
-    local lines, warn, n = M.diff(S.base, S.draft)
+    local lines, warn, n, tabs = M.diff(S.base, S.draft)
     if n == 0 then
         S.msg = T("NoChanges")
         return changed(S)
     end
-    local shown = {}
-    if err then shown[#shown + 1] = err end
-    shown[#shown + 1] = T("WillChange")
-    for i = 1, math.min(n, AU.MAX_LINES) do shown[#shown + 1] = T("Bullet", lines[i]) end
-    if n > AU.MAX_LINES then shown[#shown + 1] = T("More", tostring(n - AU.MAX_LINES)) end
-    if warn then shown[#shown + 1] = lines[n + 1] end -- 要玩家重新同意的提醒不能被「還有 N 項」截掉
-    S.dialog = UI.Dialog.show({ title = T("ApplyTitle"), text = table.concat(shown, "\n"), width = 560, theme = THEME,
-        confirmText = T("Confirm"), cancelText = T("Back"), input = { placeholder = T("Reason_ph") },
-        onResult = function(ok, reason)
-            S.dialog = nil
-            if not ok then return end
-            reason = string.gsub(tostring(reason or ""), "^%s+", "")
-            reason = string.gsub(reason, "%s+$", "")
-            if reason == "" then return AU.check(S, T("NeedReason")) end
-            AU.send(S, reason, lines)
-        end })
+    UI.Dropdown.close(S.win)
+    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    local w, h = math.min(REVIEW_W, sw - 40), math.min(REVIEW_H, sh - 40)
+    local win = UI.Window.new({ x = math.floor((sw - w) / 2), y = math.floor((sh - h) / 2), width = w, height = h,
+        title = T("ApplyTitle"), theme = THEME, onClose = function() AU.back(S) end })
+    local R = { win = win, shown = table.concat(lines, "\n") }
+    S.review = R
+    local top = win:contentTop() + 8
+    local iw = w - PAD * 2
+    local head = newPane(S, PAD, top, iw, FH)
+    text(head, T("WillChange"), 0, 0, "text")
+    local count = T("Dirty", tostring(n))
+    text(head, count, iw - measure(count), 0, "textMuted")
+    win:addChild(head)
+    -- 由下往上：按鈕｜原因｜警告；剩下的高度給修改清單
+    local by = h - PAD - CH
+    R.confirm = button(win, w - PAD - 150, by, T("Confirm"), function() AU.confirm(S, R.reason:getText()) end, "primary", 150, nil)
+    R.back = button(win, w - PAD - 150 - GAP - 130, by, T("Back"), function() AU.back(S) end, "normal", 130, nil)
+    local fy = by - GAP - CH
+    R.reason = UI.TextField.new({ x = PAD, y = fy, width = iw, height = CH, theme = THEME, text = reason or "",
+        placeholder = T("Reason_ph"), onChange = function() R.reason:setInvalid(false) end })
+    -- 和原本的確認框一樣：原因欄按 Enter＝套用變更、Esc＝返回修改（主視窗藏著，Esc 不能漏給遊戲）
+    if R.reason._entry then R.reason._entry.onCommandEntered = function() AU.confirm(S, R.reason:getText()) end end
+    win.onEscape = function() AU.back(S) return true end
+    win:addChild(R.reason)
+    local ly = fy - GAP
+    if warn then
+        local warnPane = newPane(S, PAD, 0, iw, 0)
+        para(warnPane, lines[n + 1], 0, 0, iw, "errorText")
+        fitPane(warnPane)
+        ly = ly - warnPane:getHeight()
+        warnPane:setY(ly)
+        win:addChild(warnPane)
+        R.warn = warnPane
+        ly = ly - GAP
+    end
+    local sy = top + FH + GAP
+    local sp = UI.ScrollPanel.new({ x = PAD, y = sy, width = iw, height = math.max(ROW, ly - sy), theme = THEME })
+    win:addChild(sp)
+    local body = newPane(S, 0, 0, sp:contentWidth(), 0)
+    sp:addChild(body)
+    local y = 0
+    for _, id in ipairs(AU.TABS) do -- 依頁籤順序分組
+        local first = true
+        for i = 1, n do
+            if tabs[i] == id then
+                if first then
+                    text(body, T("Tab_" .. id), 0, y, "textMuted")
+                    y, first = y + FH + 4, false
+                end
+                y = para(body, T("Bullet", lines[i]), 8, y, body.width - 8, "text")
+            end
+        end
+        if not first then y = y + 6 end
+    end
+    fitPane(body)
+    R.body = body
+    S.win:setVisible(false) -- 先藏主視窗（交回焦點），檢查窗再接手
+    win:addToUIManager()
+end
+
+-- 收掉檢查窗、回主視窗（返回修改、視窗的 X、重讀伺服器狀態）
+function AU.back(S)
+    local R = S.review
+    if not R then return end
+    S.review = nil
+    R.win:setVisible(false)
+    R.win:removeFromUIManager()
+    if AU.state == S then
+        S.win:setVisible(true)
+        S.win:bringToTop()
+    end
+end
+
+-- 檢查窗的「套用變更」：原因空白就標在原因欄、不送；草稿和檢查窗列出的不同就重列、不送
+function AU.confirm(S, reason)
+    local R = S.review
+    if not R or S.busy then return end
+    reason = trim(reason)
+    if reason == "" then
+        R.reason:setInvalid(true, T("NeedReason"))
+        return
+    end
+    local lines = M.diff(S.base, S.draft)
+    if table.concat(lines, "\n") ~= R.shown then return AU.check(S) end
+    AU.back(S)
+    AU.send(S, reason, lines)
 end
 
 function AU.send(S, reason, lines)

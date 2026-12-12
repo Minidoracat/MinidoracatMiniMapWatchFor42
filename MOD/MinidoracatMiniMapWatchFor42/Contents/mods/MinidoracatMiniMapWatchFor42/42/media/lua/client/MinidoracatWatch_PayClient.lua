@@ -177,7 +177,7 @@ end
 
 -- ===== 檢視區：文字與按鈕（面板每 250ms 重算一次）=====
 -- 回 nil＝不是付費相關的槽位；否則 { lines = { { 文字, 顏色 token }... }, buttons = { { id, 標題, 可按 }... },
--- chip＝狀態字鍵（St_<chip>）, keep＝保留面板原本的按鈕（解鎖卡）}
+-- chip＝狀態字鍵（St_<chip>）, keep＝保留面板原本的按鈕（解鎖卡）, sheet＝確認頁開著時的內容（見 sheetUi）}
 -- 顏色是面板 theme 的 token（MinidoracatWatch_Skins.lua）：警示、錯誤、次要、內文
 local GOLD, RED, DIM, WHITE = "warnText", "errorText", "textMuted", "text"
 local function line(ui, text, col)
@@ -197,22 +197,26 @@ function P.sheetMoney(v, s)
     return (tonumber(v.plan.rentalPrice) or 0) * q, v.cur, v.bal
 end
 
+-- 確認頁：ui.sheet＝{ title, amount, balance, short＝還差多少, notice＝價格剛變更, terms＝自動續租條款, auto＝{ on, enabled }
+-- （新租約可勾自動續租時才有）}，字串都已組好、沒有的欄位是 nil，面板照欄位畫。按鈕只有付款與取消
 local function sheetUi(ui, v, slot, s)
-    local name = C.slotName(slot)
-    line(ui, T(SHEET_TITLE[s.kind], name, tostring(v.days)))
     local amount, cur, bal = P.sheetMoney(v, s)
+    local sh = { title = T(SHEET_TITLE[s.kind], C.slotName(slot), tostring(v.days)) }
+    ui.sheet = sh
+    local terms = T("PaySheetAuto", P.money(amount, cur), tostring(v.days), tostring(v.plan.graceHours or 0))
     if s.kind == "auto" then
-        line(ui, T("PaySheetAuto", P.money(amount, cur), tostring(v.days), tostring(v.plan.graceHours or 0)), DIM)
+        sh.terms = terms
         button(ui, "pay", T("PayBtnAgreeConfirm"), not P.busy[v.pid])
     else
-        line(ui, T("PaySheetAmount", P.money(amount, cur)))
-        line(ui, T("PaySheetBalance", P.money(bal, cur)), DIM)
+        sh.amount = T("PaySheetAmount", P.money(amount, cur))
+        sh.balance = T("PaySheetBalance", P.money(bal, cur))
         local short = amount - bal
-        if short > 0 then line(ui, T("PaySheetShort", P.money(short, cur)), RED) end
-        if s.notice then line(ui, T("PayPriceChanged"), GOLD) end
+        if short > 0 then sh.short = T("PaySheetShort", P.money(short, cur)) end
+        if s.notice then sh.notice = T("PayPriceChanged") end
         button(ui, "pay", T("PayBtnPay"), P.canPay(v) and short <= 0)
         if s.kind == "rental" and v.autoAllowed then
-            button(ui, "sheetAuto", T("PayBtnSheetAuto", T(s.auto and "PayOn" or "PayOff")), not P.busy[v.pid])
+            sh.auto = { on = s.auto == true, enabled = not P.busy[v.pid] }
+            if s.auto then sh.terms = terms end
         end
     end
     button(ui, "cancel", T("PayBtnCancel"), P.busy[v.pid] ~= "quote" and P.busy[v.pid] ~= "purchase")
@@ -330,6 +334,7 @@ function P.ui(player, watch, slot)
     if P.busy[v.pid] then line(ui, T("PayBusy"), DIM) end
     local m = P.msg[v.pid]
     if m and getTimestampMs() - m[3] < P.MSG_MS then line(ui, m[1], m[2] and RED or WHITE) end
+    if ui.sheet then return ui end -- 確認頁只有付款與取消：不接解鎖卡、安裝、拆下
     if cardAlso and not valid then
         local list, name = C.cards(player, slot), C.cardName(slot)
         local n = list and list:size() or 0

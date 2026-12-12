@@ -188,6 +188,8 @@ function Container:getItemWithIDRecursiv(id)
     end
     return nil
 end
+-- containsRecursive(InventoryItem)：同一個物件在這個容器或裡面的背包
+function Container:containsRecursive(item) return item ~= nil and self:getItemWithIDRecursiv(item.id) == item end
 function Container:getAllTypeRecurse(fullType)
     local out = {}
     local function walk(c)
@@ -696,6 +698,8 @@ for k, v in pairs({ KEY_LEFT = 203, KEY_RIGHT = 205, KEY_UP = 200, KEY_DOWN = 20
 function getTexture(path) return "tex:" .. path end
 F.layouts = {}
 ISLayoutManager = { RegisterWindow = function(name, funcs, target) F.layouts[name] = { funcs = funcs, target = target } end }
+-- 原版「穿上」（ISInventoryPaneContextMenu.lua wearItem）：記下最後一次
+ISInventoryPaneContextMenu = { wearItem = function(item, pn) F.woreItem = { item = item, pn = pn } end }
 
 local Element = {}
 Element.__index = Element
@@ -801,6 +805,64 @@ function F.installUI(rev)
             refresh = function() F.dockRefreshes = (F.dockRefreshes or 0) + 1 end },
     }
     if UI.API_REVISION >= 15 then UI.Skin.shapeOf = function() return nil end end
+    -- rev 7：Checkbox（onChange(target, checked, box)，非 silent 且值真的變了才回呼）與 Dialog（記下 F.dialog＝opts，
+    -- 測試自己呼叫 opts.onResult）
+    local Check = Element:derive("FakeUICheckbox")
+    function Check:setChecked(v, silent)
+        v = v == true
+        if v == self.checked then return end
+        self.checked = v
+        if not silent and self.onChange then self.onChange(self.target, v, self) end
+    end
+    function Check:getChecked() return self.checked end
+    function Check:setEnabled(e) self.enable = e ~= false end
+    function Check:setLabel(l) self.label = l end
+    function Check:forceClick() if self.visible and self.enable then self:setChecked(not self.checked) end end
+    UI.Checkbox = { new = function(o)
+        local c = Element.new(Check, o.x or 0, o.y or 0, o.width or (#(o.label or "") * 7 + 40), 20)
+        c.label, c.checked, c.theme, c.target, c.onChange, c.tooltip = o.label, o.checked == true, o.theme, o.target, o.onChange,
+            o.tooltip
+        c.enable, c._focusKind = true, "button"
+        c._toggleTheme = o.theme -- 真框架在建構時用這個 theme 組開關顏色（Controls.lua:804），之後改 .theme 不重組
+        return c
+    end }
+    UI.CAPABILITIES.dialog = true
+    F.dialog = nil
+    UI.Dialog = { show = function(o) F.dialog = o; return {} end }
+    -- rev 11：Table（VirtualList＋cell 類別）。替身在 setItems 時把每一列都綁成 cell（真框架只綁看得到的列），
+    -- 測試讀 list.cells[i]；click(i) 走滑鼠點列的路徑（先選取再 onSelect）
+    if UI.API_REVISION >= 11 then
+        UI.CAPABILITIES.table = true
+        local List = Element:derive("FakeUITable")
+        function List:setItems(items)
+            self.items = items
+            if self.sel and self.sel > #items then self.sel = nil end
+            self.cells = {}
+            for i, it in ipairs(items) do
+                local c = Element.new(self.cellClass, 0, 0, self.width, self.rowHeight)
+                c.list, c.theme, c.entry, c.index = self, self.theme, it, i
+                if c.onBind then c:onBind() end
+                self.cells[i] = c
+            end
+        end
+        function List:getItems() return self.items end
+        function List:setSelectedIndex(i) self.sel = i end
+        function List:scrollToIndex(i) self.scrolledTo = i end
+        function List:getSelectedIndex() return self.sel end
+        function List:getSelectedItem() return self.sel and self.items[self.sel] end
+        function List:isSelected(i) return self.sel == i end
+        function List:resize(w, h) self.width, self.height = w, h end
+        function List:click(i)
+            self.sel = i
+            if self.onSelect then self.onSelect(self, self.items[i], i) end
+        end
+        UI.Table = { new = function(o)
+            local l = Element.new(List, o.x or 0, o.y or 0, o.width or 100, o.height or 100)
+            l.cellClass, l.theme, l.rowHeight, l.onSelect, l.onHighlight = o.cell, o.theme, o.rowHeight, o.onSelect, o.onHighlight
+            l.items, l.cells, l.cols, l._focusKind = {}, {}, {}, "list"
+            return l
+        end, rowBackground = function(cell) draw(); return cell.list:isSelected(cell.index) end }
+    end
     -- rev 17：SliderRow（標籤＋滑桿＋數值）；setValue 夾限＋依 step 量化，非 silent 時值真的變了才回呼（同真框架）
     if UI.API_REVISION >= 17 then
         UI.CAPABILITIES.sliderRow = true

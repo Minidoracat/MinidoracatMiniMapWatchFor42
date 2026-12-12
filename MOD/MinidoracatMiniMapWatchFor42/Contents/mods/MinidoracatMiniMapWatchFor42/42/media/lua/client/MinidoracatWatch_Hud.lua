@@ -354,8 +354,8 @@ function H.check(pn, player, now)
     end
     if c == 0 and s.c and s.c > 0 then
         -- 伺服器沒電當下就同步電量、同一秒熄燈（MinidoracatWatch.lua accrue、_Light.lua lightCheck）：5 秒內亮過燈就併成一則；
-        -- 上一秒還有負重加成也併進來（加成和電量同一份資料，同時停）
-        local msg = T(W.deadKeepsMinimap(player) and "Toast_Dead_map" or "Toast_Dead_msg")
+        -- 上一秒還有負重加成也併進來（加成和電量同一份資料，同時停）。小地圖會怎樣照生效的規則寫（C.deadMapText）
+        local msg = T("Toast_Dead_msg", C.deadMapText(player))
         if s.litAt and now - s.litAt <= LIGHT_MS then msg = T("Toast_Dead_light", msg) end
         local hold = nil
         if (s.wt or 0) > 0 then msg, hold = T("Toast_Dead_weight", msg), WEIGHT_HOLD_MS end

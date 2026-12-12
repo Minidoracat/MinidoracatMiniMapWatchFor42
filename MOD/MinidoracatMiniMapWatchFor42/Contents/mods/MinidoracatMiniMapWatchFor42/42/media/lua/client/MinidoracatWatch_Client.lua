@@ -129,6 +129,19 @@ function C.lookState(pn)
     return ok, reason
 end
 
+-- 沒電（或沒電池）時小地圖實際會怎樣（面板橫幅與沒電 Toast 共用）：照生效的規則（含玩家的 LookOnly）與保留小地圖。
+-- free＝不需要錶或閘門沒註冊（主 MOD 太舊），小地圖不受影響；off＝規則關閉，本來就沒有；signal＝規則 2 視窗留著畫
+-- 「無訊號」；keep＝規則 2 但保留；look／lookKeep＝規則 4 看錶也沒有／看錶時照常（W.minimapDecision、C.gate）
+function C.deadMapKey(player)
+    local rule = C.minimapRule()
+    if not C.gateActive or not W.enabled() or rule == W.RULE_FREE then return "free" end
+    if rule == W.RULE_OFF then return "off" end
+    local keep = W.deadKeepsMinimap(player)
+    if rule == W.RULE_LOOK then return keep and "lookKeep" or "look" end
+    return keep and "keep" or "signal"
+end
+function C.deadMapText(player) return getText("IGUI_MinidoracatWatch_DeadMap_" .. C.deadMapKey(player)) end
+
 function C.gate(pn, feature, surface)
     if feature == "arrow" then feature = "nav" end -- 畫面外的目標箭頭跟著導航（沒有自己的模組，2026-10-09 使用者裁定）
     local player = getSpecificPlayer(pn)
@@ -321,7 +334,11 @@ end
 function C.requestUnlock(player, slotId)
     local slot = player and W.slotById[slotId]
     local list = slot and C.cards(player, slot)
-    if not list or list:size() == 0 then return end
+    if not list or list:size() == 0 then
+        -- 確認框開著時卡離開了背包：說一聲，不然按確定像是什麼都沒發生
+        if slot then W.notify(player, W.FAIL_UNLOCK) end
+        return
+    end
     local cardId = list:get(0):getID()
     if isClient() then
         sendClientCommand(player, W.MODULE, W.CMD_UNLOCK, { slotId = slotId, cardId = cardId })
@@ -329,6 +346,28 @@ function C.requestUnlock(player, slotId)
     end
     local ok, reason = W.applyUnlock(player, slotId, cardId)
     if not ok then W.notify(player, reason) end
+end
+
+-- 解鎖卡用掉就拿不回來：面板與右鍵選單都先問一次（框架 rev 7 的 Dialog）。按確認才 C.requestUnlock：那時重新找卡，
+-- 伺服器照舊驗證。框架沒有 Dialog 就照舊直接用
+function C.confirmUnlock(player, slotId)
+    local slot = player and W.slotById[slotId]
+    local list = slot and C.cards(player, slot)
+    if not list or list:size() == 0 then return end
+    local UI = C.ui()
+    if not (UI and UI.CAPABILITIES.dialog and UI.Dialog) then return C.requestUnlock(player, slotId) end
+    UI.Dialog.show({ title = getText("IGUI_MinidoracatWatch_UseCard"), theme = C.Skins and C.Skins.defaultTheme(UI) or nil,
+        text = getText("IGUI_MinidoracatWatch_Unlock_Confirm", C.cardName(slot), C.slotName(slot)),
+        confirmText = getText("IGUI_MinidoracatWatch_UseCard"), cancelText = getText("IGUI_MinidoracatWatch_PayBtnCancel"),
+        onResult = function(ok) if ok then C.requestUnlock(player, slotId) end end })
+end
+
+-- 「戴上」（面板沒戴錶時的清單）：走原版雙擊穿戴那條路（ISInventoryPaneContextMenu.lua:2861-2868，先搬進主背包再排
+-- ISWearClothing），W.guardWearAction 照常攔
+function C.wearWatch(player, item)
+    -- 面板的錶清單每 250ms 才重掃：按下時錶已不在身上（丟到地上、放進別的容器）就不動作，免得 wearItem 把它搬回來
+    if not (player and item and W.isWatch(item) and player:getInventory():containsRecursive(item)) then return end
+    ISInventoryPaneContextMenu.wearItem(item, player:getPlayerNum())
 end
 
 -- 嗶嗶腕機的螢幕顏色（純外觀，不經計時動作）：MP 送純量、單機直接套用；外觀由伺服器／單機的 W.showScreen 套
@@ -524,6 +563,25 @@ end
 function C.moduleName(id)
     local def = W.modules[id]
     return def and getText(def.name) or id
+end
+
+-- ===== 模組文字（面板、物品停留說明、取得方式共用）=====
+function C.className(c) return getText("IGUI_MinidoracatWatch_Class_" .. c) end
+-- 耗電照伺服器現在的設定：不需要電池＝整支錶不耗電；作用被關掉（功能規則關閉、負重核心整個關閉，W.moduleOff）＝
+-- 這個模組不計耗電（W.drainFactor 同一套）
+function C.drainText(def)
+    if not W.needBattery() then return getText("IGUI_MinidoracatWatch_DrainNoBattery") end
+    if W.moduleOff(def) then return getText("IGUI_MinidoracatWatch_DrainNone") end
+    if def.id == "eco" then return getText("IGUI_MinidoracatWatch_DrainHalf") end
+    if def.id == "light" then return getText("IGUI_MinidoracatWatch_DrainLight", tostring(W.lightDrain())) end
+    local d = W.moduleDrain(def)
+    if d <= 0 then return getText("IGUI_MinidoracatWatch_DrainNone") end
+    return getText("IGUI_MinidoracatWatch_DrainPlus", tostring(d))
+end
+-- 「類別：…」：負重核心寫「負重核心」（階級另一列），其他照等級
+function C.classLine(def)
+    if W.WEIGHT_CLASSES[def.class] then return getText("IGUI_MinidoracatWatch_KV_ClassWeight") end
+    return getText("IGUI_MinidoracatWatch_KV_Class", C.className(def.class))
 end
 
 -- 內建模組在這台伺服器的處境（說明、物品停留說明共用）：回 state, feature。沒有對應功能（節能核心）或系統關閉：nil。
@@ -775,7 +833,7 @@ local function onOpen(watch, pn) C.openPanel(pn, watch) end
 local function onScreen(watch, pn) C.requestScreen(getSpecificPlayer(pn), watch) end
 local function onBattery(watch, pn, install) C.requestBattery(getSpecificPlayer(pn), watch, install) end
 local function onModule(watch, pn, slotId, item) C.requestModule(getSpecificPlayer(pn), watch, slotId, item) end
-local function onUnlock(slotId, pn) C.requestUnlock(getSpecificPlayer(pn), slotId) end
+local function onUnlock(slotId, pn) C.confirmUnlock(getSpecificPlayer(pn), slotId) end
 
 local function watchMenu(context, player, pn, item)
     context:addOption(getText("IGUI_MinidoracatWatch_Open"), item, onOpen, pn)

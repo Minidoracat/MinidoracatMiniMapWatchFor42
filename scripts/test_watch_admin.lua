@@ -182,12 +182,14 @@ do
 end
 
 -- ===== 2. 目前設定一覽（設計稿 summaryItems）=====
+-- 一覽的列是 { id, label, value }（兩欄表），比對時寫成「項目：目前」；diff 的行本來就是字串
+local function str(l) return type(l) == "table" and (l.label .. "：" .. l.value) or l end
 local function has(lines, s)
-    for _, l in ipairs(lines) do if l == s then return true end end
+    for _, l in ipairs(lines) do if str(l) == s then return true end end
     return false
 end
 local function find(lines, pat)
-    for _, l in ipairs(lines) do if l:find(pat, 1, true) then return l end end
+    for _, l in ipairs(lines) do if str(l):find(pat, 1, true) then return str(l) end end
     return nil
 end
 local base = M.readBase({ rev = 1, zombieDrops = W.defaultDrops(), moduleDrains = {}, addonSlots = {} })
@@ -195,6 +197,14 @@ do
     check(base.sb.FullHours == 72 and base.sb.ChargeCar == false, "base reads the sandbox, charge fields included")
     local s = M.summary(base, false)
     check(has(s, "小地圖：戴錶就能用"), "summary: minimap rule")
+    local ids, shape = {}, #s > 20
+    for _, r in ipairs(s) do
+        shape = shape and type(r.id) == "string" and type(r.label) == "string" and r.label ~= "" and type(r.value) == "string"
+            and not ids[r.id]
+        ids[r.id] = true
+    end
+    check(shape and ids.battery and ids.SlotExt and ids.drops and ids.guide,
+        "summary rows: id, label and value each, ids unique (the window matches draft and base by id)")
     base.sb.MinimapRule = 4
     check(has(M.summary(base, false), "小地圖：看錶時才顯示") and M.ruleId(M.FEATURES[1], 4) == "look", "summary: minimap rule 4 (look)")
     base.sb.MinimapRule = 2
@@ -272,7 +282,8 @@ do
         "summary: no battery needed replaces the battery, drain and charge lines")
     d.sb.Enabled = false
     s = M.summary(d, true)
-    check(#s == 1 and s[1] == "地圖手錶：已停用，所有功能都和現在一樣，不需要錶", "summary: disabled is a single line")
+    check(#s == 1 and s[1].id == "system" and str(s[1]) == "地圖手錶：已停用，所有功能都和現在一樣，不需要錶",
+        "summary: disabled is a single row")
 end
 
 -- ===== 3. 這次會改變什麼（原本 → 改成）=====
@@ -296,6 +307,24 @@ do
     check(find(lines, "新增掉落規則：穿 HazardSuit, Bandit 的殭屍每隻有 0.5% 機率掉落") ~= nil, "diff: added custom rule")
     check(warn and lines[#lines]:find("重新同意", 1, true) ~= nil and n == #lines - 1,
         "diff: rent price change warns about re-consent (Phase 6 D3), last line, not counted")
+    -- 每一行標上它在哪一頁（頁籤標記、檢查窗分組）；第三方耗電＝電池、逐項倍率＝取得方式
+    d.loot[M.lootGroups()[1].rows[1].type] = 2
+    d.drains.someAddon = 50
+    local tabs
+    lines, warn, n, tabs = M.diff(base, d)
+    local tabOf = {}
+    for i = 1, n do tabOf[lines[i]] = tabs[i] end
+    local function tabFor(pat) local l = find(lines, pat); return l and tabOf[l] end
+    check(#tabs == n and tabFor("滿電可用時間") == "battery" and tabFor("殭屍點位") == "features"
+        and tabFor("模組的數量") == "acquire" and tabFor("核心槽：每期租金") == "slots" and tabFor("新增掉落規則") == "zombies"
+        and tabFor("刪除掉落規則") == "zombies" and tabFor("someAddon") == "battery" and tabFor("的戰利品倍率") == "acquire",
+        "diff: every line carries its tab, parallel to the lines; the warning line has none")
+    local TABN, noTab = {}, {}
+    for _, id in ipairs({ "overview", "features", "slots", "battery", "cores", "acquire", "zombies" }) do TABN[id] = true end
+    for _, f in ipairs(M.FIELDS) do if not TABN[M.FIELD[f[1]].tab] then noTab[#noTab + 1] = f[1] end end
+    check(#noTab == 0 and M.FIELD.Enabled.tab == "overview" and M.FIELD.SlotAddonAutoRenew.tab == "slots"
+        and M.FIELD.ZombiePreload.tab == "zombies" and M.FIELD.CraftLevel.tab == "acquire",
+        "every sandbox field has a tab: " .. table.concat(noTab, ", "))
     -- 每一級自己的幣別、天數是條款（要重新同意）；重試、提醒、自動續租不是
     local t = M.copy(base)
     t.sb.SlotAdvRetryHours, t.sb.SlotAdvReminderHours, t.sb.SlotAdvAutoRenew = 48, 0, false
@@ -677,7 +706,14 @@ do
     UI.Checkbox = { new = function(o) return widget(o, TEXT_X + mw(o.label or ""), 26) end }
     UI.TextField = { new = function(o) return widget(o, 100, 26) end }
     UI.Dropdown = { new = function(o) return widget(o, 100, 26) end, close = function() end }
-    UI.Tabs = { new = function(o) return widget(o, 400, 30) end }
+    function Widget:scrollToIndex() end
+    -- 頁籤的修改標記：記下每頁目前的標題
+    UI.Tabs = { new = function(o)
+        local t = widget(o, 400, 30)
+        t.labels = {}
+        function t:setItemLabel(id, label) self.labels[id] = label end
+        return t
+    end }
     UI.ScrollPanel = { new = function(o) return widget(o, 100, 100) end }
     UI.Table = { new = function(o) return widget(o, 100, 100) end, rowBackground = function() return false end }
     UI.Text = { wrap = function(s) return { s } end,
@@ -743,9 +779,7 @@ do
     check(#units == 2 and u.x + mw(u.text) <= half - 8 and S.ctrl.CarHours.x + 56 <= u.x
         and mw(labels[1].text) < mw(string.rep("Ladedauer ", 12)), "long label is fitted; the left unit stays left of the right column")
     TR["IGUI_MinidoracatWatch_Admin_ChargeFull"] = saved
-    -- ===== 槽位與價格：「續租與提醒」表 =====
-    -- 列同上表（三級＋其他 MOD 的預設＋第三方槽位），欄：幣別｜每期天數｜重試｜提醒｜自動續租；
-    -- 欄名在自己的欄寬內換行（換行替身：依字寬硬切），列從最低的欄名下面開始
+    -- 換行替身：依字寬硬切（不丟字）；之後的頁面（槽位、核心、檢查窗）都用這個
     UI.Text.wrap = function(s, width)
         local out, line = {}, ""
         for ch in s:gmatch(utf8.charpattern) do
@@ -755,80 +789,102 @@ do
         out[#out + 1] = line
         return out
     end
-    local COLS = { "Currency", "RentDays", "RetryHours", "ReminderHours", "AutoRenew" }
+    -- ===== 槽位與價格（設計稿 adminSlots）：左邊槽位清單、右邊一次只顯示選取那個槽位的表單 =====
+    -- 表單：開啟方式在最上面；經濟系統的十欄（買斷｜價格｜租用｜租金｜天數｜幣別｜自動續租｜重試｜提醒｜解鎖卡）
+    -- 在子 Pane，標籤靠左、控制項靠右；開啟方式不是經濟系統時整塊隱藏
+    local SUFFIX = { "Buy", "BuyPrice", "Rent", "RentPrice", "RentDays", "Currency", "AutoRenew", "RetryHours",
+        "ReminderHours", "Card" }
     local function slotsPage()
         AU.state = nil
-        local S = AU.build(0, F.player("admin"), st)
-        local sp, c = S.panes.slots, S.ctrl
-        local xs, ok, prevY = {}, true, nil
-        for i, f in ipairs(COLS) do xs[i] = c["SlotExt" .. f].x end
-        -- 列：內建六級（M.TIERS，含負重槽 I／II／III）＋其他 MOD 的預設；兩張表同順序、每列一個 ROW
-        local keys = {}
-        for _, t in ipairs(M.TIERS) do keys[#keys + 1] = t.key end
-        keys[#keys + 1] = "SlotAddon"
-        local PRICE = { "Buy", "BuyPrice", "Rent", "RentPrice", "Card" }
-        local names = {}
-        for _, t in ipairs(sp.texts) do if t.x == 0 then names[t.y] = t.text end end
-        local prevP, priceOk = nil, #keys == 7
-        for i, key in ipairs(keys) do
-            local y0 = c[key .. "Currency"].y
-            for j, f in ipairs(COLS) do ok = ok and c[key .. f].x == xs[j] and c[key .. f].y == y0 end
-            ok = ok and y0 > c.SlotAddonCard.y and (prevY == nil or y0 == prevY + ROW)
-            prevY = y0
-            local p0 = c[key .. "Buy"].y
-            for _, f in ipairs(PRICE) do priceOk = priceOk and c[key .. f].x == c["SlotExt" .. f].x and c[key .. f].y == p0 end
-            priceOk = priceOk and (prevP == nil or p0 == prevP + ROW)
-            prevP = p0
-            local tier = M.TIERS[i]
-            if tier then
-                local label = getText("IGUI_MinidoracatWatch_Slot_" .. tier.id)
-                ok = ok and names[y0 + 5] == label
-                priceOk = priceOk and names[p0 + 5] == label
+        return AU.build(0, F.player("admin"), st)
+    end
+    local function under(e, anc)
+        while e do
+            if e == anc then return true end
+            e = e.parent
+        end
+        return false
+    end
+    local S2 = slotsPage()
+    local ids = {}
+    for _, r in ipairs(S2.slotRows) do ids[#ids + 1] = r.id end
+    check(table.concat(ids, ",") == "SlotExt,SlotAdv,SlotCore,SlotWt1,SlotWt2,SlotWt3,SlotAddon,addon:weather"
+        and S2.slotList and S2.slotList.parent == S2.panes.slots,
+        "slots: one list row per tier (carry slots included), the add-on default, then each add-on slot")
+    local formOk = true
+    for _, r in ipairs(S2.slotRows) do
+        local f = S2.slotForms[r.id]
+        formOk = formOk and f and f.pane.parent == S2.panes.slots and f.econ.parent == f.pane
+            and f.pane.x > S2.slotList.x + S2.slotList.width
+        if r.key then
+            formOk = formOk and S2.ctrl[r.key].parent == f.pane
+            local prev
+            for _, sfx in ipairs(SUFFIX) do
+                local c = S2.ctrl[r.key .. sfx]
+                formOk = formOk and c and c.parent == f.econ and c.x + c.width == f.econ.width and (prev == nil or c.y == prev + ROW)
+                prev = c and c.y
             end
         end
-        S.priceOk = priceOk
-        -- 欄名＝幣別那一欄（x 同幣別下拉）最上面一行起、到第一列之前的 textMuted 文字
-        local top = math.huge
-        for _, t in ipairs(sp.texts) do
-            if t.token == "textMuted" and t.x == xs[1] and t.y > c.SlotAddonCard.y then top = math.min(top, t.y) end
-        end
-        local heads = {}
-        for _, t in ipairs(sp.texts) do
-            if t.token == "textMuted" and t.y >= top and t.y < c.SlotExtCurrency.y then heads[#heads + 1] = t end
-        end
-        local inside, lowest = #heads > 0, top
-        for _, t in ipairs(heads) do
-            local right = sp.width
-            for _, x in ipairs(xs) do if x > t.x then right = math.min(right, x) end end
-            inside = inside and t.x + mw(t.text) <= right - 8
-            lowest = math.max(lowest, t.y)
-        end
-        return S, ok, heads, inside and c.SlotExtCurrency.y >= lowest + FH, top
     end
-    local S2, aligned, heads, inside, top = slotsPage()
-    local oneLine = #heads == 6
-    for _, t in ipairs(heads) do oneLine = oneLine and t.y == top end
-    check(aligned, "renewal table: one row per tier, same order as the price table, five columns aligned")
-    check(S2.priceOk, "price table: carry slots I/II/III get their own rows after the core slot, columns aligned, named")
-    check(inside and oneLine, "renewal table: six headers on one line, each inside its column, rows start below them")
-    local savedRetry = TR["IGUI_MinidoracatWatch_Admin_Col_retryHours"]
-    TR["IGUI_MinidoracatWatch_Admin_Col_retryHours"] = "Wiederholungsfenster nach Ablauf (Stunden)"
-    S2, aligned, heads, inside = slotsPage()
-    check(aligned and inside and #heads > 6, "renewal table: a long header wraps inside its column; rows move below it")
-    TR["IGUI_MinidoracatWatch_Admin_Col_retryHours"] = savedRetry
-    -- 第三方槽位那一列（上表也有一列）：改幣別、天數就建立這個槽位的設定（帶上目前生效的其他欄位）
-    S2 = slotsPage()
-    local rowY = S2.ctrl.SlotAddonCurrency.y + ROW
-    local dd, days
-    for _, w in ipairs(S2.panes.slots:getChildren()) do
-        if w.y == rowY and w.x == S2.ctrl.SlotExtCurrency.x then dd = w end
-        if w.y == rowY and w.x == S2.ctrl.SlotExtRentDays.x then days = w end
+    check(formOk, "slots: every tier's mode and ten economy fields live in its own form, controls right-aligned, one per row")
+    -- 頁籤標記靠 M.FIELD[k].tab：每個有控制項的沙盒鍵，控制項都真的建在那一頁
+    local away, nCtrl = {}, 0
+    for _, f in ipairs(M.FIELDS) do
+        local c = S2.ctrl[f[1]]
+        if c then
+            nCtrl = nCtrl + 1
+            if not under(c, S2.panes[M.FIELD[f[1]].tab]) then away[#away + 1] = f[1] .. "@" .. M.FIELD[f[1]].tab end
+        end
     end
-    dd.onChange(nil, 2)
-    days.onChange(nil, "30")
+    check(nCtrl > 80 and #away == 0, "every sandbox control sits on the tab its field is tagged with: " .. table.concat(away, ", "))
+    local vis = {}
+    for _, r in ipairs(S2.slotRows) do if S2.slotForms[r.id].pane:getIsVisible() ~= false then vis[#vis + 1] = r.id end end
+    check(S2.slotSel == "SlotExt" and #vis == 1 and vis[1] == "SlotExt", "slots: the first slot is selected, only its form shows")
+    AU.selectSlot(S2, "addon:weather")
+    vis = {}
+    for _, r in ipairs(S2.slotRows) do if S2.slotForms[r.id].pane:getIsVisible() ~= false then vis[#vis + 1] = r.id end end
+    check(S2.slotSel == "addon:weather" and #vis == 1 and vis[1] == "addon:weather", "slots: selecting a row swaps the form")
+    -- 鍵盤／手把移動反白（onHighlight，不經 onSelect）也換表單：反白的列就是編輯中的槽位
+    S2.slotList.onHighlight(S2.slotList, S2.slotRows[2], 2)
+    check(S2.slotSel == S2.slotRows[2].id and S2.slotForms[S2.slotRows[2].id].pane:getIsVisible() ~= false
+        and S2.slotForms["addon:weather"].pane:getIsVisible() == false, "slots: moving the highlight with keys swaps the form too")
+    -- 沒有自己設定的第三方槽位跟著「其他 MOD 的預設」：預設改了，它的表單照生效值重寫
+    local wForm = S2.slotForms["addon:weather"]
+    local wMode = wForm.pane:getChildren()
+    local modeDd
+    for _, c in ipairs(wMode) do if c.setSelected and c.options and c.options[1] and c.options[1].label == M.T("ModeOpt_" .. M.MODES[1]) then modeDd = c end end
+    local addonMode = S2.draft.sb.SlotAddon
+    S2.ctrl.SlotAddon.onChange(nil, W.MODE_VALUE.econ)
+    check(S2.draft.addon.weather == nil and modeDd and modeDd.selected == W.MODE_VALUE.econ
+        and wForm.econ:getIsVisible() ~= false, "slots: an add-on slot on defaults follows a changed default (mode and prices)")
+    S2.ctrl.SlotAddon.onChange(nil, addonMode)
+    AU.selectSlot(S2, "addon:weather")
+    -- 免費開放：價格欄看不到；打到一半的壞值被丟掉（隱藏的欄位不擋套用），切回經濟系統又出現
+    local ext = S2.slotForms.SlotExt
+    check(ext.econ:getIsVisible() ~= false and S2.slotForms["addon:weather"].econ:getIsVisible() == false,
+        "slots: economy fields show for an economy slot and hide for a free one")
+    S2.ctrl.SlotExtBuyPrice.onChange(nil, "abc")
+    local blocked = S2.bad[S2.ctrl.SlotExtBuyPrice] == true
+    S2.ctrl.SlotExt.onChange(nil, W.MODE_VALUE.free)
+    local row1 = S2.slotRows[1]
+    check(blocked and ext.econ:getIsVisible() == false and S2.bad[S2.ctrl.SlotExtBuyPrice] == nil
+        and S2.ctrl.SlotExtBuyPrice.invalid == false and S2.ctrl.SlotExtBuyPrice.text == tostring(S2.draft.sb.SlotExtBuyPrice),
+        "slots: switching to free hides the price fields and drops a half-typed bad value")
+    check(row1.dirty == true and row1.sub == M.tierText(M.tierEntry(S2.draft, "SlotExt"), false)
+        and S2.slotRows[2].dirty == false and S2.tabDirty.slots == true and S2.tabDirty.battery ~= true
+        and S2.tabs.labels.slots == getText("IGUI_MinidoracatWatch_Admin_TabDirty", getText("IGUI_MinidoracatWatch_Admin_Tab_slots"))
+        and S2.tabs.labels.battery == getText("IGUI_MinidoracatWatch_Admin_Tab_battery"),
+        "slots: the edited row is marked with its new mode; the tab title gets the dirty mark, others not")
+    S2.ctrl.SlotExt.onChange(nil, W.MODE_VALUE.econ)
+    check(ext.econ:getIsVisible() ~= false and row1.dirty == false and S2.tabDirty.slots ~= true,
+        "slots: back to economy shows the fields again, nothing left to apply")
+    -- 第三方槽位：改幣別、天數就建立這個槽位的設定（帶上目前生效的其他欄位）
+    local ach = S2.slotForms["addon:weather"].econ:getChildren()
+    ach[6].onChange(nil, 2)
+    ach[5].onChange(nil, "30")
     local we = S2.draft.addon.weather
-    check(we and we.currency == "cat" and we.rentDays == 30 and we.mode == "free" and we.retryHours == 24,
-        "add-on slot row: currency and period edits create the slot's own settings")
+    check(we and we.currency == "cat" and we.rentDays == 30 and we.mode == "free" and we.retryHours == 24
+        and S2.slotRows[8].dirty == true, "add-on slot form: currency and period edits create the slot's own settings")
     local lines, warn = M.diff(S2.base, S2.draft)
     check(has(lines, "Weather Slot：幣別：從 倖存幣 改成 貓幣") and has(lines, "Weather Slot：每期天數：從 7 改成 30") and not warn,
         "diff: one line per add-on slot field; a free slot's terms need no re-consent")
@@ -838,15 +894,64 @@ do
     local args = M.payload(S2.base, S2.draft, 1, "r", {})
     check(args.lists.addonSlots and args.lists.addonSlots.weather.currency == "cat"
         and args.lists.addonSlots.weather.rentDays == 30, "payload: the add-on slot's currency and period are sent")
-    -- 修改超過 AU.MAX_LINES 項：要玩家重新同意的提醒仍在確認框最後，不被「還有 N 項沒有列出」截掉
-    local shownText
-    UI.Dialog = { show = function(o) shownText = o.text; return {} end }
-    for i = 1, AU.MAX_LINES + 2 do S2.draft.drops[#S2.draft.drops + 1] = { group = "army", item = "battery", chance = i } end
+    -- ===== 檢查並套用（設計稿 adminReview）：獨立視窗、全部修改依頁籤分組（捲動）、警告在捲動區外、原因必填 =====
+    for i = 1, 16 do S2.draft.drops[#S2.draft.drops + 1] = { group = "army", item = "battery", chance = i } end
     AU.check(S2)
-    local _, _, n = M.diff(S2.base, S2.draft)
-    local warnText = M.T("Diff_PriceWarn")
-    check(n > AU.MAX_LINES and shownText and shownText:find(M.T("More", tostring(n - AU.MAX_LINES)), 1, true)
-        and shownText:sub(-#warnText) == warnText, "confirm dialog: the re-consent warning survives truncation, last line")
+    local R = S2.review
+    local all, _, n, tabs = M.diff(S2.base, S2.draft)
+    local listed = all
+    local body, firstY = "", {}
+    if R then
+        for _, t in ipairs(R.body.texts) do
+            body = body .. t.text
+            if t.token == "textMuted" and not firstY[t.text] then firstY[t.text] = t.y end
+        end
+    end
+    all = R ~= nil
+    for i = 1, n do all = all and body:find(M.T("Bullet", listed[i]), 1, true) ~= nil end
+    check(R and n > 16 and all and R.win.inUI and S2.win:getIsVisible() == false,
+        "review: more than 14 changes are all listed (no 'more' cut); the main window hides behind it")
+    local ts, tz = firstY[M.T("Tab_slots")], firstY[M.T("Tab_zombies")]
+    check(ts and tz and ts < tz and tabs[n] == "zombies", "review: lines grouped under their tab titles, in tab order")
+    check(R and R.warn and R.warn.parent == R.win and R.warn.texts[1].token == "errorText"
+        and R.warn.y + R.warn.height <= R.reason.y and not under(R.warn, R.body),
+        "review: the re-consent warning sits outside the scroll area, above the reason field")
+    -- 原因空白：標在原因欄、不送；送出的就是檢查窗列出的那份草稿
+    local sends = {}
+    local realSend = AU.send
+    AU.send = function(S, reason, l) sends[#sends + 1] = { reason = reason, lines = l }; S.busy = true end
+    AU.confirm(S2, "   ")
+    check(S2.review == R and R.reason.invalid == true and #sends == 0, "review: a blank reason is flagged, nothing sent")
+    R.reason.text = "balance"
+    S2.draft.sb.FullHours = 50
+    AU.confirm(S2, "balance")
+    local R2 = S2.review
+    check(#sends == 0 and R2 and R2 ~= R and not R.win.inUI and R2.reason.text == "balance"
+        and R2.shown:find("從 72 改成 50", 1, true) ~= nil,
+        "review: the draft changed under it, so it is listed again (reason kept) instead of sending an unseen draft")
+    AU.back(S2)
+    check(S2.review == nil and not R2.win.inUI and R2.win:getIsVisible() == false and S2.win:getIsVisible() ~= false,
+        "review: back hides (hands focus back) and closes it, then shows the main window")
+    AU.check(S2)
+    R2 = S2.review
+    check(R2 and R2.win.onEscape(R2.win) == true and S2.review == nil and not R2.win.inUI and S2.win:getIsVisible() ~= false,
+        "review: Esc goes back to the main window and is consumed (the main window is hidden, so it must not reach the game)")
+    AU.check(S2)
+    R = S2.review
+    AU.confirm(S2, "  balance ")
+    AU.refresh(S2)
+    check(not S2.discard:isEnabled() and not S2.apply:isEnabled(), "while sending: discard and apply are both disabled")
+    AU.confirm(S2, "again")
+    AU.check(S2)
+    check(#sends == 1 and sends[1].reason == "balance" and table.concat(sends[1].lines, "\n") == R.shown
+        and S2.review == nil and not R.win.inUI and S2.win:getIsVisible() ~= false,
+        "review: confirm sends once (trimmed reason, the listed lines); repeat confirms and re-checks while busy do nothing")
+    S2.busy = nil
+    AU.check(S2)
+    R = S2.review
+    AU.close()
+    check(not R.win.inUI and S2.review == nil, "closing the admin window closes the review too")
+    AU.send = realSend
     -- ===== 核心頁（負重核心、節能核心）：每個 MinidoracatWatchCores 選項都在這頁、三欄對齊、壞值擋套用、
     -- 負重核心關掉時加成與耗電欄停用並丟掉壞值、「＝+X%」跟著總上限、送出帶新的沙盒值 =====
     check(table.concat(AU.TABS, ",") == "overview,features,slots,battery,cores,acquire,zombies",
@@ -927,6 +1032,16 @@ do
     -- 一覽、這次會改變、送出（單機套用）都帶新的值
     local sum = M.summary(S3.draft, false)
     check(has(sum, "負重核心：關閉") and has(sum, "節能核心：耐力消耗 -100%、恢復 +300%"), "overview reflects the cores tab")
+    -- 一覽是兩欄表（項目｜目前）：改過的值用強調色加點，沒改的照舊；頁籤只標有修改的那頁
+    local head, edited, plainV = {}, nil, nil
+    for _, t in ipairs(S3.summaryPane.texts) do
+        head[t.text] = true
+        if t.text == M.weightText(S3.draft) then edited = t end
+        if t.text == M.summary(S3.base, false)[1].value then plainV = t end
+    end
+    check(head[M.T("SumL_item")] and head[M.T("SumL_now")] and edited and edited.token == "accent" and edited.dot
+        and plainV and plainV.token ~= "accent" and not plainV.dot and S3.tabDirty.cores == true and S3.tabDirty.battery ~= true,
+        "overview: two columns with headers; an edited value is highlighted with a dot, the rest stay plain")
     local ch = M.sandboxChanges(S3.base, S3.draft)
     local got = {}
     for _, x in ipairs(ch) do got[x[1]] = x[2] end
@@ -994,13 +1109,14 @@ do
         local ids, out = {}, {}
         for _, id in ipairs(M.presets()) do ids[M.T("Preset_" .. id)] = id end
         for _, b in ipairs(S5.panes.overview:getChildren()) do
-            if ids[b.title] then out[#out + 1] = { id = ids[b.title], x = b.x, y = b.y } end
+            if ids[b.title] then out[#out + 1] = { id = ids[b.title], x = b.x, y = b.y, style = b.style } end
         end
         return out, S5.panes.overview.width
     end
     local one, pw = presetButtons()
     local step = math.floor((pw - 3 * 8) / 4) + 8 -- AdminUI GAP＝8
     local oneRow = #one == 4 and one[1].id == "solo"
+    for _, b in ipairs(one) do oneRow = oneRow and b.style == "normal" end
     for i, b in ipairs(one) do oneRow = oneRow and b.y == one[1].y and b.x == (i - 1) * step end
     check(oneRow, "overview: single player gets four presets, single-player first, in one row when every title fits")
     local stdKey = "IGUI_MinidoracatWatch_Admin_Preset_standard"
@@ -1028,6 +1144,23 @@ do
     check(blockedP and S6.bad[c6.ZombiePreload] == nil and c6.ZombiePreload.enabled == false and c6.ZombieDropCap.enabled == false
         and c6.ZombiePreload.text == tostring(S6.draft.sb.ZombiePreload),
         "zombies: drops off disables both number fields and drops a half-typed bad value")
+    -- 點列＝在下方編輯這條，不改批量選取；編輯列的「加入批量修改」或空白鍵才改（2026-12-12 使用者裁定）
+    local drops = S6.draft.drops
+    AU.syncEditor(S6)
+    local idle = S6.edPick.enabled == false
+    S6.rules.onSelect(S6.rules, drops[2], 2)
+    check(idle and S6.ruleIndex == 2 and next(S6.picked) == nil and S6.edPick.enabled == true and not S6.edPick.checked,
+        "zombies: clicking a rule edits it without picking it; the pick switch is off until a rule is selected")
+    S6.edPick:setChecked(true)
+    check(S6.picked[drops[2]] == true and S6.batchApply:isEnabled(), "zombies: the editor switch adds the rule to the batch")
+    check(S6.rules.onKey(S6.rules, Keyboard.KEY_SPACE, drops[3], 3) == true and S6.picked[drops[3]] == true
+        and not S6.rules.onKey(S6.rules, Keyboard.KEY_A or 30, drops[4], 4) and S6.picked[drops[4]] == nil,
+        "zombies: space on a list row toggles its pick, other keys do not")
+    S6.rules.onKey(S6.rules, Keyboard.KEY_SPACE, drops[3], 3)
+    S6.edPick:setChecked(false)
+    S6.rules.onSelect(S6.rules, drops[3], 3)
+    check(next(S6.picked) == nil and S6.edPick.checked == false and not S6.batchApply:isEnabled(),
+        "zombies: toggling twice and switching off leaves nothing picked; selecting syncs the switch")
     local preKey, descKey = "IGUI_MinidoracatWatch_Admin_Preload", "IGUI_MinidoracatWatch_Admin_Preload_desc"
     local savedPre, savedDesc = TR[preKey], TR[descKey]
     TR[preKey] = string.rep("Preload ", 5) -- 40 字＝280px：比 200 寬、在頁寬 42% 以內

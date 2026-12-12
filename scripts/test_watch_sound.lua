@@ -509,8 +509,16 @@ local pv = PC.panel()
 pv:update()
 local row = pv.volRow
 local gearVol = MinidoracatWatchSound.SECTION.sliders[1]
-check(row and row.label == "IGUI_MinidoracatWatch_Sound_Volume" and row:getValue() == MinidoracatWatchSound.volume()
-    and row.format(35) == "35%" and row.y + row.height <= pv.footY, "框架 rev 17：電量列上方有音效音量列，顯示目前設定")
+local tune = pv.btnTune
+check(row and not row.visible and tune and tune.visible and tune.icon == "sliders"
+    and tune.tooltip == "IGUI_MinidoracatWatch_Sound_Volume" and tune.y + tune.height <= pv.bodyY,
+    "框架 rev 17：音量列預設收起，標題列有調整鈕")
+local footBefore = pv.footY
+tune:forceClick()
+pv:update()
+check(row.visible and tune.active and row.label == "IGUI_MinidoracatWatch_Sound_Volume" and row:getValue() == MinidoracatWatchSound.volume()
+    and row.format(35) == "35%" and row.y + row.height <= pv.footY and pv.footY > footBefore,
+    "按調整鈕：電量列上方展開音效音量列、顯示目前設定，面板跟著長高")
 row:setValue(35)
 check(MinidoracatWatchSound.volume() == 35 and gearVol.get() == 35 and iniHas("slider|MinidoracatWatch|Volume|35"),
     "拖面板的滑桿：齒輪分類讀到同一個值、寫回 ModOptions.ini")
@@ -527,7 +535,21 @@ local rows = 0
 for _, ch in ipairs(pv.children) do if ch.label == "IGUI_MinidoracatWatch_Sound_Volume" then rows = rows + 1 end end
 check(pv.skinKey == "spiffo" and pv.volRow ~= row and pv.volRow.theme == pv.theme and rows == 1 and pv.volRow:getValue() == 60,
     "換成 Spiffo 的皮膚：音量列用新皮膚重建、只有一列、值不變")
+-- 脫下（面板縮窄、皮膚鍵退回 valutech → 在窄面板上重建）再戴 ValuTech（皮膚鍵相同、不重建）：音量列仍是戴錶的寬度
 F.unwear(alice, spiffo)
+F.fire("OnClothingUpdated", alice)
+F.now = F.now + 1500
+pv:update()
+local narrow = pv.width
+local vt = F.item(W.watchType("ValuTech"))
+alice.inv:AddItem(vt)
+F.wear(alice, vt)
+F.fire("OnClothingUpdated", alice)
+F.now = F.now + 1500
+pv:update()
+check(narrow < 740 and pv.width == 740 and pv.skinKey == "valutech" and pv.volRow.width == 740 - 2 * 14,
+    "沒戴錶後戴上 ValuTech：音量列照戴錶的面板寬，不是窄面板的寬")
+F.unwear(alice, vt)
 F.wear(alice, paws)
 F.fire("OnClothingUpdated", alice)
 PC.closePanel()
@@ -535,7 +557,7 @@ F.installUI(16)
 PC.openPanel(0, nil)
 local p16 = PC.panel()
 p16:update()
-check(p16.volRow == nil and p16.footY ~= nil, "框架 rev 16（沒有 SliderRow）：沒有音量列，面板照常")
+check(p16.volRow == nil and p16.btnTune == nil and p16.footY ~= nil, "框架 rev 16（沒有 SliderRow）：沒有音量列與調整鈕，面板照常")
 PC.closePanel()
 PZAPI = nil
 F.load("client/MinidoracatWatch_Sound.lua")

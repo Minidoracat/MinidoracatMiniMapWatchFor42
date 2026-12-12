@@ -2,7 +2,7 @@
 -- （地圖手錶、模組、核心、負重核心、解鎖卡、電池），右欄寫選到那一樣怎麼拿到：容器、殭屍、製作三段（C.acquireInfo）。
 -- 寫多少照開放程度（沙盒 AcquireGuide，W.guideLevel）：1 不開放＝入口都不出現、開著的視窗自己關掉；2 只列取得方式；
 -- 3 再加容器的稀有度與殭屍每隻的機率。殭屍規則與逐項倍率只來自伺服器裁切過的清單，伺服器沒送的這裡也寫不出來。
--- 入口：面板功能清單後面的「取得方式」按鈕、點「需要 X 模組」的膠囊（選到那個模組）、齒輪設定「地圖錶」分類的按鈕。
+-- 入口：面板功能清單後面的「取得方式」按鈕、功能清單裡缺模組的按鈕（選到那個模組）、齒輪設定「地圖錶」分類的按鈕。
 -- 需要 UI 框架 rev 17（NavList）＋ScrollPanel＋Text.wrap；不足時 G.available() 回 false（log 一次），入口都不出現。
 -- 右欄是 UI.ScrollPanel、裡面沒有焦點目標：框架把整欄當成一個可捲動的焦點（方向鍵、PgUp／PgDn、手把右搖桿），
 -- 內容比視窗高時鍵盤與手把也捲得到。內容每秒重算一次，管理員改設定、伺服器重送清單時跟著變。
@@ -122,11 +122,16 @@ local function heading(ops, icon, s, y)
     ops[#ops + 1] = { text = s, x = INDENT, y = y, token = "text" }
     return y + fontH() + 4
 end
--- 左邊名稱（太長就換行）、右邊值（靠右，可以沒有）
+-- 名稱＋值（可以沒有）：值緊接在名稱後面；同一列放不下就名稱換行、值另起一列再縮排
 local function row(UI, ops, left, right, y, width)
-    local rw = right and measure(right) or 0
-    if right then ops[#ops + 1] = { text = right, x = width - rw, y = y, token = "textMuted" } end
-    return para(UI, ops, left, INDENT, y, width - INDENT - (right and rw + 8 or 0), "text")
+    local x = INDENT + measure(left, nil) + 10
+    if right and x + measure(right, nil) <= width then
+        ops[#ops + 1] = { text = right, x = x, y = y, token = "textMuted" }
+        right = nil
+    end
+    y = para(UI, ops, left, INDENT, y, width - INDENT, "text")
+    if right then y = para(UI, ops, right, INDENT * 2, y, width - INDENT * 2, "textMuted") end
+    return y
 end
 
 -- 地點名在說明句裡是小寫（英文「Where to find: electronics stores.」），單獨一列時首字大寫；中日文沒有大小寫，不變
@@ -139,7 +144,7 @@ local function zombieValue(d)
     return d.random and T("Guide_Random") or nil
 end
 
--- 回 ops, 內容高度
+-- 回 ops, 內容高度（由上而下：名稱、模組摘要、這台伺服器公開到哪、容器、殭屍、製作）
 function G.layout(fullType, width)
     local UI = ui()
     local ops, y = {}, 0
@@ -149,8 +154,24 @@ function G.layout(fullType, width)
     ops[#ops + 1] = { text = getItemNameFromFullType(fullType), x = ICON + 8, y = math.floor((ICON - fontH(mf)) / 2),
         token = "text", font = mf }
     y = ICON + 4
+    -- 模組摘要：類別、耗電（照這台伺服器現在的設定）、作用；錶、卡、電池沒有
+    local def = W.moduleByItem[fullType]
+    if def then
+        y = para(UI, ops, C.classLine(def), 0, y, width, "textMuted")
+        y = para(UI, ops, T("KV_Drain", C.drainText(def)), 0, y, width, "textMuted")
+        local desc = C.moduleDesc(def.id)
+        if desc then y = para(UI, ops, desc, 0, y, width, "text") end
+    end
     local info = C.acquireInfo(fullType)
     if not info then return ops, y end
+    -- 說明：開放程度 3 寫稀有度怎麼看、每隻殭屍最多帶幾件；2 寫這台伺服器不公開機率
+    y = y + 6
+    if info.level == W.GUIDE_RATES then
+        if info.dropCap then y = para(UI, ops, T("Guide_NoteCap", tostring(info.dropCap)), 0, y, width, "textMuted") end
+        y = para(UI, ops, T("Guide_NoteTier"), 0, y, width, "textMuted")
+    else
+        y = para(UI, ops, T("Guide_NoteMethods"), 0, y, width, "textMuted")
+    end
     y = heading(ops, "house", T("Guide_Loot"), y)
     if info.vanilla then
         y = para(UI, ops, T("Guide_LootVanilla"), INDENT, y, width - INDENT, "textMuted")
@@ -176,14 +197,6 @@ function G.layout(fullType, width)
     local craft = info.craft and (info.craft > 0 and T("Acquire_Craft", tostring(info.craft)) or T("Acquire_CraftAny"))
         or T("Guide_CraftNone")
     y = para(UI, ops, craft, INDENT, y, width - INDENT, info.craft and "text" or "textMuted")
-    -- 說明：開放程度 3 寫稀有度怎麼看、每隻殭屍最多帶幾件；2 寫這台伺服器不公開機率
-    y = y + 12
-    if info.level == W.GUIDE_RATES then
-        if info.dropCap then y = para(UI, ops, T("Guide_NoteCap", tostring(info.dropCap)), 0, y, width, "textMuted") end
-        y = para(UI, ops, T("Guide_NoteTier"), 0, y, width, "textMuted")
-    else
-        y = para(UI, ops, T("Guide_NoteMethods"), 0, y, width, "textMuted")
-    end
     return ops, y
 end
 
@@ -245,7 +258,7 @@ function G.open(pn, fullType)
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
     local w, h = math.min(G.W, sw - 40), math.min(G.H, sh - 40)
     local win = UI.Window.new({ x = math.floor((sw - w) / 2), y = math.floor((sh - h) / 2), width = w, height = h,
-        title = T("Guide_Title"), icon = "search", theme = theme, opaque = true, onClose = function() G.close() end })
+        title = T("Guide_Title"), icon = "document", theme = theme, opaque = true, onClose = function() G.close() end })
     setmetatable(win, GuideWindow)
     local top = win:contentTop() + 8
     local bodyH = h - top - PAD
@@ -253,7 +266,7 @@ function G.open(pn, fullType)
     local groups = navGroups()
     local longest = 0
     for _, g in ipairs(groups) do
-        for _, it in ipairs(g.items) do longest = math.max(longest, measure(it.label)) end
+        for _, it in ipairs(g.items) do longest = math.max(longest, measure(it.label, nil)) end
     end
     local navW = math.min(math.max(180, longest + 8 + 16 + 6 + 8 + 12), math.floor(w * 0.45))
     local navScroll = UI.ScrollPanel.new({ x = PAD, y = top, width = navW, height = bodyH, theme = theme })

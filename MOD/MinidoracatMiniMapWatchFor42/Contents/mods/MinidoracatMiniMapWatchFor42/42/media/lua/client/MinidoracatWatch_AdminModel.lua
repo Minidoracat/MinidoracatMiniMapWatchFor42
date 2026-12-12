@@ -80,9 +80,14 @@ M.FIELDS = {
     { "AllowCraft", B, nil, nil, true }, { "CraftLevel", I, 0, 10, 3 }, { "NeedScrewdriver", B, nil, nil, true },
     { "ZombieDrops", B, nil, nil, true }, { "ZombieDropCap", I, 1, 5, 1 }, { "ZombiePreload", I, 0, 100, 25 },
 }
+-- tab＝這個欄位的控制項在視窗的哪一頁（頁籤的「未套用」標記、檢查窗的分組）：每頁從起點鍵開始、照 FIELDS 順序連續
+local TAB_START = { Enabled = "overview", MinimapRule = "features", SlotExt = "slots", NeedBattery = "battery",
+    WeightEnabled = "cores", AcquireGuide = "acquire", ZombieDrops = "zombies" }
 M.FIELD = {}
+local tab
 for _, f in ipairs(M.FIELDS) do
-    M.FIELD[f[1]] = { key = f[1], kind = f[2], min = f[3], max = f[4], default = f[5] }
+    tab = TAB_START[f[1]] or tab
+    M.FIELD[f[1]] = { key = f[1], kind = f[2], min = f[3], max = f[4], default = f[5], tab = tab }
 end
 
 -- 功能規則（設計稿 FEATURE_RULES）：沙盒值 → free／watch／module／off
@@ -386,12 +391,12 @@ end
 
 -- 負重上限加成的百分比（格數 × 12.5；格數說明與一覽共用）
 function M.weightPct(units) return M.chanceText(units * W.WEIGHT_UNIT_PCT) end
--- 一覽：負重核心（每階格數與三顆全裝的總加成）；節能核心（耐力加成，設 0 的那項不寫；沒電保留小地圖）
+-- 一覽「目前」欄：負重核心（每階格數與三顆全裝的總加成）；節能核心（耐力加成，設 0 的那項不寫；沒電保留小地圖）
 function M.weightText(s)
     local sb = s.sb
-    if not sb.WeightEnabled then return T("Sum_WeightOff") end
+    if not sb.WeightEnabled then return T("SumV_off") end
     local all = sb.WeightUnits1 + sb.WeightUnits2 + sb.WeightUnits3
-    return T("Sum_Weight", tostring(sb.WeightUnits1), tostring(sb.WeightUnits2), tostring(sb.WeightUnits3),
+    return T("SumV_weight", tostring(sb.WeightUnits1), tostring(sb.WeightUnits2), tostring(sb.WeightUnits3),
         tostring(all), M.weightPct(all))
 end
 function M.ecoText(s)
@@ -401,7 +406,8 @@ function M.ecoText(s)
     elseif d > 0 then what = T("Eco_drain", tostring(d))
     elseif r > 0 then what = T("Eco_regen", tostring(r))
     else what = T("Eco_none") end
-    return T(s.sb.EcoKeepsMap and "Sum_EcoMap" or "Sum_Eco", what)
+    if s.sb.EcoKeepsMap then return T("SumV_ecoMap", what) end
+    return what
 end
 
 -- 草稿下預裝會不會發生：有機率大於 0 的掉錶規則，而且預裝池（W.preloadPool：功能關閉的模組不裝）還有模組。
@@ -423,25 +429,28 @@ function M.preloadAny(s)
 end
 
 -- ===== 目前設定一覽（設計稿 summaryItems）=====
+-- 兩欄表的列：{ id, label（項目）, value（目前） }；id 不變（視窗拿草稿與 base 的同 id 比對，標出改過還沒套用的值）。
 -- econReady＝伺服器的 Economy 整合是 READY（W.econStatus）。
+local function row(out, id, label, value) out[#out + 1] = { id = id, label = label, value = value } end
 function M.summary(s, econReady)
-    if not s.sb.Enabled then return { T("Sum_Disabled") } end
-    local out = {}
-    for _, f in ipairs(M.FEATURES) do
-        out[#out + 1] = T("Sum_Line", M.featureName(f.id), M.ruleText(f, s.sb[f.key]))
+    if not s.sb.Enabled then
+        return { { id = "system", label = T("SumL_system"), value = T("SumV_disabled") } }
     end
+    local out = {}
+    for _, f in ipairs(M.FEATURES) do row(out, f.key, M.featureName(f.id), M.ruleText(f, s.sb[f.key])) end
     for _, t in ipairs(M.TIERS) do
-        out[#out + 1] = T("Sum_Line", getText("IGUI_MinidoracatWatch_Slot_" .. t.id), M.tierText(M.tierEntry(s, t.key), econReady))
+        row(out, t.key, getText("IGUI_MinidoracatWatch_Slot_" .. t.id), M.tierText(M.tierEntry(s, t.key), econReady))
     end
     for _, slot in ipairs(M.addonSlots()) do
-        out[#out + 1] = T("Sum_Line", M.slotName(slot), M.tierText(M.slotEntry(s, slot.id), econReady))
+        row(out, "slot:" .. slot.id, M.slotName(slot), M.tierText(M.slotEntry(s, slot.id), econReady))
     end
+    local battery = T("Tab_battery")
     if not s.sb.NeedBattery then
-        out[#out + 1] = T("Sum_NoBattery") -- 不扣電：耗電與充電都用不到
+        row(out, "battery", battery, T("SumV_noBattery")) -- 不扣電：耗電與充電都用不到
     else
-        out[#out + 1] = T("Sum_Battery", tostring(s.sb.FullHours), T(s.sb.DrainOffline and "Sum_OfflineOn" or "Sum_OfflineOff"),
-            T(s.sb.DrainPaused and "Sum_PauseOn" or "Sum_PauseOff"))
-        out[#out + 1] = T("Sum_Dead", M.valueText("DeadMode", s.sb.DeadMode))
+        row(out, "battery", battery, T("SumV_battery", tostring(s.sb.FullHours),
+            T(s.sb.DrainOffline and "Sum_OfflineOn" or "Sum_OfflineOff"), T(s.sb.DrainPaused and "Sum_PauseOn" or "Sum_PauseOff")))
+        row(out, "dead", T("SumL_dead"), M.valueText("DeadMode", s.sb.DeadMode))
         local tuned = 0
         for _, d in ipairs(M.DRAINS) do
             if s.sb[d[2]] ~= M.FIELD[d[2]].default then tuned = tuned + 1 end
@@ -450,8 +459,8 @@ function M.summary(s, econReady)
             if M.addonDrain(s, m) ~= m.drain then tuned = tuned + 1 end
         end
         if s.sb.LightDrain ~= M.FIELD.LightDrain.default then tuned = tuned + 1 end
-        out[#out + 1] = T("Sum_Drains", tuned > 0 and T("Sum_DrainsTuned", tostring(tuned)) or T("Sum_DrainsDefault"),
-            tostring(s.sb.LightDrain))
+        row(out, "drains", T("Drains"), T("SumV_drains",
+            tuned > 0 and T("Sum_DrainsTuned", tostring(tuned)) or T("Sum_DrainsDefault"), tostring(s.sb.LightDrain)))
         -- 充電（設計稿 summaryItems 的 charge）
         local car, house = s.sb.ChargeCar, s.sb.ChargeHouse
         local how
@@ -459,32 +468,30 @@ function M.summary(s, econReady)
         elseif car then how = T("Charge_car", tostring(s.sb.CarHours))
         elseif house then how = T("Charge_house", tostring(s.sb.HouseHours))
         else how = T("Charge_none") end
-        out[#out + 1] = T("Sum_Charge", how)
+        row(out, "charge", T("SumL_charge"), how)
     end
     local styles = 0
     for _, st in ipairs(M.LOOT_STYLES) do
         if s.sb["Loot" .. st] then styles = styles + 1 end
     end
-    if styles == #M.LOOT_STYLES then
-        out[#out + 1] = T("Sum_LootAll", tostring(styles))
-    elseif styles > 0 then
-        out[#out + 1] = T("Sum_LootSome", tostring(styles))
-    else
-        out[#out + 1] = T("Sum_LootNone")
-    end
+    local loot
+    if styles == #M.LOOT_STYLES then loot = T("SumV_lootAll", tostring(styles))
+    elseif styles > 0 then loot = T("SumV_lootSome", tostring(styles))
+    else loot = T("SumV_lootNone") end
+    row(out, "loot", T("SumL_loot"), loot)
     local tuned = M.lootTuned(s)
-    out[#out + 1] = T("Sum_Line", T("LootItems"), tuned > 0 and T("Sum_DrainsTuned", tostring(tuned)) or T("Sum_DrainsDefault"))
-    out[#out + 1] = M.weightText(s)
-    out[#out + 1] = M.ecoText(s)
+    row(out, "lootItems", T("LootItems"), tuned > 0 and T("Sum_DrainsTuned", tostring(tuned)) or T("Sum_DrainsDefault"))
+    row(out, "weight", getText("IGUI_MinidoracatWatch_WeightCores"), M.weightText(s))
+    row(out, "eco", M.moduleName("eco"), M.ecoText(s))
     if s.sb.ZombieDrops then
-        out[#out + 1] = T("Sum_Drops", tostring(#s.drops), tostring(s.sb.ZombieDropCap))
+        row(out, "drops", T("Tab_zombies"), T("SumV_drops", tostring(#s.drops), tostring(s.sb.ZombieDropCap)))
         if s.sb.ZombiePreload > 0 and M.preloadAny(s) then
-            out[#out + 1] = T("Sum_Preload", tostring(s.sb.ZombiePreload))
+            row(out, "preload", T("SumL_preload"), T("SumV_preload", tostring(s.sb.ZombiePreload)))
         end
     else
-        out[#out + 1] = T("Sum_DropsOff")
+        row(out, "drops", T("Tab_zombies"), T("SumV_off"))
     end
-    out[#out + 1] = T("Sum_Line", M.sbLabel("AcquireGuide"), M.valueText("AcquireGuide", s.sb.AcquireGuide))
+    row(out, "guide", M.sbLabel("AcquireGuide"), M.valueText("AcquireGuide", s.sb.AcquireGuide))
     return out
 end
 
@@ -520,9 +527,15 @@ local function entryValue(k, v)
     return M.num(v)
 end
 
--- 回 lines（白話）, priceWarn（租約條款改了）, count（改了幾項，給「有 N 項修改」）
+-- 把 from 之後新增的行標成 id 頁
+local function tag(tabs, lines, from, id)
+    for i = from + 1, #lines do tabs[i] = id end
+end
+
+-- 回 lines（白話）, priceWarn（租約條款改了）, count（改了幾項，給「有 N 項修改」）, tabs（和前 count 行平行：
+-- 那一行在哪一頁，給頁籤的「未套用」標記與檢查窗分組）。warn 時第 count+1 行是 Diff_PriceWarn（不屬於任何頁）。
 function M.diff(a, b)
-    local lines, warn = {}, false
+    local lines, warn, tabs = {}, false, {}
     for _, f in ipairs(M.FIELDS) do
         local k = f[1]
         if a.sb[k] ~= b.sb[k] then
@@ -537,10 +550,12 @@ function M.diff(a, b)
                 if k == "FullHours" then line = T("Diff_Note", line, T("Note_FullHours")) end
             end
             lines[#lines + 1] = line
+            tabs[#lines] = M.FIELD[k].tab
             if TERMS[k] then warn = true end
         end
     end
     -- 第三方模組耗電
+    local from = #lines
     local seen = {}
     for _, m in ipairs(M.addonModules()) do
         seen[m.id] = true
@@ -552,7 +567,9 @@ function M.diff(a, b)
             lines[#lines + 1] = T("Diff_Drain", id, tostring(a.drains[id] or "-"), tostring(v))
         end
     end
-    -- 第三方槽位逐槽設定：每一欄各自一行（欄名同兩張表的表頭）；租金、幣別、天數改了要提醒
+    tag(tabs, lines, from, "battery")
+    from = #lines
+    -- 第三方槽位逐槽設定：每一欄各自一行（欄名同槽位頁右邊表單的欄名）；租金、幣別、天數改了要提醒
     for _, slot in ipairs(M.addonSlots()) do
         if not sameEntry(a.addon[slot.id], b.addon[slot.id]) then
             local x, y = M.slotEntry(a, slot.id), M.slotEntry(b, slot.id)
@@ -569,6 +586,8 @@ function M.diff(a, b)
             end
         end
     end
+    tag(tabs, lines, from, "slots")
+    from = #lines
     -- 各物品的戰利品倍率：照列的順序，一樣一行
     for _, g in ipairs(M.lootGroups()) do
         for _, row in ipairs(g.rows) do
@@ -578,6 +597,8 @@ function M.diff(a, b)
             end
         end
     end
+    tag(tabs, lines, from, "acquire")
+    from = #lines
     -- 掉落規則：以句子比對（同一句出現幾次就算幾條）
     local count = {}
     for _, r in ipairs(a.drops) do
@@ -597,9 +618,10 @@ function M.diff(a, b)
         end
     end
     for _, t in ipairs(added) do lines[#lines + 1] = T("Diff_DropAdd", t) end
+    tag(tabs, lines, from, "zombies")
     local n = #lines
     if warn then lines[#lines + 1] = T("Diff_PriceWarn") end
-    return lines, warn, n
+    return lines, warn, n, tabs
 end
 
 -- ===== 快速方案（設計稿 PRESETS）=====

@@ -11,7 +11,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [*] [b]Get a watch[/b]: loot a map watch or take one from a zombie. New watches come with a full battery.
 [*] [b]Wear it[/b]: a worn, charged watch lets you use the minimap.
 [*] [b]Open the panel[/b]: click [b]Map Watch[/b] in the family toolbar, or right-click the watch → "Open Map Watch".
-[*] [b]Install modules[/b]: drag modules onto the panel's slots to unlock navigation, resource points and more (screwdriver, about 3 seconds).
+[*] [b]Install modules[/b]: drag modules onto the panel's slots, or click an empty slot, pick one in the module list and press "Install Module", to unlock navigation, resource points and more (screwdriver, about 3 seconds).
 [*] [b]Replace the battery[/b]: when it's dead, use "Insert Battery" or "Replace Battery" in the panel or the watch's right-click menu.
 [/olist]
 [b]The server sets the rules[/b]. Admins can change them in two places:
@@ -53,10 +53,10 @@ Admins can change every one of these rules.
 [*] [b]Open it[/b]:
 [list]
 [*] the [b]Where to get[/b] button at the end of the panel's feature list
-[*] click a "Requires ..." feature to jump straight to that module
-[*] without a watch: Map Display Settings → "Map Watch" → "Where to get items"
+[*] press a "Requires ..." item in the feature list to jump straight to that module
+[*] without a watch: "Where to get items" at the bottom of the panel, or Map Display Settings → "Map Watch" → "Where to get items"
 [/list]
-[*] [b]What it shows[/b]: all 24 items on the left; on the right, which containers have it, which zombies carry it and whether it can be crafted.
+[*] [b]What it shows[/b]: all 24 items on the left. On the right: the name and a summary at the top (tier, drain and purpose for modules), then this server's limits (such as how many items a zombie carries at most, or that odds are hidden), then which containers have it, which zombies carry it and whether it can be crafted.
 [*] [b]Follows this server[/b]: when admins change loot or drop rules, the window changes too.
 [*] [b]The server decides how much it shows[/b]:
 [list]
@@ -129,12 +129,14 @@ Default rules:
 [*] [b]Open it[/b]: [b]Map Watch[/b] in the family toolbar, or right-click the watch → "Open Map Watch".
 [*] [b]It shows[/b]:
 [list]
-[*] slots and modules on the watch face
-[*] charge and time left
-[*] which module a feature is missing: hover it to see where to find one, which zombies carry it and whether you can craft it; click it to open the Where to Get window
-[*] buttons for the battery, the light and the BB-3000 screen
+[*] slots on the watch face, each with the installed module written below it
+[*] the feature list: which features work, are stopped or aren't enabled on the server. Items missing a module are buttons: hover one to see where to find it, which zombies carry it and whether you can craft it; press it to open the Where to Get window on that module
 [*] the [b]Where to get[/b] button (see "Getting them")
+[*] a battery bar at the bottom with the time left; it also says so when there's no battery in your inventory
+[*] buttons for the battery, the light and the BB-3000 screen
+[*] an adjust button in the title bar: press it to show the sound volume, press again to hide it
 [/list]
+[*] [b]Without a watch[/b]: the panel lists the map watches in your inventory (up to 6) with their charge; press [b]Wear[/b] next to one to put it on. "Where to get items" is at the bottom.
 [*] [b]Watch right-click menu[/b]: open the panel, insert/replace/remove the battery, remove modules.
 [/list]
 [h3]Other status displays[/h3]
@@ -200,10 +202,10 @@ Default rules:
 [*] [b]Three ways to install[/b]:
 [list]
 [*] Drag a module from your inventory onto a slot
-[*] Use the module buttons in the panel
+[*] Click an empty slot in the panel, pick a module in the module list, then press "Install Module"
 [*] Right-click the module → "Install to Map Watch"
 [/list]
-[*] [b]Module buttons[/b]: sorted Core, Advanced, General, with a stripe in the slot's tier color; hover one to see what it does, its range and its drain (using this server's settings).
+[*] [b]Module list[/b]: the modules in your inventory that fit that slot, sorted Core, Advanced, General; each row has a stripe in the tier color (matching the slot frame), the name and the drain. Below the list, the selected module's purpose, range and drain are described (using this server's settings).
 [*] [b]Filter[/b]: slots that take several tiers get a tier filter.
 [*] [b]Time[/b]: about 3 seconds, screwdriver by default; walking cancels it and the module stays where it was.
 [*] [b]Keep them on you[/b]: watch and module must be on you. Modules stay on the watch and only work while it's worn.
@@ -229,9 +231,17 @@ Default rules:
 [/list]
 [h3]When it's dead[/h3]
 [list]
-[*] All features stop by default; the minimap shows "No Signal".
-[*] With a Power-Saver Core in the Core Slot, the minimap keeps working; other features still stop (admins can turn this off).
-[*] Admins can keep the minimap, or turn off "Needs a battery" so watches never run out.
+[*] [b]Modules[/b]: all modules stop, and so do the features that need them; insert a charged battery to restore them.
+[*] [b]Minimap[/b]: depends on the server's minimap rule:
+[list]
+[*] Watch required (default): the minimap shows "No Signal"
+[*] Checking the watch: looking at the watch won't show the minimap
+[*] No watch needed: the minimap is unaffected
+[*] Minimap off: there's no minimap anyway
+[/list]
+[*] [b]Keeping the minimap[/b]: if admins set "When the battery is dead" to keep the minimap, or a Power-Saver Core is in the Core Slot (admins can turn this off), the minimap still works on a dead battery; under the watch-checking rule it still shows while you look at the watch.
+[*] The panel's dead-battery message follows this server's settings, e.g. The minimap shows "No Signal" and all modules have stopped.
+[*] Admins can also turn off "Needs a battery" so watches never run out.
 [*] A removed battery is never fuller than when it went in: charge gained in the watch stays there, so you can't charge batteries with it.
 [/list]
 [h3]Charging[/h3]
@@ -293,10 +303,14 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] One card opens a slot for good; Carry Slots I, II and III use Expansion, Advanced and Core cards, and add-on slots use Expansion cards.
 [*] A card isn't used up if the slot is already open.
 [*] [b]How to use[/b]: the panel button on a locked slot, or right-click the card → "Use Unlock Card".
+[*] [b]You confirm first[/b]: both ways ask once which card is used and which slot it opens; the card is only used when you press "Use Unlock Card", and it can't be recovered.
 [/list]
 [h3]Economy: buy or rent[/h3]
 [list]
 [*] On multiplayer servers with Minidoracat Economy, buy or rent in the panel.
+[*] [b]Confirm before paying[/b]: after pressing Buy or Rent, the right side of the panel shows the amount and your wallet balance (and how much you're short); money is only taken when you press "Pay", and "Cancel" backs out. Modules can't be installed or removed while this page is open.
+[*] [b]Auto-renew[/b]: when the server allows it, the rental page has a "Renew automatically when it expires" checkbox; ticking it shows the renewal terms, and the rental is charged again when it ends. You can cancel any time.
+[*] [b]Price just changed[/b]: if the price changes while the page is open, it updates to the new price with a notice; check it, then press "Pay" again.
 [*] Bought slots can't be rented.
 [*] To buy a rented slot, turn off its auto-renew first.
 [*] Admins can let Economy slots accept unlock cards too (off by default).
@@ -324,7 +338,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [list]
 [*] [b]Map watch sound volume[/b]: 0–100% (default 70%), on top of the game's master volume; 0% plays nothing.
 [list]
-[*] You can also set it right above the battery bar in the watch panel.
+[*] You can also set it in the watch panel: press the adjust button in the title bar to show it.
 [*] When you adjust it in the panel or this category, your watch's install sound plays once at the new volume after you stop, so you can compare (the Options → Mods page doesn't preview).
 [/list]
 [*] [b]Ping on scheduled scan updates[/b] (off by default): a short ping when zombie dots or vehicles and animals are rescanned; once if both update together.
@@ -359,10 +373,21 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] [b]Who sees it[/b]: admins and moderators (not gm or players); always in single player.
 [*] [b]Seven pages[/b]:
 [list]
-[*] Overview: presets Relaxed / Standard (recommended) / Hardcore, plus Single-player (listed first) in single player, and current settings
+[*] Overview: presets Relaxed / Standard (recommended) / Hardcore, plus Single-player (listed first) in single player, and the current settings in two columns, "Item" and "Current"
 [*] Features, Slots & Prices, Battery, Obtaining, Zombie Drops
 [*] Cores: Carry Cores on/off, each tier's bonus, drain and whether it appears as loot; the Power-Saver Core's endurance bonuses and keeping the minimap on a dead battery
 [/list]
+[*] [b]Changes not applied yet[/b]: pages with changes get a "·" after their tab name; changed values in the Overview list and the slot list get a dot next to them.
+[/list]
+[h3]Slots & Prices page[/h3]
+[list]
+[*] Pick a slot in the list on the left (each shows its current access type) and set it up on the right.
+[*] The access type is at the top; when it isn't Economy, the buy, rent, currency, period and renewal fields are hidden.
+[/list]
+[h3]Zombie Drops page[/h3]
+[list]
+[*] [b]Edit a rule[/b]: click it in the list, then change the zombie type, chance or item below, or delete it.
+[*] [b]Batch edit[/b]: while editing, turn on "Add to batch edit" (or press Space with a rule selected in the list), or press "Select All"; then change the chance of all of them with "Apply to Selected", or use "Delete Selected".
 [/list]
 [h3]Obtaining page[/h3]
 [list]
@@ -373,8 +398,8 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [h3]Applying changes[/h3]
 [list]
-[*] [b]Review & Apply[/b] lists every change first (old → new) and warns about rent, currency or period changes.
-[*] [b]A reason is required[/b]: the reason and changes go to admin-audit.log next to the server settings file, plus the server log.
+[*] [b]Review & Apply[/b] opens a separate window listing every change, grouped by page (old → new), scrolling when there are many, and warns about rent, currency or period changes. "Back to Editing" returns to the settings window.
+[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The reason and changes go to admin-audit.log next to the server settings file, plus the server log.
 [*] The server re-checks permission.
 [*] [b]Two admins at once[/b]: the later one is blocked and reloads the current settings, so the first change isn't overwritten. Editing the file directly also counts as a change.
 [/list]
@@ -527,7 +552,7 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [list]
 [*] Minidoracat MiniMap 42.21.0-0.37.0 or later: with an older one the watch has no effect, the minimap stays open, and you're told to update.
 [*] Minidoracat UI 42.21.0-0.8.0 or later: needed for the panel and settings window.
-[*] Minidoracat UI 42.21.0-0.9.0 or later: the Where to Get window and button; older versions only have the panel hints.
+[*] Minidoracat UI 42.21.0-0.9.0 or later: the Where to Get window and button (including the missing-module items in the feature list), and the volume button in the panel's title bar; older versions have none of these, and the volume is set in player settings.
 [*] Minidoracat Economy 42.21.0-0.8.0 or later: buying and renting slots, on a multiplayer server.
 [*] Economy 42.21.0-0.11.0 or later: "Sell in Economy Center" and freezing rentals while an add-on mod is removed. Older versions only stop auto-renew charges while that mod is gone; the rental still ends on time.
 [/list]
@@ -546,6 +571,7 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [list]
 [*] The watch is dead or has no battery.
 [*] Insert or replace one.
+[*] Under the "Checking the watch" minimap rule, a dead watch won't show the minimap even when you look at it; the panel's dead-battery message describes this server.
 [/list]
 [h3]The minimap is gone, or says "Look at your watch to see the minimap"?[/h3]
 [list]

@@ -1,11 +1,13 @@
--- MinidoracatWatch_Panel.lua：手錶面板。資訊架構照設計稿 panel.mjs（標題列、橫幅、錶面＋槽位、槽位檢視、功能清單、
--- 電量列），七款皮膚照 MinidoracatWatch_Skins.lua。元件一律用家族 UI 框架（規劃書 §0）：UI.Window（標題＝錶名、
--- icon＝錶的貼圖、內建關閉鈕、ISLayoutManager 存讀位置）、UI.Button、UI.Icons、UI.Toast、UI.Focus（Window 自動接手鍵盤
--- 與手把）。地圖錶專用的繪製：錶面與槽位外形（media/ui/MinidoracatWatch 的貼圖）、等級／狀態膠囊、功能清單、資訊框、
--- 橫幅底、各款裝飾——框架沒有對應元件，用 theme token＋Skin＋Icons 組出來。
+-- MinidoracatWatch_Panel.lua：手錶面板。資訊架構照設計稿 panel.mjs 與 2026-12 改版稿（標題列、橫幅、錶面＋槽位（每格標
+-- 等級與模組名）、槽位檢視、功能清單、電量列），七款皮膚照 MinidoracatWatch_Skins.lua。元件一律用家族 UI 框架（規劃書 §0）：
+-- UI.Window（標題＝錶名、icon＝錶的貼圖、內建關閉鈕、ISLayoutManager 存讀位置）、UI.Button、UI.Table（模組清單）、
+-- UI.Checkbox（付費確認頁的自動續租）、UI.Icons、UI.Toast、UI.Focus（Window 自動接手鍵盤與手把）。地圖錶專用的繪製：
+-- 錶面與槽位外形（media/ui/MinidoracatWatch 的貼圖）、等級／狀態膠囊、功能清單、資訊框、橫幅底、各款裝飾——框架沒有
+-- 對應元件，用 theme token＋Skin＋Icons 組出來。
 -- 面板只讀錶的 modData 與解鎖狀態、送請求（MinidoracatWatch_Client.lua 的 request*）；所有突變在伺服器（單機在本機）。
--- 安裝入口：選空槽後按檢視區裡的模組按鈕（圖示＝模組物品貼圖）、把背包裡的模組拖到槽位（ISMouseDrag.dragging，照
+-- 安裝入口：選空槽後在檢視區的模組清單選一種、按「安裝模組」，或把背包裡的模組拖到槽位（ISMouseDrag.dragging，照
 -- ISHotbar.lua:18-41、:631-638：放開時 onMouseUp 讀拖曳清單，背包面板在自己的 update 才清掉，ISInventoryPane.lua:1880-1956）。
+-- 沒戴錶時面板縮窄，只列背包裡的地圖手錶（各一顆「戴上」）與「查看取得方式」。
 -- 槽位區是一個 Focus 目標（_focusKind="button"）：方向鍵／手把方向在槽位間移動游標、Enter／A 選取（focusRect 只框游標那格）。
 require "ISUI/ISUIElement"
 require "ISUI/ISLayoutManager"
@@ -29,13 +31,16 @@ local SOCK, ADDON, ADDON_GAP = 56, 40, 8
 local WEIGHT_SOCK, WEIGHT_SLOTS = 44, 3
 local DIAL = 64
 local SCAN_MS = 250
-local MAX_ACTIONS = 16 -- 付費按鈕（最多 3 顆）＋全部內建模組（10 種），其他 MOD 的模組還有餘裕
+local MAX_ACTIONS = 8 -- 付費按鈕（最多 3 顆）＋解鎖卡＋拆下
+local MOD_ROWS = 5 -- 模組清單最多同時顯示幾列（多的捲動）
+local EMPTY_W, WEAR_MAX = 420, 6 -- 沒戴錶時的面板寬度、最多列幾支背包裡的錶
+local BAR_W = 160 -- 電量列文字下方的電量條
 local BUSY_TYPE = "ISMinidoracatWatchAction"
 local FEATURES = { "minimap", "poi", "nav", "share", "scan", "zombie", "light" } -- 方向箭頭跟著導航，不另列
 local function volText(v) return string.format("%d%%", v) end
 local TIER_TOKEN = { std = "tierStd", ext = "tierExt", adv = "tierAdv", core = "tierCore", addon = "tierAddon",
     orphan = "tierOrphan", wt1 = "tierWeight", wt2 = "tierWeight", wt3 = "tierWeight" }
--- 模組按鈕由高等級排到低等級（槽位自己的等級在前），左緣色條用和槽位外框同色的等級色。負重槽只收自己那一階，排在哪都一樣
+-- 模組清單由高等級排到低等級，左緣色條用和槽位外框同色的等級色。負重槽只收自己那一階，排在哪都一樣
 local CLASS_ORDER = { "core", "advanced", "standard", "weight3", "weight2", "weight1" }
 local CLASS_TOKEN = { standard = "tierStd", advanced = "tierAdv", core = "tierCore", weight1 = "tierWeight",
     weight2 = "tierWeight", weight3 = "tierWeight" }
@@ -51,8 +56,21 @@ local PAUSE_REASONS = { [W.REASON_PAUSED] = true, [W.REASON_DEAD] = true, [W.REA
     [W.REASON_LOOK] = true }
 local TEX_DIR = "media/ui/MinidoracatWatch/"
 
-local function fontH(f) return getTextManager():getFontHeight(f or UIFont.Small) end
-local function measure(s, f) return getTextManager():MeasureStringX(f or UIFont.Small, s) end
+-- 選用的字型／透明度參數用 ... 接（Kahlua 不補 nil，少傳的呼叫才不會錯位）
+local function fontH(...)
+    local f = ...
+    return getTextManager():getFontHeight(f or UIFont.Small)
+end
+local function measure(s, ...)
+    local f = ...
+    return getTextManager():MeasureStringX(f or UIFont.Small, s)
+end
+-- 放不下就截字（UI.Text.fit，框架 rev 11 起；沒有就不截）。fit 不快取：只在 scan／文字變了時呼叫，不在每幀呼叫
+local function fitTo(s, room)
+    local UI = MinidoracatUI and MinidoracatUI.v1
+    if measure(s) > room and UI and UI.Text and UI.Text.fit then return UI.Text.fit(s, room, UIFont.Small) end
+    return s
+end
 
 -- ===== 文字換行（依實際字寬；CJK 沒有空格也能斷）=====
 -- 框架 rev 16 起有 UI.Text.wrap（CAPABILITIES.textWrap）：用中日韓碼位範圍判斷能不能逐字斷、有行首行尾禁則，
@@ -101,30 +119,14 @@ local function wrap(text, width)
 end
 
 -- ===== 槽位與模組的文字 =====
-local function className(c) return getText("IGUI_MinidoracatWatch_Class_" .. c) end
+local className, drainText, classLine = C.className, C.drainText, C.classLine -- MinidoracatWatch_Client.lua
 local function acceptsText(slot)
     local parts = {}
     for i, c in ipairs(slot.acceptsList) do parts[i] = className(c) end
     return table.concat(parts, getText("IGUI_MinidoracatWatch_ListSep"))
 end
--- 耗電照伺服器現在的設定：不需要電池＝整支錶不耗電；作用被關掉（功能規則關閉、負重核心整個關閉，W.moduleOff）＝
--- 這個模組不計耗電（W.drainFactor 同一套）
-local function drainText(def)
-    if not W.needBattery() then return getText("IGUI_MinidoracatWatch_DrainNoBattery") end
-    if W.moduleOff(def) then return getText("IGUI_MinidoracatWatch_DrainNone") end
-    if def.id == "eco" then return getText("IGUI_MinidoracatWatch_DrainHalf") end
-    if def.id == "light" then return getText("IGUI_MinidoracatWatch_DrainLight", tostring(W.lightDrain())) end
-    local d = W.moduleDrain(def)
-    if d <= 0 then return getText("IGUI_MinidoracatWatch_DrainNone") end
-    return getText("IGUI_MinidoracatWatch_DrainPlus", tostring(d))
-end
--- 「類別：…」：負重核心寫「負重核心」（階級另一列），其他照等級
-local function classLine(def)
-    if W.WEIGHT_CLASSES[def.class] then return getText("IGUI_MinidoracatWatch_KV_ClassWeight") end
-    return getText("IGUI_MinidoracatWatch_KV_Class", className(def.class))
-end
 
--- 核心的說明列（物品停留說明與模組按鈕提示共用）：{ { 文字, 樣式 }... }，樣式 false＝一般、true＝警示、"dim"＝次要；
+-- 核心的說明列（物品停留說明用，C.coreLines）：{ { 文字, 樣式 }... }，樣式 false＝一般、true＝警示、"dim"＝次要；
 -- 不是核心回 nil。負重核心：類別、階級、加成（照沙盒；負重核心關閉時改寫伺服器已關閉）、耗電；節能核心：類別、耗電、
 -- 耐力與保留小地圖（C.ecoLines）。最後一列寫要什麼條件才有作用
 local function coreLines(def)
@@ -146,30 +148,13 @@ local function coreLines(def)
     out[#out + 1] = { getText(tier and "IGUI_MinidoracatWatch_WeightNeeds" or "IGUI_MinidoracatWatch_EcoNeeds"), "dim" }
     return out
 end
-C.className, C.drainText, C.classLine, C.coreLines = className, drainText, classLine, coreLines -- 物品停留說明（_Hud.lua）同一份文字
+C.coreLines = coreLines -- 物品停留說明（_Hud.lua）同一份文字
 
--- 模組按鈕的滑過說明：類別、耗電（核心照 coreLines），有說明（C.moduleDesc；第三方模組要登記時帶 desc）再加說明，
--- 和檢視區同一份文字。原版按鈕提示是 ISRichTextPanel，只在空格斷行，所以中日文先用 wrap 斷好再以 <LINE> 接起來；
+-- 原版按鈕提示是 ISRichTextPanel，只在空格斷行，所以中日文先用 wrap 斷好再以 <LINE> 接起來；
 -- 不能用 \n：ISButton 看到 \n 就把行寬放到 1000、不再換行（ISButton.lua:326-330）
 local TIP_W = 300 -- ISButton 給提示的行寬（ISButton.lua:329）
-local function moduleTip(def)
-    local core = coreLines(def)
-    local s
-    if core then
-        local parts = {}
-        for _, l in ipairs(core) do
-            for _, w in ipairs(wrap(l[1], TIP_W)) do parts[#parts + 1] = w end
-        end
-        s = table.concat(parts, " <LINE> ")
-    else
-        s = classLine(def) .. " <LINE> " .. getText("IGUI_MinidoracatWatch_KV_Drain", drainText(def))
-    end
-    local desc = C.moduleDesc(def.id)
-    if not desc then return s end
-    return s .. " <LINE> " .. table.concat(wrap(desc, TIP_W), " <LINE> ")
-end
 
--- 功能清單「需要 X 模組」膠囊的滑過說明：去哪裡找、哪些殭屍會帶、能不能製作（C.acquireLines），每句各自斷成 TIP_W 再以 <LINE>
+-- 功能清單「需要 X 模組」按鈕的滑過說明：去哪裡找、哪些殭屍會帶、能不能製作（C.acquireLines），每句各自斷成 TIP_W 再以 <LINE>
 -- 接起來；「取得方式」視窗開得了時多一句「按一下看完整的取得方式」。X＝W.PROVIDERS 的第一個（缺模組的提示也寫這個；
 -- 導航的「定位模組或 GPS 導航儀」也算）。回 說明（沒有＝nil）, X 的模組 id（不是缺模組＝nil）
 local NEED = "IGUI_MinidoracatWatch_Reason_Need_"
@@ -254,7 +239,8 @@ local function draggedModule()
 end
 
 -- ===== 繪製小工具（顏色一律是 theme token 解出來的 {r,g,b,a}）=====
-local function text(el, s, x, y, c, f)
+local function text(el, s, x, y, c, ...)
+    local f = ...
     el:drawText(s, x, y, c.r, c.g, c.b, c.a or 1, f or UIFont.Small)
 end
 local function para(el, s, x, y, width, c)
@@ -265,7 +251,8 @@ local function para(el, s, x, y, width, c)
     end
     return y
 end
-local function rect(el, x, y, w, h, c, a)
+local function rect(el, x, y, w, h, c, ...)
+    local a = ...
     el:drawRect(x, y, w, h, (a or 1) * (c.a or 1), c.r, c.g, c.b)
 end
 local function tint(el, tex, x, y, w, h, c, a)
@@ -327,9 +314,29 @@ for i, deg in ipairs({ -150, -90, -30, 30, 90, 150 }) do
     RING[i] = { math.cos(deg * math.pi / 180), math.sin(deg * math.pi / 180) }
 end
 local HEX = { { 1, 0 }, { 3, 0 }, { 5, 0 }, { 2, 1 }, { 4, 1 }, { 6, 1 } }
-local FACE_H = { ring = 280, hex = 218, plates = 232, row = 146 }
+-- 每格下方（環狀版面上半圈在上方）：等級標籤（字高＋2）＋模組名（字高），各隔 1px；列距、環狀圓心、錶面高度都由它推導，
+-- 字型放大時跟著長
+local function labelH() return fontH() * 2 + 4 end
+local FACE_TOP, RING_R, ROW_S = 78, 104, 44 -- 3×2／交錯版面第一列的頂、環狀半徑、一排六格的格子大小
+local function rowPitch() return SOCK + labelH() + 8 end
+-- 環狀圓心：頂端那格上方的名稱要留在槽位區裡（RING_R 沒加大：左欄 290px 放不下更大的圈，標籤朝外畫就不壓錶面）
+local function ringCY() return RING_R + SOCK / 2 + labelH() + 6 end
 
-function Sockets:faceH() return FACE_H[self.layout] or FACE_H.plates end
+function Sockets:faceH()
+    local L = self.layout
+    if L == "ring" then return ringCY() + RING_R + SOCK / 2 + labelH() + 8 end
+    if L == "row" then return 80 + ROW_S + labelH() + fontH() + 8 end -- 名稱奇偶格交錯成兩行
+    return FACE_TOP + rowPitch() + SOCK + labelH() + 6
+end
+-- 標籤最寬：一排六格（row）的格距只有 LEFT_W/6≈48px，減 2 免得相鄰兩個疊在一起（2026-10-14 PTBR 實機：翻譯包字型下
+-- 「Avan」「Núcleo」疊住；中文在 2x 字級也會）；其他版面不限
+function Sockets:tagRoom(i) return (i <= 6 and self.layout == "row") and math.floor(LEFT_W / 6) - 2 or nil end
+-- 名稱最寬：同一行相鄰兩格的格距減 4（一排六格隔一格才同一行）
+function Sockets:nameRoom()
+    if self.layout == "row" then return 2 * math.floor(LEFT_W / 6) - 4 end
+    if self.layout == "hex" then return math.floor(2 * LEFT_W / 7) - 4 end
+    return math.floor(LEFT_W / 3) - 4
+end
 -- 負重列：標題列（分隔線＋「負重核心」與這支錶的總加成）在錶面底下，格子下面還有等級標籤。
 -- 標題和總加成一行放不下（weightWrap，scan 判斷）時總加成換到第二行
 function Sockets:weightTop() return self:faceH() + fontH() * (self.parent.weightWrap and 2 or 1) + 10 end
@@ -349,17 +356,16 @@ function Sockets:socketRect(i)
         return col * (ADDON + ADDON_GAP), self:addonHead() + fontH() + 6 + row * (ADDON + ADDON_GAP + 4), ADDON
     end
     if L == "ring" then
-        local r, cx, cy = 104, LEFT_W / 2, 130
-        return math.floor(cx + RING[i][1] * r - SOCK / 2), math.floor(cy + RING[i][2] * r - SOCK / 2), SOCK
+        local cx, cy = LEFT_W / 2, ringCY()
+        return math.floor(cx + RING[i][1] * RING_R - SOCK / 2), math.floor(cy + RING[i][2] * RING_R - SOCK / 2), SOCK
     elseif L == "hex" then
         local colW = LEFT_W / 7
-        return math.floor(HEX[i][1] * colW - SOCK / 2 + colW / 2), 78 + HEX[i][2] * 66, SOCK
+        return math.floor(HEX[i][1] * colW - SOCK / 2 + colW / 2), FACE_TOP + HEX[i][2] * rowPitch(), SOCK
     elseif L == "row" then
-        local s = 44
-        return math.floor((i - 0.5) * LEFT_W / 6 - s / 2), 80, s
+        return math.floor((i - 0.5) * LEFT_W / 6 - ROW_S / 2), 80, ROW_S
     end
     local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-    return math.floor((col + 0.5) * LEFT_W / 3 - SOCK / 2), 78 + row * 78, SOCK
+    return math.floor((col + 0.5) * LEFT_W / 3 - SOCK / 2), FACE_TOP + row * rowPitch(), SOCK
 end
 
 function Sockets:socketAt(x, y)
@@ -435,18 +441,24 @@ function Sockets:drawSocket(i, player, watch, colors, drop)
         local delta = busy.action and busy:getJobDelta() or 0.5
         rect(self, x + 8 * k, y + s - 9 * k, math.max(1, (s - 16 * k) * delta), math.max(2, 4 * k), colors.accent)
     end
-    -- 等級標籤（非標準槽，大格才畫）。一排六格（row）的格距只有 LEFT_W/6≈48px：標籤最寬到格距減 2，字太長就截，
-    -- 免得相鄰兩個疊在一起（2026-10-14 PTBR 實機：翻譯包字型下「Avan」「Núcleo」疊住；中文在 2x 字級也會）
-    if slot.tier ~= "std" and s >= 44 then
-        local label = getText("IGUI_MinidoracatWatch_Tag_" .. slot.tier)
-        local room = (i <= 6 and self.layout == "row") and math.floor(LEFT_W / 6) - 2 or nil
-        if room and measure(label) > room - 4 and UI.Text and UI.Text.fit then label = UI.Text.fit(label, room - 4) end
-        local lw = measure(label)
-        local tw = room and math.min(lw + 12, room) or lw + 12
-        local tx, ty = x + math.floor((s - tw) / 2), y + s + 1
-        p.theme:fill(self, tx, ty, tw, fontH() + 2, tier, "pill")
-        text(self, label, tx + math.floor((tw - lw) / 2), ty + 1, colors.tagText)
-    end
+    -- 等級標籤與名稱（scan 備好的文字與寬度，見 M:socketTexts）：錶面 6 格都有；負重列只有標籤（名稱就是那一階的負重核心）；
+    -- 其他 MOD 的小格不畫。環狀版面上半圈三格畫在格子上方（名稱在最上面），不壓中間的錶面；一排六格的名稱奇偶格交錯成兩行
+    local tag = p.sockTag[i]
+    if not tag or s < 44 then return end
+    local fh = fontH()
+    local tr, lw = self:tagRoom(i), p.sockTagW[i]
+    local tw = tr and math.min(lw + 12, tr) or lw + 12
+    local up = i <= 3 and self.layout == "ring"
+    local tx, ty = x + math.floor((s - tw) / 2), up and y - fh - 3 or y + s + 1
+    p.theme:fill(self, tx, ty, tw, fh + 2, tier, "pill")
+    text(self, tag, tx + math.floor((tw - lw) / 2), ty + 1, colors.tagText)
+    local name = i <= 6 and p.sockName[i]
+    if not name then return end
+    local nw = p.sockNameW[i]
+    local ny = up and ty - fh - 1 or ty + fh + 3
+    if self.layout == "row" and i % 2 == 0 then ny = ny + fh end
+    local nx = math.max(0, math.min(LEFT_W - nw, x + math.floor((s - nw) / 2)))
+    text(self, name, nx, ny, p.sockLive[i] and colors.text or colors.textMuted)
 end
 
 function Sockets:prerender()
@@ -456,7 +468,7 @@ function Sockets:prerender()
     local colors = p.theme.colors
     local UI = C.ui()
     -- 錶面：圓底（槽位的圓形貼圖，圓在 56 格裡的直徑是 40）＋錶的物品圖示（環狀版面在正中央，其他版面在槽位上方）
-    local cx, cy = LEFT_W / 2, self.layout == "ring" and 130 or 36
+    local cx, cy = LEFT_W / 2, self.layout == "ring" and ringCY() or 36
     local face = self.layout == "ring" and 120 or 70
     local disc = shapeTex("sock_circle_fill")
     local outer, inner = (face + 3) * 56 / 40, face * 56 / 40
@@ -562,6 +574,37 @@ function Sockets:forceClick() self.parent:select(self.cur or self.parent.sel) en
 -- 焦點說明（UI 框架 rev 16 每幀讀 focusLabel()）：游標那格的名稱與狀態，scan 每 250ms 與換格時重算，這裡只回快取
 function Sockets:focusLabel() return self.liveLabel end
 
+-- ===== 模組清單的一列（UI.Table 的 cell；框架 bindCell 設 entry＝模組定義、onBind 時算文字）=====
+-- 列底（選取／滑過，UI.Table.rowBackground）、左緣 3px 等級色條、模組圖示、名稱、右側耗電。名稱照列寬截字，
+-- 列寬變了才重截（每幀只比數字）
+local ModCell = ISUIElement:derive("MinidoracatWatchModCell")
+function ModCell:onBind()
+    local def = self.entry
+    self.name = C.moduleName(def.id)
+    self.drain = getText("IGUI_MinidoracatWatch_KV_Drain", drainText(def))
+    self.drainW = measure(self.drain)
+    self.icon = moduleIcon(def.item)
+    self.fitW = nil
+end
+function ModCell:render()
+    local def = self.entry
+    if not (def and self.name) then return end
+    local UI = C.ui()
+    UI.Table.rowBackground(self)
+    local colors, h = self.theme.colors, self.height
+    local bar = colors[CLASS_TOKEN[def.class]]
+    if bar then rect(self, 0, 3, 3, h - 6, bar) end
+    local is = h - 8
+    local ic = self.icon
+    if ic and ic.tex then self:drawTextureScaled(ic.tex, 10, 4, is, is, 1, ic.r, ic.g, ic.b) end
+    local tx = 10 + is + 6
+    local room = self.width - tx - self.drainW - 16
+    if self.fitW ~= room then self.fitW, self.shown = room, fitTo(self.name, room) end
+    local ty = math.floor((h - fontH()) / 2)
+    text(self, self.shown, tx, ty, colors.text)
+    text(self, self.drain, self.width - 8 - self.drainW, ty, colors.textMuted)
+end
+
 -- ===== 面板（UI.Window 子類別；類別在第一次開面板時才建：框架可能比本檔晚載入）=====
 local M = {}
 local Panel
@@ -615,14 +658,6 @@ function M:busyAction(player, watch, slot)
     return nil
 end
 
--- 模組按鈕左緣的等級色條（灰＝一般、藍＝進階、紫＝核心）：框架先畫完按鈕，再補色條（圖示從 x=10 開始，不重疊）
-local function tierRender(b)
-    b._baseRender(b)
-    local tok = b.internal == "module" and b.def and CLASS_TOKEN[b.def.class]
-    local c = tok and b.theme and b.theme.colors[tok]
-    if c then b:drawRect(4, 6, 3, b.height - 12, 1, c.r, c.g, c.b) end
-end
-
 function M:build()
     local UI = C.ui()
     local function button(title, icon, style, fn, insp)
@@ -637,7 +672,7 @@ function M:build()
     self.sockets._focusKind = "button"
     self.sockets:initialise()
     self:addChild(self.sockets)
-    self.btnBanner = button("", "battery", "normal", M.onInsert)
+    self.btnBanner = button("", "battery", "normal", M.onInsert, nil)
     -- 模組篩選列（收兩種以上等級的槽位才出現）：chip 的 active＝目前的篩選
     self.filterBtns = {}
     for i, f in ipairs(FILTERS) do
@@ -645,27 +680,46 @@ function M:build()
         b.internal = f
         self.filterBtns[i] = b
     end
-    self.filterRow = {} -- placeActions 每幀重填這一格要顯示的篩選鈕，不另配置
+    self.filterRow = {} -- placeList 每幀重填這一格要顯示的篩選鈕，不另配置
     self.kvCells = {} -- drawInspector 每幀重填的資訊格文字
     self.ecoLines = {} -- 節能核心的附加效果（scan 換成 C.ecoLines 的結果）；第一次 scan 前檢視區照樣能畫
-    -- 檢視區的動作按鈕池：模組清單、解鎖卡、拆下模組、付費按鈕（標題、圖示、樣式由 scan 的 actions 決定）
+    -- 槽位格下的文字（M:socketTexts 每次 scan 重填，drawSocket 每幀只讀）
+    self.sockTag, self.sockTagW, self.sockName, self.sockNameW, self.sockLive = {}, {}, {}, {}, {}
+    self.modItems = {} -- 空槽的模組清單（模組定義；buildActions 每次 scan 換新）
+    -- 檢視區的動作按鈕池：付費按鈕、解鎖卡、拆下模組（標題、圖示、樣式由 scan 的 actions 決定）
     self.actBtns = {}
-    for i = 1, MAX_ACTIONS do
-        local b = button("", nil, "normal", M.onAction, true)
-        b._baseRender, b.render = b.render, tierRender
-        self.actBtns[i] = b
-    end
-    self.btnInsert = button(getText("IGUI_MinidoracatWatch_InsertBattery"), "battery", "normal", M.onInsert)
-    self.btnRemove = button(getText("IGUI_MinidoracatWatch_RemoveBattery"), "eject", "normal", M.onRemove)
-    self.btnScreen = button(getText("IGUI_MinidoracatWatch_ScreenAmber"), nil, "normal", M.onScreen)
+    for i = 1, MAX_ACTIONS do self.actBtns[i] = button("", nil, "normal", M.onAction, true) end
+    -- 空槽的安裝區：模組清單（applySkin 建）下面的「安裝模組」，裝清單選中的那種
+    self.btnInstall = button(getText("IGUI_MinidoracatWatch_InstallModule"), "screwdriver", "primary", M.onInstall, true)
+    self.boundText = getText("IGUI_MinidoracatWatch_PayAccountBound")
+    self.btnInsert = button(getText("IGUI_MinidoracatWatch_InsertBattery"), "battery", "normal", M.onInsert, nil)
+    self.btnRemove = button(getText("IGUI_MinidoracatWatch_RemoveBattery"), "eject", "normal", M.onRemove, nil)
+    self.btnScreen = button(getText("IGUI_MinidoracatWatch_ScreenAmber"), nil, "normal", M.onScreen, nil)
     -- 照明模組的開關（MinidoracatWatch_LightClient.lua）：戴著的錶裝了照明模組才出現；chip（§3.7：active＝燈開著）
-    self.btnLight = button(getText("IGUI_MinidoracatWatch_LightOn"), "lightbulb", "chip", M.onLight)
+    self.btnLight = button(getText("IGUI_MinidoracatWatch_LightOn"), "lightbulb", "chip", M.onLight, nil)
     -- 看錶（MinidoracatWatch_Look.lua）：小地圖規則是「看錶時才顯示」、檢視的是戴著的那支才出現；active＝正在看
-    self.btnLook = button(getText("IGUI_MinidoracatWatch_Look_Start"), "clock", "chip", M.onLook)
+    self.btnLook = button(getText("IGUI_MinidoracatWatch_Look_Start"), "clock", "chip", M.onLook, nil)
     self.footBtns = { self.btnLook, self.btnLight, self.btnScreen, self.btnRemove, self.btnInsert } -- 由右而左
     self.footRow = {} -- arrange 換列時重填（由左到右，順序和單列時相同），不另配置
-    -- 「取得方式」視窗（MinidoracatWatch_Guide.lua）：排在功能清單最後；鍵盤與手把照框架焦點按得到
-    self.btnGuide = button(getText("IGUI_MinidoracatWatch_Guide_Button"), "search", "normal", M.onGuide)
+    self.spareText = getText("IGUI_MinidoracatWatch_Foot_NoSpare") -- 背包沒電池時寫在「裝入電池」左邊
+    -- 功能清單缺模組的項目（取得方式視窗開得了時）：按鈕，滑過寫去哪裡找、按下開視窗選到那個模組；arrange 依 feats 決定哪幾顆出現
+    self.featBtns = {}
+    for i = 1, #FEATURES do self.featBtns[i] = button("", "close", "normal", M.onFeature, nil) end
+    -- 沒戴錶：背包裡的地圖手錶各一顆「戴上」（b.item＝那支錶，arrange 填）
+    self.wearBtns = {}
+    for i = 1, WEAR_MAX do self.wearBtns[i] = button(getText("IGUI_MinidoracatWatch_Empty_Wear"), nil, "normal", M.onWear, nil) end
+    self.emptyTitle = getText("IGUI_MinidoracatWatch_Status_NoWatch")
+    self.emptyHint = getText("IGUI_MinidoracatWatch_Empty_Hint")
+    self.bagText = getText("IGUI_MinidoracatWatch_Empty_Bag")
+    -- 「取得方式」視窗（MinidoracatWatch_Guide.lua）：戴錶時排在功能清單最後；沒戴錶時是最下面的主要按鈕「查看取得方式」。
+    -- 鍵盤與手把照框架焦點按得到
+    self.guideText, self.guideOpenText = getText("IGUI_MinidoracatWatch_Guide_Button"), getText("IGUI_MinidoracatWatch_Guide_Open")
+    self.btnGuide = button(self.guideText, "document", "normal", M.onGuide, nil)
+    -- 標題列的調整鈕：展開／收起音效音量列（框架 rev 17 SliderRow 才有音量列，沒有就不建這顆）
+    if UI.CAPABILITIES.sliderRow and UI.SliderRow then
+        self.btnTune = button("", "sliders", "ghost", M.onTune, nil)
+        if self.btnTune.setTooltip then self.btnTune:setTooltip(getText("IGUI_MinidoracatWatch_Sound_Volume")) end
+    end
 end
 
 -- 皮膚：依錶款（嗶嗶腕機另看螢幕色）換 theme、版面與槽位外形；所有框架元件一起換
@@ -683,15 +737,41 @@ function M:applySkin(key)
     for _, b in ipairs(self.actBtns) do b.theme = self.inspTheme end
     for _, b in ipairs(self.filterBtns) do b.theme = self.inspTheme end
     for _, b in ipairs(self.footBtns) do b.theme = self.footTheme end
+    for _, b in ipairs(self.featBtns) do b.theme = self.theme end
+    for _, b in ipairs(self.wearBtns) do b.theme = self.theme end
     self.btnBanner.theme = self.theme
     self.btnGuide.theme = self.theme
-    -- 音效音量列（使用者 2026-10-09 裁定：面板底部也能調，和齒輪「地圖錶」分類、ESC 選項存同一份 ModOptions）。
-    -- 框架 rev 17 才有 SliderRow（CAPABILITIES.sliderRow），不足就不放；滑桿的填色與圓鈕在建構時取色，換皮膚就重建。
+    self.btnInstall.theme = self.inspTheme
+    if self.btnTune then self.btnTune.theme = self.theme end
+    self.scanAt = nil -- 槽位名的寬度上限跟著版面，馬上重算
+    -- 模組清單（UI.Table；cell 在建構時取 theme，換皮膚就重建）。點列、鍵盤／手把移到哪一列都算選中
+    if self.modList then self:removeChild(self.modList) end
+    local function pick(list, def, index)
+        if not def then return end
+        self.pickId, self.pickDesc = def.id, C.moduleDesc(def.id)
+        list:setSelectedIndex(index)
+    end
+    self.modList = UI.Table.new({ x = INSP_X, y = 0, width = PANEL_W - INSP_X - PAD, height = fontH() + 10,
+        rowHeight = fontH() + 10, cell = ModCell, theme = self.inspTheme, onSelect = pick, onHighlight = pick })
+    self.modList:setVisible(false)
+    self:addChild(self.modList)
+    self.pickAt = nil -- 新清單從頂端開始：下次 scan 捲到選中那列
+    -- 付費確認頁的「到期自動續租」（新租約、伺服器允許自動續租時才出現；勾選狀態照 C.Pay 的確認頁）。
+    -- 開關顏色在建構時取，換皮膚就重建
+    if self.autoCheck then self:removeChild(self.autoCheck) end
+    self.autoCheck = UI.Checkbox.new({ x = 0, y = 0, label = getText("IGUI_MinidoracatWatch_PaySheetAutoLabel"),
+        theme = self.inspTheme, target = self, onChange = M.onSheetAuto })
+    self.autoCheck:setVisible(false)
+    self:addChild(self.autoCheck)
+    -- 音效音量列（使用者 2026-10-09 裁定：面板也能調，和齒輪「地圖錶」分類、ESC 選項存同一份 ModOptions）：平常收起，
+    -- 按標題列的調整鈕才展開（2026-12 改版）。框架 rev 17 才有 SliderRow（CAPABILITIES.sliderRow），不足就不放；
+    -- 滑桿的填色與圓鈕在建構時取色，換皮膚就重建。
     -- 用主 theme：放在面板本體（surface），不放電量列（ValuTech 銀色電量列上 text 是淺字）
     if self.volRow then self:removeChild(self.volRow) end
     self.volRow = nil
     if UI.CAPABILITIES.sliderRow and UI.SliderRow then
-        self.volRow = UI.SliderRow.new({ x = PAD, y = 0, width = self.width - 2 * PAD, min = 0, max = 100, step = 5,
+        -- 固定用戴錶的面板寬：音量列只在戴錶時出現，沒戴錶（窄面板）時建的也要能用
+        self.volRow = UI.SliderRow.new({ x = PAD, y = 0, width = PANEL_W - 2 * PAD, min = 0, max = 100, step = 5,
             label = getText("IGUI_MinidoracatWatch_Sound_Volume"), tooltip = getText("IGUI_MinidoracatWatch_Sound_Volume_tooltip"),
             value = MinidoracatWatchSound.volume(), format = volText, theme = self.theme, target = self, onChange = M.onVolume })
         self:addChild(self.volRow)
@@ -707,8 +787,9 @@ end
 -- 背包與錶的掃描（解鎖卡、電池、孤立槽位、付費檢視、動作按鈕、功能清單）每 250ms 一次，不在每幀翻背包
 function M:scan(player, watch, slot)
     local now = getTimestampMs()
-    if self.scanAt and now >= self.scanAt and now - self.scanAt < SCAN_MS and self.scanSlot == slot then return end
-    self.scanAt, self.scanSlot = now, slot
+    if self.scanAt and now >= self.scanAt and now - self.scanAt < SCAN_MS and self.scanSlot == slot
+        and self.scanWatch == watch then return end
+    self.scanAt, self.scanSlot, self.scanWatch = now, slot, watch
     local orphans = watch and W.orphanSlots(watch)
     if orphans and #orphans > 0 then
         local view = {}
@@ -723,8 +804,35 @@ function M:scan(player, watch, slot)
     self.hasBattery = C.bestBattery(player) ~= nil
     self.payUi = C.Pay.ui(player, watch, slot)
     self.actions = self:buildActions(player, watch, slot)
+    -- 模組清單：還原上次選的那種（這次不在清單裡就選第一列）
+    local items, at = self.modItems, 1
+    for i, def in ipairs(items) do if def.id == self.pickId then at = i end end
+    self.modList:setItems(items)
+    if items[at] then
+        self.modList:setSelectedIndex(at)
+        self.pickId = items[at].id
+        self.pickDesc = C.moduleDesc(self.pickId)
+    end
+    -- 選中那列的位置變了（換篩選、換槽、清單變動）：排好清單後捲到它，安裝鈕裝的一定是看得到的那列
+    if at ~= self.pickAt then self.pickAt, self.pickScroll = at, true end
+    self:socketTexts(player, watch)
+    -- 沒戴錶：背包裡的地圖手錶與電量（最多 WEAR_MAX 支），名稱放不下就截
+    self.bagWatches, self.bagNames, self.bagNotes = nil, nil, nil
+    if not watch then
+        local list, names, notes = {}, {}, {}
+        local room0 = EMPTY_W - 2 * PAD - 36 - self.wearBtns[1].width - 24
+        for i, it in ipairs(C.watchesOn(player)) do
+            if i > WEAR_MAX then break end
+            local c = W.charge(it)
+            local note = W.needBattery() and (c and getText("IGUI_MinidoracatWatch_Empty_Charge", tostring(C.percent(c)))
+                or getText("IGUI_MinidoracatWatch_Empty_NoBattery")) or ""
+            list[i], notes[i] = it, note
+            names[i] = fitTo(it:getDisplayName(), room0 - (note ~= "" and measure(note) + 8 or 0))
+        end
+        self.bagWatches, self.bagNames, self.bagNotes = list, names, notes
+    end
     local G = MinidoracatWatchGuide
-    self.guideOk = G ~= nil and G.available() -- 「取得方式」按鈕與膠囊說明的「按一下」：先於 buildFeatures
+    self.guideOk = G ~= nil and G.available() -- 「取得方式」按鈕與功能清單的缺件按鈕：先於 buildFeatures
     self.feats = self:buildFeatures()
     -- 負重列標題右邊（與檢視區「這支錶合計」）：這支錶的總加成；沒電寫「+0 格（沒電）」。戴著、有電時再接角色現在的
     -- 負重上限，看得出核心實際加了多少。背包裡那支不接（上限不含它的加成）；沒電不接（西葡德文在翻譯包字型下會超過左欄）
@@ -751,14 +859,34 @@ function M:scan(player, watch, slot)
     self:refreshFocusLabel()
 end
 
--- 檢視區的動作：{ id, 標題, 可按, 樣式, 圖示, def＝要裝的模組 }
+-- 槽位格下的等級標籤與名稱（drawSocket 每幀只讀）：名稱是裝著的模組，沒裝寫狀態（空槽、未開啟、不開放、租約到期）；
+-- 正常運作的用一般字色、其他用次要字色。寬度上限照版面（Sockets:tagRoom／nameRoom），放不下截字
+function M:socketTexts(player, watch)
+    local sk = self.sockets
+    local room = sk:nameRoom()
+    for i, slot in ipairs(self:slots()) do
+        if i > 6 + WEIGHT_SLOTS then break end
+        local tag, tr = getText("IGUI_MinidoracatWatch_Tag_" .. slot.tier), sk:tagRoom(i)
+        if tr then tag = fitTo(tag, tr - 4) end
+        self.sockTag[i], self.sockTagW[i] = tag, measure(tag)
+        if i <= 6 and watch then
+            local st, rec = C.slotStatus(player, watch, slot)
+            local name = rec and (W.modules[rec.id] and C.moduleName(rec.id) or rec.item)
+                or getText("IGUI_MinidoracatWatch_St_" .. st)
+            name = fitTo(name, room)
+            self.sockName[i], self.sockNameW[i], self.sockLive[i] = name, measure(name), st == "active"
+        end
+    end
+end
+
+-- 檢視區的動作按鈕：{ id, 標題, 可按, 樣式, 圖示 }。空槽（含付費畫面的「安裝」）不出按鈕，改開安裝區：
+-- self.listOn＝要排模組清單、self.modItems＝清單（照篩選）、self.noModule＝背包沒有這格收的模組
 function M:buildActions(player, watch, slot)
     local out = {}
-    self.noModule, self.filterCounts = false, nil
+    self.noModule, self.filterCounts, self.listOn, self.modItems = false, nil, false, {}
     if not watch or self:busyAction(player, watch, slot) then return out end
-    local function add(id, title, enabled, style, icon, def, tip)
-        out[#out + 1] = { id = id, title = title, enabled = enabled, style = style or "normal", icon = icon, def = def,
-            tip = tip }
+    local function add(id, title, enabled, style, icon)
+        out[#out + 1] = { id = id, title = title, enabled = enabled, style = style or "normal", icon = icon }
     end
     local function modules()
         local inv = player:getInventory()
@@ -775,16 +903,14 @@ function M:buildActions(player, watch, slot)
         end
         local f = self.modFilter
         if f and not (byClass[f] and #byClass[f] > 0) then f, self.modFilter = nil, nil end
+        local items = self.modItems
         for _, c in ipairs(CLASS_ORDER) do
             if byClass[c] and (f == nil or f == c) then
-                for _, def in ipairs(byClass[c]) do
-                    local m = moduleIcon(def.item)
-                    add("module", C.moduleName(def.id), true, "normal", m and m.tex, def, moduleTip(def))
-                end
+                for _, def in ipairs(byClass[c]) do items[#items + 1] = def end
             end
         end
-        self.noModule = total == 0
-        -- 收兩種以上等級、背包裡也有模組：顯示篩選列（placeActions 依每個等級有沒有模組決定能不能按）
+        self.noModule, self.listOn = total == 0, true
+        -- 收兩種以上等級、背包裡也有模組：顯示篩選列（placeList 依每個等級有沒有模組決定能不能按）
         self.filterCounts = (kinds > 1 and total > 0) and byClass or nil
     end
     local st = C.slotStatus(player, watch, slot)
@@ -803,7 +929,7 @@ function M:buildActions(player, watch, slot)
     return out
 end
 
--- 功能清單：{ 標籤, 說明, 圖示, tip＝缺模組時的取得方式, need＝缺的模組 id（點膠囊打開取得方式視窗）}
+-- 功能清單：{ 標籤, 說明, title＝標籤＋說明, 圖示, tip＝缺模組時的取得方式, need＝缺的模組 id（按下打開取得方式視窗）}
 -- （可用＝勾、停用＝暫停、缺模組／沒開放＝叉）
 -- 伺服器的小地圖設定把這項功能整個關了（C.serverOff）時一律寫「伺服器未開放」：裝了模組也沒有作用，讓玩家與管理員知道要去開
 function M:buildFeatures()
@@ -815,8 +941,9 @@ function M:buildFeatures()
         local label, note = getText("IGUI_MinidoracatWatch_Feature_" .. f), (not ok and reason) and getText(reason) or nil
         local w = 10 + 16 + 5 + measure(label) + (note and 6 + measure(note) or 0) + 10
         local tip, need = nil, nil
-        if not ok then tip, need = acquireTip(f, reason) end
-        out[#out + 1] = { label = label, note = note, icon = icon, ok = ok, w = w, tip = tip, need = need }
+        if not ok and self.guideOk then tip, need = acquireTip(f, reason) end -- 只有缺件按鈕用得到（視窗開不了就沒有按鈕）
+        out[#out + 1] = { label = label, note = note, title = note and (label .. "  " .. note) or label, icon = icon, ok = ok,
+            w = w, tip = tip, need = need }
     end
     return out
 end
@@ -828,10 +955,9 @@ function M:banner(player, watch)
     end
     local c = W.power(watch)
     if c == nil or c <= 0 then
-        -- 沒電時保留小地圖（沙盒 DeadMode 2，或裝著有效的節能核心）：文案不寫「無訊號」
+        -- 小地圖會怎樣照生效的規則寫（C.deadMapText：不需要錶、關閉、無訊號、保留、看錶…），不一律寫「無訊號」
         local key = c == nil and "IGUI_MinidoracatWatch_Banner_NoBattery" or "IGUI_MinidoracatWatch_Banner_Dead"
-        if W.deadKeepsMinimap(player) then key = key .. "_Map" end
-        return getText(key), "errorSurface", "errorText", "errorLine", "battery", "primary"
+        return getText(key, C.deadMapText(player)), "errorSurface", "errorText", "errorLine", "battery", "primary"
     end
     if c <= W.LOW_CHARGE then
         return getText("IGUI_MinidoracatWatch_Banner_Low", tostring(C.percent(c)), C.timeText(c, C.fullRuntime(player, watch))),
@@ -852,12 +978,11 @@ function M:composeFoot(player, watch)
     if c <= 0 then return getText("IGUI_MinidoracatWatch_Foot_Dead") end
     local hours = C.fullRuntime(player, watch)
     local d, h = W.timeLeft(c, hours)
-    local full = C.timeText(1, hours)
     local s
     if d == 0 and h == 0 then
-        s = getText("IGUI_MinidoracatWatch_Foot_ChargeUnderHour", tostring(C.percent(c)), full)
+        s = getText("IGUI_MinidoracatWatch_Foot_ChargeUnderHour", tostring(C.percent(c)))
     else
-        s = getText("IGUI_MinidoracatWatch_Foot_Charge", tostring(C.percent(c)), C.timeText(c, hours), full)
+        s = getText("IGUI_MinidoracatWatch_Foot_Charge", tostring(C.percent(c)), C.timeText(c, hours))
     end
     if W.lightLit(player, watch) then s = getText("IGUI_MinidoracatWatch_Foot_LightOn", s) end
     local where = W.chargeState(player)
@@ -895,9 +1020,20 @@ local function flow(btns, n, left, right, bottom, gap)
     return top
 end
 
--- 動作按鈕貼檢視區底緣；有篩選列時排在按鈕上方。self.actTop＝整塊的頂（檢視區文字要在它之上）
-function M:placeActions(n, counts, y, width)
+-- 動作按鈕（付費、解鎖卡、拆下）貼檢視區底緣。self.actTop＝整塊的頂（檢視區文字要在它之上）
+function M:placeActions(n, y, width)
     self.actTop = flow(self.actBtns, n, INSP_X, width - PAD, y + self.bodyH, 8)
+end
+
+-- 空槽的安裝區，由上而下接在檢視區說明後面（self.listY，drawInspector 上一幀記的）：篩選列（收兩種以上等級、背包也有
+-- 模組才有）、模組清單（最多 MOD_ROWS 列，多的捲動）、選中模組的說明（drawInspector 在 self.modDescY 畫）、「安裝模組」。
+-- self.listBottom＝整塊的底緣（nil＝這一格沒有安裝區）
+function M:placeList(on, width)
+    local list, ib = self.modList, self.btnInstall
+    on = on and self.listY ~= nil
+    list:setVisible(on)
+    ib:setVisible(on)
+    local counts = on and self.filterCounts or nil
     local row, k = self.filterRow, 0
     for _, b in ipairs(self.filterBtns) do
         local f = b.internal
@@ -910,12 +1046,38 @@ function M:placeActions(n, counts, y, width)
             b:setVisible(false)
         end
     end
-    if k > 0 then self.actTop = flow(row, k, INSP_X, width - PAD, self.actTop - 8, 6) end
+    self.listBottom = nil
+    if not on then return end
+    local right, y = width - PAD, self.listY
+    if k > 0 then
+        local h = -flow(row, k, INSP_X, right, 0, 6)
+        flow(row, k, INSP_X, right, y + h, 6)
+        y = y + h + 8
+    end
+    local lw, lh = right - INSP_X, math.min(#self.modItems, MOD_ROWS) * list.rowHeight
+    list:setX(INSP_X)
+    list:setY(y)
+    if list.width ~= lw or list.height ~= lh then list:resize(lw, lh) end
+    if self.pickScroll and list.scrollToIndex then
+        self.pickScroll = nil
+        list:scrollToIndex(list:getSelectedIndex())
+    end
+    y = y + lh + 6
+    self.modDescY = y
+    if self.pickDesc then y = y + #wrap(self.pickDesc, lw) * fontH() + 6 end
+    ib:setX(INSP_X)
+    ib:setY(y)
+    self.listBottom = y + ib.height
 end
+
+local function hideAll(btns) for _, b in ipairs(btns) do b:setVisible(false) end end
 
 function M:update()
     C.ui().Window.update(self)
     local player, w = self:target()
+    -- 沒戴錶：面板縮窄成只列背包裡的錶；戴上後回原寬
+    local want = w and PANEL_W or EMPTY_W
+    if self.width ~= want then self:setWidth(want) end
     local key = S.keyOf(w)
     if key ~= self.skinKey then self:applySkin(key) end
     local slot = self:selectedSlot()
@@ -928,19 +1090,77 @@ function M:update()
         self.icon = nil
     end
     self:arrange(player, w)
-    self:updateFeatTip(player ~= nil and w ~= nil)
 end
 
--- 版面：橫幅、槽位區、檢視區按鈕、功能清單、電量列依內容排位；視窗高度跟著內容
+-- 沒戴錶（設計稿 empty）：圖示＋「沒有戴地圖手錶」＋說明；背包裡有地圖手錶就列出來（電量、「戴上」）；分隔線下是主要按鈕
+-- 「查看取得方式」。槽位、檢視區、功能列、音量列與電量列都不放
+function M:arrangeEmpty(player, th, fh, width)
+    self.sockets:setVisible(false)
+    self.btnBanner:setVisible(false)
+    hideAll(self.actBtns)
+    hideAll(self.filterBtns)
+    hideAll(self.featBtns)
+    hideAll(self.footBtns)
+    self.modList:setVisible(false)
+    self.btnInstall:setVisible(false)
+    self.autoCheck:setVisible(false)
+    if self.volRow then self.volRow:setVisible(false) end
+    self.bannerMsg, self.footY = nil, nil
+    local y = th + GAP
+    self.emptyY = y
+    self.emptyHintW = width - 2 * PAD - 52
+    y = y + math.max(40, fontH(UIFont.Medium) + 2 + #wrap(self.emptyHint, self.emptyHintW) * fh) + GAP
+    local rows, wb = self.bagWatches, self.wearBtns
+    local n = rows and math.min(#rows, WEAR_MAX) or 0
+    self.bagY = nil
+    if n > 0 then
+        self.bagY = y
+        y = y + fh + 6
+        local rh = math.max(fh + 12, wb[1].height + 8)
+        self.bagRowH = rh
+        for i = 1, n do
+            local b = wb[i]
+            b.item = rows[i]
+            b:setX(width - PAD - 8 - b.width)
+            b:setY(y + (i - 1) * rh + math.floor((rh - b.height) / 2))
+            b:setVisible(true)
+        end
+        y = y + n * rh + GAP
+    end
+    for i = n + 1, WEAR_MAX do wb[i]:setVisible(false) end
+    local gb = self.btnGuide
+    local guide = player ~= nil and self.guideOk == true
+    gb:setVisible(guide)
+    self.emptyLineY = nil
+    if guide then
+        gb:setTitle(self.guideOpenText)
+        gb:setStyle("primary")
+        self.emptyLineY = y
+        gb:setX(PAD)
+        gb:setY(y + 9)
+        y = y + 9 + gb.height + GAP
+    end
+    local h = y + 4
+    if h ~= self.height then self:setHeight(h) end
+end
+
+-- 版面：橫幅、槽位區、檢視區（動作按鈕、安裝區）、功能清單、音量列、電量列依內容排位；視窗高度跟著內容
 function M:arrange(player, w)
     local th, fh, width = self:contentTop(), fontH(), self.width
+    -- 標題列的調整鈕（關閉鈕左邊）：active＝音量列展開中
+    local tune = self.btnTune
+    if tune then
+        tune:setVisible(player ~= nil and w ~= nil)
+        tune:setActive(self.volOpen == true)
+        tune:setX(width - th - 4 - tune.width)
+        tune:setY(math.max(0, math.floor((th - tune.height) / 2)))
+    end
+    if not (player and w) then return self:arrangeEmpty(player, th, fh, width) end
+    hideAll(self.wearBtns)
+    self.bagY, self.emptyLineY = nil, nil
     local y = th + GAP
     -- 橫幅
-    local msg, bstyle
-    if player and w then
-        local m, _, _, _, _, s = self:banner(player, w)
-        msg, bstyle = m, s
-    end
+    local msg, _, _, _, _, bstyle = self:banner(player, w)
     local bb = self.btnBanner
     local showBtn = msg ~= nil and bstyle ~= nil and self.hasBattery == true
     bb:setVisible(showBtn)
@@ -960,12 +1180,12 @@ function M:arrange(player, w)
     self.bodyY = y
     local sk = self.sockets
     sk:setY(y)
-    sk:setVisible(player ~= nil and w ~= nil)
+    sk:setVisible(true)
     local leftH = sk:areaH()
     if sk.height ~= leftH then sk:setHeight(leftH) end
     self.bodyH = math.max(leftH, INSP_MIN_H)
     local acts = self.actions or {}
-    local n = (player and w) and math.min(#acts, MAX_ACTIONS) or 0
+    local n = math.min(#acts, MAX_ACTIONS)
     local inspW = width - INSP_X - PAD
     for i = 1, n do
         local b, a = self.actBtns[i], acts[i]
@@ -973,58 +1193,89 @@ function M:arrange(player, w)
         b:setIcon(a.icon)
         b:setStyle(a.style)
         b:setEnabled(a.enabled)
-        b.internal, b.def = a.id, a.def
-        if b._tip ~= a.tip and b.setTooltip then b._tip = a.tip; b:setTooltip(a.tip) end
+        b.internal = a.id
         if b.width > inspW then b:setWidth(inspW) end
     end
     for i = n + 1, MAX_ACTIONS do self.actBtns[i]:setVisible(false) end
-    local counts = n > 0 and self.filterCounts or nil
-    self:placeActions(n, counts, y, width)
-    -- 檢視區的文字（上一幀量到的底緣）壓到按鈕時，檢視區往下長、按鈕跟著往下
-    local over = (self.textBottom or 0) + 6 - self.actTop
+    self:placeActions(n, y, width)
+    self:placeList(self.listOn == true and not self.noModule, width)
+    -- 付費確認頁的「到期自動續租」：排在 drawInspector 上一幀留的位置（self.sheetCheckY）
+    local sheet = self.payUi and self.payUi.sheet
+    local auto = sheet and sheet.auto
+    local ac = self.autoCheck
+    ac:setVisible(auto ~= nil and self.sheetCheckY ~= nil)
+    if auto and self.sheetCheckY then
+        ac:setChecked(auto.on, true)
+        ac:setEnabled(auto.enabled)
+        ac:setX(INSP_X)
+        ac:setY(self.sheetCheckY)
+    end
+    -- 檢視區的文字與安裝區（上一幀量到的底緣）壓到按鈕時，檢視區往下長、按鈕跟著往下
+    local over = math.max(self.textBottom or 0, self.listBottom or 0) + 6 - self.actTop
     if over > 0 then
         self.bodyH = self.bodyH + over
-        self:placeActions(n, counts, y, width)
+        self:placeActions(n, y, width)
     end
     y = y + self.bodyH + GAP
-    -- 功能清單（膠囊，放不下換行）＋「取得方式」按鈕（開得了才出現，scan 判斷）：排在最後一個膠囊後面，放不下就換行；
-    -- 沒戴錶時膠囊不畫，按鈕從第一列開頭排
+    -- 功能清單：可用、停用、伺服器未開放的自畫膠囊；缺模組而取得方式視窗開得了的是按鈕（滑過寫去哪裡找、按下開視窗）。
+    -- 放不下換行；「取得方式」按鈕排在最後，放不下就換行
     self.featY = y
-    local x, rows = PAD, 1
+    local x, rows, k = PAD, 1, 0
+    local rowH = fh + 12
     for i, f in ipairs(self.feats or {}) do
+        local b = nil
+        if f.need and self.guideOk then
+            k = k + 1
+            b = self.featBtns[k]
+            b:setTitle(f.title)
+            if b._tip ~= f.tip and b.setTooltip then b._tip = f.tip; b:setTooltip(f.tip) end
+            b.internal = f.need
+            f.w = b.width
+        end
+        f.btn = b
         if i > 1 and x + f.w > width - PAD then x, rows = PAD, rows + 1 end
-        f.x, f.y = x, y + (rows - 1) * (fh + 12)
+        f.x, f.y = x, y + (rows - 1) * rowH
+        if b then
+            b:setX(x)
+            b:setY(f.y + math.floor((fh + 8 - b.height) / 2))
+            b:setVisible(true)
+        end
         x = x + f.w + 6
     end
+    for i = k + 1, #self.featBtns do self.featBtns[i]:setVisible(false) end
     local gb = self.btnGuide
-    local guide = player ~= nil and self.guideOk == true
-    gb:setVisible(guide)
-    if guide then
-        local row = 1
-        if w then row = rows else x = PAD end
+    gb:setVisible(self.guideOk == true)
+    if self.guideOk then
+        gb:setTitle(self.guideText)
+        gb:setStyle("normal")
+        local row = rows
         if x > PAD and x + gb.width > width - PAD then x, row = PAD, row + 1 end
         gb:setX(x)
-        gb:setY(y + (row - 1) * (fh + 12) + math.floor((fh + 8 - gb.height) / 2))
-        rows = math.max(rows, row)
+        gb:setY(y + (row - 1) * rowH + math.floor((fh + 8 - gb.height) / 2))
+        rows = row
     end
-    y = y + rows * (fh + 12) + GAP
-    -- 音效音量列：電量列上方；每幀對齊目前設定（齒輪、ESC 改的也跟上；值沒變時 setValue 不動作）
+    y = y + rows * rowH + GAP
+    -- 音效音量列（調整鈕展開時）：電量列上方；每幀對齊目前設定（齒輪、ESC 改的也跟上；值沒變時 setValue 不動作）
     local vol = self.volRow
     if vol then
-        vol:setValue(MinidoracatWatchSound.volume(), true)
-        vol:setY(y)
-        y = y + vol.height + GAP
+        vol:setVisible(self.volOpen == true)
+        if self.volOpen then
+            vol:setValue(MinidoracatWatchSound.volume(), true)
+            vol:setY(y)
+            y = y + vol.height + GAP
+        end
     end
-    -- 底部電量列：右側按鈕（由右而左），左側文字換行
-    local c = w and W.charge(w)
+    -- 底部電量列：右側按鈕（由右而左），左側文字換行、下面一條電量條；背包沒電池時「裝入電池」停用，左邊寫一句
+    local c = W.charge(w)
     self.btnInsert:setTitle(getText(c ~= nil and "IGUI_MinidoracatWatch_ReplaceBattery" or "IGUI_MinidoracatWatch_InsertBattery"))
-    self.btnInsert:setEnabled(w ~= nil and self.hasBattery == true)
-    local p = w and W.power(w)
-    self.btnInsert:setStyle((w and (p == nil or p <= 0)) and "primary" or "normal")
-    self.btnRemove:setEnabled(w ~= nil and c ~= nil)
+    local spare = self.hasBattery == true
+    self.btnInsert:setEnabled(spare)
+    local p = W.power(w)
+    self.btnInsert:setStyle((p == nil or p <= 0) and "primary" or "normal")
+    self.btnRemove:setEnabled(c ~= nil)
     local screen = W.hasScreen(w)
     if screen then self.btnScreen:setTitle(C.screenLabel(w)) end
-    local e = player and w and w == C.watchOf(self.playerNum) and W.status(player)
+    local e = w == C.watchOf(self.playerNum) and W.status(player)
     local hasLight = e and W.modState(e, "light") ~= nil
     if hasLight then
         local on = W.lightOn(player)
@@ -1057,14 +1308,20 @@ function M:arrange(player, w)
         end
     end
     self.footText = self:composeFoot(player, w)
-    self.footTextW = right - PAD - 4
+    self.footBar = W.needBattery() and c or nil -- 電量條（沒有電池＝nil，不畫）
+    local barH = self.footBar and 8 or 0
+    local noteW = spare and 0 or measure(self.spareText) + 8
+    self.footTextW = right - PAD - 4 - noteW
+    self.spareX = nil
     local footH
-    if width - 2 * PAD - 4 - widest >= FOOT_TEXT_MIN then
+    if width - 2 * PAD - 4 - widest - noteW >= FOOT_TEXT_MIN then
         local textH = #wrap(self.footText, self.footTextW) * fh
-        footH = math.max(maxH + 16, textH + 16)
+        footH = math.max(maxH + 16, textH + barH + 16)
         for _, b in ipairs(self.footBtns) do b:setY(y + math.floor((footH - b.height) / 2)) end
-        self.footTextY = y + math.floor((footH - textH) / 2)
+        self.footTextY = y + math.floor((footH - textH - barH) / 2)
+        if not spare then self.spareX, self.spareY = right + 8 - noteW, y + math.floor((footH - fh) / 2) end
     else
+        -- shortcut: 按鈕換到文字下面時不寫「背包裡沒有電池」（停用的按鈕還在），要寫得另排一列；字寬的語言或大字級才會走到
         -- 按鈕多到文字放不下（嗶嗶腕機的螢幕鈕＋照明＋看錶，字寬的語言或大字級）：文字自己一列，按鈕排到下面、再放不下換列
         local row, k = self.footRow, 0
         for i = #self.footBtns, 1, -1 do
@@ -1074,7 +1331,7 @@ function M:arrange(player, w)
             end
         end
         self.footTextW = width - 2 * PAD
-        local textH = #wrap(self.footText, self.footTextW) * fh
+        local textH = #wrap(self.footText, self.footTextW) * fh + barH
         footH = 8 + textH + 8 - flow(row, k, PAD, width - PAD, 0, 8) + 8
         flow(row, k, PAD, width - PAD, y + footH - 8, 8)
         self.footTextY = y + 8
@@ -1103,7 +1360,9 @@ function M:drawHeader(UI, colors, w)
     local f = self.mono and UIFont.Code or UIFont.Small
     local pct = C.percent(c) .. "%"
     local pw = 6 + 20 + 4 + measure(pct, f) + 8
-    local px, ph = self.width - th - 6 - pw, th - 8
+    local tune, right = self.btnTune, self.width - th - 6
+    if tune and tune:getIsVisible() then right = tune.x - 6 end
+    local px, ph = right - pw, th - 8
     local bg, fg = colors.battSurface or colors.well, colors.battText or colors.text
     if c <= 0 then bg, fg = colors.errorSurface, colors.errorText
     elseif c <= W.LOW_CHARGE then bg, fg = colors.warnSurface, colors.warnText end
@@ -1165,7 +1424,8 @@ function M:drawInspector(UI, player, watch, slot)
     local theme = self.inspTheme
     local colors = theme.colors
     local x, y, width = INSP_X, self.bodyY, self.width - INSP_X - PAD
-    self.textBottom = nil -- 有按鈕的分支畫完時記下文字底緣，arrange 下一幀據此讓檢視區長高
+    -- 有按鈕的分支畫完時記下文字底緣（textBottom）、安裝區與自動續租勾選的位置，arrange 下一幀據此排位、讓檢視區長高
+    self.textBottom, self.listY, self.sheetCheckY = nil, nil, nil
     if self.skin == "valutech" then
         -- 液晶檢視區（styles.mjs:325）：綠灰底＋2px 內框
         theme:fill(self, x - 10, y - 6, width + 20, self.bodyH + 12, "surface", shapeOf(UI, theme, "control"))
@@ -1192,6 +1452,7 @@ function M:drawInspector(UI, player, watch, slot)
             mod, name), x, y, width, colors.text)
         return
     end
+    if ui and ui.sheet then return self:drawSheet(UI, theme, x, y, width, ui) end
     local function payLines(yy)
         for _, l in ipairs(ui.lines) do yy = para(self, l[1], x, yy, width, colors[l[2]] or colors.text) + 4 end
         return yy
@@ -1218,10 +1479,20 @@ function M:drawInspector(UI, player, watch, slot)
             self.textBottom = y
             return
         else
-            y = para(self, getText("IGUI_MinidoracatWatch_Desc_Empty"), x, y, width, colors.textMuted) + 4
+            -- 伺服器不要求螺絲起子（W.needScrewdriver）就不提
+            local key = W.needScrewdriver() and "IGUI_MinidoracatWatch_Desc_EmptyTool" or "IGUI_MinidoracatWatch_Desc_Empty"
+            y = para(self, getText(key), x, y, width, colors.textMuted) + 4
             if ui then y = payLines(y) end
         end
-        if self.noModule then y = para(self, getText("IGUI_MinidoracatWatch_NoModuleToInstall"), x, y, width, colors.textMuted) end
+        if self.noModule then
+            y = para(self, getText("IGUI_MinidoracatWatch_NoModuleToInstall"), x, y, width, colors.textMuted)
+        elseif self.listOn then
+            -- 安裝區（placeList 排）：清單下面畫選中模組的說明
+            self.listY = y + 4
+            if self.pickDesc and self.modDescY and self.modList:getIsVisible() then
+                para(self, self.pickDesc, x, self.modDescY, width, colors.text)
+            end
+        end
         self.textBottom = y
         return
     end
@@ -1285,53 +1556,64 @@ function M:drawInspector(UI, player, watch, slot)
     self.textBottom = y
 end
 
+-- 付費確認頁（C.Pay.ui 的 ui.sheet，設計稿 payA）：標題、金額框（金額、餘額、不足時還差多少）、價格剛變更、綁帳號說明、
+-- 「到期自動續租」勾選（arrange 依 self.sheetCheckY 擺）與條款、處理中與錯誤訊息（ui.lines）；付款與取消照一般動作按鈕排在底緣
+function M:drawSheet(UI, theme, x, y, width, ui)
+    local colors, s, fh = theme.colors, ui.sheet, fontH()
+    text(self, s.title, x, y, colors.text, UIFont.Medium)
+    y = y + fontH(UIFont.Medium) + 8
+    if s.amount then
+        local iw = width - 20
+        local h = (#wrap(s.amount, iw) + #wrap(s.balance, iw) + (s.short and #wrap(s.short, iw) or 0)) * fh + 16
+        theme:border(self, x, y, width, h, "border", shapeOf(UI, theme, "control"))
+        local yy = para(self, s.amount, x + 10, y + 8, iw, colors.text)
+        yy = para(self, s.balance, x + 10, yy, iw, colors.textMuted)
+        if s.short then para(self, s.short, x + 10, yy, iw, colors.errorText) end
+        y = y + h + 8
+    end
+    if s.notice then y = para(self, s.notice, x, y, width, colors.warnText) + 4 end
+    if s.amount then y = para(self, self.boundText, x, y, width, colors.textMuted) + 6 end
+    if s.auto then
+        self.sheetCheckY = y
+        y = y + self.autoCheck.height + 4
+    end
+    if s.terms then y = para(self, s.terms, x, y, width, colors.textMuted) + 4 end
+    for _, l in ipairs(ui.lines) do y = para(self, l[1], x, y, width, colors[l[2]] or colors.text) + 4 end
+    self.textBottom = y
+end
+
+-- 功能清單的膠囊（缺模組而做成按鈕的那幾項由框架畫）
 function M:drawFeatures(colors)
     local h = fontH() + 8
     for _, f in ipairs(self.feats or {}) do
-        local fg = f.ok and "text" or "textMuted"
-        chip(self, self.theme, f.x, f.y, h, "well", fg, f.icon, f.note and (f.label .. "  " .. f.note) or f.label, not f.ok)
+        if f.x and not f.btn then chip(self, self.theme, f.x, f.y, h, "well", f.ok and "text" or "textMuted", f.icon, f.title, not f.ok) end
     end
 end
 
--- 功能清單在 (x, y) 的膠囊（只比對 ≤7 個膠囊的範圍）；滑過說明與點擊共用
-function M:featAt(x, y)
-    local h = fontH() + 8
-    for _, f in ipairs(self.feats or {}) do
-        if f.x and x >= f.x and x < f.x + f.w and y >= f.y and y < f.y + h then return f end
-    end
-    return nil
-end
-
--- 功能清單膠囊的滑過說明（buildFeatures 的 tip：缺模組時的取得方式）。膠囊是面板自己畫的，框架只有按鈕與控制項有
--- tooltip，所以照原版按鈕的做法自己掛一個 ISToolTip（ISButton.lua:316-346）；它跟著滑鼠畫，不會擋住膠囊
--- （ISToolTip.lua:67-69）。文字在 scan（250ms）就備好了
-function M:updateFeatTip(shown)
-    local hit = nil
-    if shown and self:isMouseOver() then
-        local f = self:featAt(self:getMouseX(), self:getMouseY())
-        if f and f.tip then hit = f end
-    end
-    local tip = self.featTip
-    if not hit then
-        if tip and tip:getIsVisible() then
-            tip:setVisible(false)
-            tip:removeFromUIManager()
+-- 沒戴錶的畫面（版面在 arrangeEmpty）：圖示、標題、說明；背包裡的錶（圖示、名稱、電量）；「查看取得方式」上方的分隔線
+function M:drawEmpty(UI, colors)
+    local x, y, fh = PAD, self.emptyY or 40, fontH()
+    self.theme:fill(self, x, y, 40, 40, "well", shapeOf(UI, self.theme, "control"))
+    UI.Icons.draw(self, "watch", x + 10, y + 10, 20, colors.text)
+    text(self, self.emptyTitle, x + 52, y, colors.text, UIFont.Medium)
+    para(self, self.emptyHint, x + 52, y + fontH(UIFont.Medium) + 2, self.emptyHintW or 300, colors.textMuted)
+    local rows = self.bagY and self.bagWatches
+    if rows then
+        text(self, self.bagText, x, self.bagY, colors.textMuted)
+        local ry, rh = self.bagY + fh + 6, self.bagRowH
+        local n = math.min(#rows, WEAR_MAX)
+        self.theme:fill(self, x, ry, self.width - 2 * PAD, rh * n, "well", shapeOf(UI, self.theme, "control"))
+        for i = 1, n do
+            local tex = rows[i]:getTex()
+            if tex then self:drawTextureScaled(tex, x + 8, ry + math.floor((rh - 20) / 2), 20, 20, 1, 1, 1, 1) end
+            local ty = ry + math.floor((rh - fh) / 2)
+            local name, note = self.bagNames[i], self.bagNotes[i]
+            text(self, name, x + 36, ty, colors.text)
+            if note ~= "" then text(self, note, x + 36 + measure(name) + 8, ty, colors.textMuted) end
+            ry = ry + rh
         end
-        return
     end
-    if not tip then
-        tip = ISToolTip:new()
-        tip:setOwner(self)
-        tip:setVisible(false)
-        tip:setAlwaysOnTop(true)
-        tip.maxLineWidth = TIP_W
-        self.featTip = tip
-    end
-    tip.description = hit.tip
-    if not tip:getIsVisible() then
-        tip:addToUIManager()
-        tip:setVisible(true)
-    end
+    if self.emptyLineY then rect(self, x, self.emptyLineY, self.width - 2 * PAD, 1, colors.border) end
 end
 
 function M:drawFooter(UI, colors)
@@ -1345,7 +1627,16 @@ function M:drawFooter(UI, colors)
         UI.Skin.dot(self, 5, y + 5, 5, colors.rivet)
         UI.Skin.dot(self, self.width - 10, y + 5, 5, colors.rivet)
     end
-    para(self, self.footText, PAD, self.footTextY, self.footTextW, colors.titleText)
+    local by = para(self, self.footText, PAD, self.footTextY, self.footTextW, colors.titleText) + 4
+    local c = self.footBar
+    if c then
+        rect(self, PAD, by, BAR_W, 4, colors.titleMuted, 0.35)
+        if c > 0 then
+            rect(self, PAD, by, math.max(1, math.floor(BAR_W * c)), 4,
+                c <= W.LOW_CHARGE and (colors.warnStrong or colors.titleText) or colors.titleText)
+        end
+    end
+    if self.spareX then text(self, self.spareText, self.spareX, self.spareY, colors.titleMuted, nil) end
 end
 
 local SCAN_LINE = { r = 0, g = 0, b = 0, a = 0.2 }
@@ -1355,12 +1646,14 @@ function M:prerender()
     local UI = C.ui()
     local colors = self.theme.colors
     local player, w = self:target()
-    self:drawFooter(UI, colors)
-    self:drawHeader(UI, colors, w)
-    if not (player and w) then
-        para(self, C.statusText(nil), PAD, self.bodyY or 40, self.width - 2 * PAD, colors.text)
+    -- 這一幀 arrange 排的是沒戴錶的版面（footY＝nil），或 update 之後才拿下錶：畫沒戴錶的畫面
+    if not (player and w and self.footY) then
+        self:drawHeader(UI, colors, nil)
+        self:drawEmpty(UI, colors)
         return
     end
+    self:drawFooter(UI, colors)
+    self:drawHeader(UI, colors, w)
     if self.skin == "crt" then
         -- 掃描線（styles.mjs:340）：畫在內容底下
         for y = self.bodyY, self.bodyY + self.bodyH, 3 do rect(self, PAD, y, self.width - 2 * PAD, 1, SCAN_LINE) end
@@ -1402,11 +1695,8 @@ function M:onAction(b)
     local slot = self:selectedSlot()
     if id == "remove" then
         C.requestModule(player, w, slot.id, nil)
-    elseif id == "module" then
-        local list = b.def and player:getInventory():getAllTypeRecurse(b.def.item)
-        if list and list:size() > 0 then C.requestModule(player, w, slot.id, list:get(0)) end
     elseif id == "card" then
-        C.requestUnlock(player, slot.id)
+        C.confirmUnlock(player, slot.id) -- 確認框（解鎖卡用掉就不能退）
     else
         C.Pay.press(id, player, slot)
     end
@@ -1415,7 +1705,24 @@ end
 
 function M:onFilter(b)
     self.modFilter = b.internal ~= "all" and b.internal or nil
-    self.scanAt = nil -- 下一幀依新的篩選重排模組按鈕
+    self.scanAt = nil -- 下一幀依新的篩選重排模組清單
+end
+
+-- 「安裝模組」：裝清單選中的那種（背包裡第一個）
+function M:onInstall()
+    local player, w = self:target()
+    local def = self.pickId and W.modules[self.pickId]
+    if not (player and w and def) then return end
+    local list = player:getInventory():getAllTypeRecurse(def.item)
+    if list:size() > 0 then C.requestModule(player, w, self:selectedSlot().id, list:get(0)) end
+    self.scanAt = nil
+end
+
+-- 付費確認頁的「到期自動續租」勾選：切換 C.Pay 確認頁的狀態（arrange 每幀照它對齊勾選）
+function M:onSheetAuto()
+    local player = self:target()
+    if player then C.Pay.press("sheetAuto", player, self:selectedSlot()) end
+    self.scanAt = nil
 end
 
 -- 「取得方式」按鈕：開視窗（選上次看的那樣，第一次是第一款錶）
@@ -1424,22 +1731,20 @@ function M:onGuide()
     if G then G.open(self.playerNum, nil) end
 end
 
--- 點「需要 X 模組」的膠囊：開取得方式視窗、選到那個模組。按下與放開在同一個膠囊上才算（拖曳視窗、按下後移開都不算）
-function M:onMouseDown(x, y)
-    self._featDown = self:featAt(x, y)
-    return C.ui().Window.onMouseDown(self, x, y)
+-- 功能清單「需要 X 模組」的按鈕：開取得方式視窗、選到那個模組
+function M:onFeature(b)
+    local G, def = MinidoracatWatchGuide, W.modules[b.internal]
+    if G and def then G.open(self.playerNum, def.item) end -- G.open 自己查開放程度與框架
 end
-function M:onMouseUp(x, y)
-    local down = self._featDown
-    self._featDown = nil
-    local res = C.ui().Window.onMouseUp(self, x, y)
-    local player, w = self:target()
-    local G = MinidoracatWatchGuide
-    if down and down.need and player and w and self:featAt(x, y) == down and G and G.available() then
-        G.open(self.playerNum, W.modules[down.need] and W.modules[down.need].item or nil)
-    end
-    return res
+
+-- 沒戴錶時的「戴上」：走原版穿戴（C.wearWatch）
+function M:onWear(b)
+    C.wearWatch(self:target(), b.item)
+    self.scanAt = nil
 end
+
+-- 標題列的調整鈕：展開／收起音量列
+function M:onTune() self.volOpen = not self.volOpen end
 
 -- 音效音量列的 onChange（拖曳、點擊、滾輪、方向鍵）：寫進 ModOptions、存檔並排試聽（MinidoracatWatch_Sound.lua）
 function M:onVolume(value) MinidoracatWatchSound.setVolume(value) end
@@ -1483,16 +1788,15 @@ function C.closePanel()
     lastX, lastY = p:getX(), p:getY()
     p:setVisible(false) -- Window：放掉手把焦點與焦點框
     p:removeFromUIManager()
-    p:updateFeatTip(false) -- 收掉還掛著的功能清單說明（不等它下一幀自己發現 owner 不見了）
 end
 
 function C.openPanel(pn, watchItem)
     C.closePanel()
     local UI = C.ui()
-    if not UI then
+    if not (UI and UI.CAPABILITIES.table and UI.Table) then -- 模組清單要 UI.Table（rev 11 起，rev 14 一定有）
         if not warned then
             warned = true
-            W.log("MinidoracatUI API rev 14 (controls + window) not found: the watch panel is unavailable")
+            W.log("MinidoracatUI API rev 14 (controls + window + table) not found: the watch panel is unavailable")
         end
         C.toast(getSpecificPlayer(pn), getText("IGUI_MinidoracatWatch_UiTooOld"))
         return

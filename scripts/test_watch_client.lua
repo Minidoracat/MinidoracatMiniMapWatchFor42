@@ -760,9 +760,12 @@ local function center(id)
     local x, y, s = panel.sockets:socketRect(slotIndex(id))
     return x + s / 2, y + s / 2
 end
+-- 選槽位後跑 update → prerender → update：安裝區與確認頁勾選排在 drawInspector 上一幀記的位置，第二次 update 才出現
 local function selectSlot(id)
     panel.sockets:onMouseDown(center(id))
     tick()
+    panel:update()
+    panel:prerender()
     panel:update()
 end
 local function acts()
@@ -814,22 +817,42 @@ check(F.queues[p][1] and F.queues[p][1].kind == "module" and F.queues[p][1].inst
     and F.queues[p][1].slotId == "std1", "拆下模組按鈕：排拆卸動作")
 F.queues[p] = {}
 selectSlot("std3")
-local mods = {}
-for _, b in ipairs(panel.actBtns) do if b.visible then mods[#mods + 1] = b end end
-check(#mods >= 2 and mods[1].internal == "module" and mods[1].icon == "tex", "空槽：檢視區列出裝得下的模組按鈕（圖示＝模組物品貼圖）")
+local ml = panel.modList
+check(ml.visible and #panel.modItems >= 2 and #ml:getItems() == #panel.modItems and panel.btnInstall.visible
+    and panel.btnInstall.style == "primary" and acts() == "",
+    "空槽：檢視區列出裝得下的模組清單（UI.Table）＋主要按鈕「安裝模組」，沒有一顆顆的模組按鈕")
 local noAdv = true
-for _, b in ipairs(mods) do if b.title == "IGUI_MinidoracatWatch_Module_mildetect" then noAdv = false end end
+for _, def in ipairs(panel.modItems) do if def.id == "mildetect" then noAdv = false end end
 check(noAdv, "標準槽不列進階模組")
-local picked = mods[1].def.item
-mods[1]:forceClick()
+check(ml:getSelectedIndex() == 1 and panel.pickId == panel.modItems[1].id, "清單預設選第一列")
+ml:click(2)
+local picked = panel.modItems[2].item
+check(panel.pickId == panel.modItems[2].id and ml:getSelectedIndex() == 2, "點清單第二列：選中那一種")
+panel.btnInstall:forceClick()
 check(F.queues[p][1] and F.queues[p][1].slotId == "std3" and F.queues[p][1].install
-    and F.queues[p][1].item:getFullType() == picked, "按模組按鈕：排安裝動作")
+    and F.queues[p][1].item:getFullType() == picked, "按「安裝模組」：排安裝清單選中的那種")
 F.queues[p] = {}
--- Focus 導覽：閱讀順序＝槽位區 → 檢視區按鈕 → 電量列按鈕；方向鍵在槽位間移動游標、Enter 選取
+tick()
+panel:update()
+check(panel.pickId == panel.modItems[2].id and ml:getSelectedIndex() == 2, "重新掃描：選取留在剛才那種")
+do
+    local function hasLine(k)
+        F.texts = {}
+        panel:prerender()
+        for _, t in ipairs(F.texts) do if t == k then return true end end
+        return false
+    end
+    local tool = hasLine("IGUI_MinidoracatWatch_Desc_EmptyTool")
+    SB.NeedScrewdriver = false
+    local plain = hasLine("IGUI_MinidoracatWatch_Desc_Empty")
+    SB.NeedScrewdriver = true
+    check(tool and plain, "空槽說明：要螺絲起子才提螺絲起子，伺服器關掉就不提")
+end
+-- Focus 導覽：閱讀順序＝槽位區 → 模組清單 → 「安裝模組」→ 電量列按鈕；方向鍵在槽位間移動游標、Enter 選取
 local targets = panel:keyboardTargets()
 local function indexOf(c) for i, t in ipairs(targets) do if t == c then return i end end end
-check(targets[1] == panel.sockets and targets[2] == mods[1] and indexOf(panel.btnInsert) > indexOf(mods[#mods])
-    and indexOf(panel.btnRemove) > indexOf(mods[#mods]), "焦點順序：槽位區、模組按鈕、電量列按鈕")
+check(targets[1] == panel.sockets and targets[2] == ml and indexOf(panel.btnInstall) == 3
+    and indexOf(panel.btnInsert) > 3 and indexOf(panel.btnRemove) > 3, "焦點順序：槽位區、模組清單、安裝模組、電量列按鈕")
 local sk = panel.sockets
 sk.cur = slotIndex("std1")
 check(sk:onFocusKey(Keyboard.KEY_RIGHT) and sk.cur == slotIndex("std2") and panel.sel == slotIndex("std3"),
@@ -861,17 +884,23 @@ ui.API_REVISION, ui.CAPABILITIES.focusLabel = 15, nil
 sk.cur = slotIndex("std3")
 sk:forceClick()
 check(panel.sel == slotIndex("std3"), "forceClick（手把 A）：選取")
--- 模組等級：核心槽收三種等級。按鈕依核心→進階→一般排、左緣畫等級色條、滑過說明等級；篩選列在按鈕上方
+-- 模組等級：核心槽收三種等級。清單依核心→進階→一般排、左緣畫等級色條、右側寫耗電；篩選列在清單上方
 selectSlot("core")
 local RANK = { core = 3, advanced = 2, standard = 1 }
-local function modBtns()
-    local out = {}
-    for _, b in ipairs(panel.actBtns) do if b.visible and b.internal == "module" then out[#out + 1] = b end end
-    return out
-end
+local function modBtns() return panel.modItems end
 local function sortedByTier(list)
-    for i = 2, #list do if RANK[list[i].def.class] > RANK[list[i - 1].def.class] then return false end end
+    for i = 2, #list do if RANK[list[i].class] > RANK[list[i - 1].class] then return false end end
     return true
+end
+-- 清單第 i 列的 cell：render 時記下左緣色條與畫的字
+local function cellDraw(i)
+    local cell = ml.cells[i]
+    local got = { texts = {} }
+    cell.drawRect = function(_, x, y, w, h, a, r, g, bl) if x == 0 and w == 3 then got.bar = { r = r, g = g, b = bl } end end
+    cell.drawText = function(_, t) got.texts[#got.texts + 1] = t end
+    cell:render()
+    cell.drawRect, cell.drawText = nil, nil
+    return got
 end
 local function filters()
     local s = {}
@@ -882,24 +911,17 @@ local function filters()
 end
 local coreMods = modBtns()
 local tiers = {}
-for _, b in ipairs(coreMods) do tiers[b.def.class] = true end
+for _, def in ipairs(coreMods) do tiers[def.class] = true end
 check(#coreMods >= 3 and tiers.core and tiers.advanced and tiers.standard and sortedByTier(coreMods)
-    and coreMods[1].def.class == "core", "核心槽：三種等級都列出，依核心→進階→一般排")
--- 滑過說明：類別、耗電，內建模組再加說明。說明用 wrap 斷成不超過 300px 的行（替身量字寬 #s*7）、以 <LINE> 接起來；
--- 不能含 \n（原版 ISButton 看到 \n 就不換行）
-local function tipOk(b, class)
-    local t = b.tooltip or ""
-    local cls, drain, desc = t:match("^(.-) <LINE> (.-) <LINE> (.+)$")
-    if not desc or t:find("\n", 1, true) then return false, 0 end
-    local narrow, lines = true, 0
-    for line in (desc .. " <LINE> "):gmatch("(.-) <LINE> ") do lines, narrow = lines + 1, narrow and #line * 7 <= 300 end
-    return cls == "IGUI_MinidoracatWatch_KV_Class|IGUI_MinidoracatWatch_Class_" .. class
-        and drain == "IGUI_MinidoracatWatch_KV_Drain|" .. C.drainText(b.def)
-        and desc:gsub(" <LINE> ", "") == C.moduleDesc(b.def.id) and narrow, lines
-end
-local topOk, topLines = tipOk(coreMods[1], "core")
-check(topOk and topLines > 1 and tipOk(coreMods[#coreMods], "standard"),
-    "模組按鈕的滑過說明：等級、耗電與模組說明（長說明斷成多行）")
+    and coreMods[1].class == "core", "核心槽：三種等級都列出，依核心→進階→一般排")
+-- 每列：名稱、右側「耗電：…」（和檢視區同一份 C.drainText）；選中那一種的說明畫在清單下面
+local top = cellDraw(1)
+check(top.texts[1] == C.moduleName(coreMods[1].id) and top.texts[2] == "IGUI_MinidoracatWatch_KV_Drain|" .. C.drainText(coreMods[1]),
+    "模組清單一列：名稱＋右側耗電")
+F.texts = {}
+panel:prerender()
+check(panel.pickDesc == C.moduleDesc(coreMods[ml:getSelectedIndex()].id) and table.concat(F.texts):find(panel.pickDesc, 1, true),
+    "選中模組的說明畫在清單下面（換槽位時選取留在同一種）")
 MinidoracatWatchAPI.registerWatchModule({ id = "radio", name = "IGUI_X_Radio", class = "standard", drain = 5,
     item = "MyRadio.RadioModule", desc = "IGUI_X_RadioDesc" })
 check(C.moduleDesc("radio") == "IGUI_X_RadioDesc" and C.moduleDesc("weather") == nil,
@@ -907,41 +929,45 @@ check(C.moduleDesc("radio") == "IGUI_X_RadioDesc" and C.moduleDesc("weather") ==
 local wItem, rItem = give("MyWeather.WeatherModule"), give("MyRadio.RadioModule")
 tick()
 panel:update()
-local wBtn, rBtn
-for _, b in ipairs(modBtns()) do
-    if b.def.id == "weather" then wBtn = b elseif b.def.id == "radio" then rBtn = b end
-end
-check(wBtn and wBtn.tooltip == "IGUI_MinidoracatWatch_KV_Class|IGUI_MinidoracatWatch_Class_standard <LINE> "
-    .. "IGUI_MinidoracatWatch_KV_Drain|IGUI_MinidoracatWatch_DrainPlus|15", "其他 MOD 的模組沒帶 desc：只有等級與耗電")
-check(rBtn and rBtn.tooltip == "IGUI_MinidoracatWatch_KV_Class|IGUI_MinidoracatWatch_Class_standard <LINE> "
-    .. "IGUI_MinidoracatWatch_KV_Drain|IGUI_MinidoracatWatch_DrainPlus|5 <LINE> IGUI_X_RadioDesc",
-    "其他 MOD 的模組帶 desc：等級、耗電，再加說明")
+local function rowOf(id) for i, def in ipairs(modBtns()) do if def.id == id then return i end end end
+local wRow, rRow = rowOf("weather"), rowOf("radio")
+ml:click(wRow)
+local wDesc = panel.pickDesc
+ml:click(rRow)
+check(wRow and wDesc == nil and rRow and panel.pickDesc == "IGUI_X_RadioDesc"
+    and cellDraw(rRow).texts[2] == "IGUI_MinidoracatWatch_KV_Drain|IGUI_MinidoracatWatch_DrainPlus|5",
+    "其他 MOD 的模組：清單照樣列出耗電；帶 desc 才有說明")
 p.inv:DoRemoveItem(wItem)
 p.inv:DoRemoveItem(rItem)
 tick()
 panel:update()
-local bars = {}
-for i, b in ipairs({ coreMods[1], coreMods[#coreMods] }) do
-    b.drawRect = function(_, x, y, w, h, a, r, g, bl) bars[i] = { x = x, w = w, r = r, g = g, b = bl } end
-    b:render()
-    b.drawRect = nil
-end
+local bars = { cellDraw(1).bar, cellDraw(#coreMods).bar }
 local cCore, cStd = panel.inspTheme.colors.tierCore, panel.inspTheme.colors.tierStd
-check(bars[1] and bars[1].x < 10 and bars[1].r == cCore.r and bars[1].g == cCore.g and bars[1].b == cCore.b
-    and bars[2] and bars[2].r == cStd.r and bars[2].b == cStd.b, "左緣色條＝槽位外框的等級色（核心紫、一般灰），畫在圖示左邊")
+check(bars[1] and bars[1].r == cCore.r and bars[1].g == cCore.g and bars[1].b == cCore.b
+    and bars[2] and bars[2].r == cStd.r and bars[2].b == cStd.b, "清單左緣色條＝槽位外框的等級色（核心紫、一般灰）")
 check(filters() == "all*,standard,advanced,core", "篩選列：全部（選中）＋這個槽位收的三種等級")
 local targets2 = panel:keyboardTargets()
 local function at(c) for i, t in ipairs(targets2) do if t == c then return i end end end
-check(panel.filterBtns[1].y < coreMods[1].y and at(panel.filterBtns[1]) < at(coreMods[1]),
-    "篩選列在模組按鈕上方，Tab 先到篩選列")
+check(panel.filterBtns[1].y < ml.y and at(panel.filterBtns[1]) < at(ml),
+    "篩選列在模組清單上方，Tab 先到篩選列")
 panel.filterBtns[3]:forceClick() -- 進階
 tick()
 panel:update()
 local advOnly = modBtns()
 check(#advOnly >= 1 and filters() == "all,standard,advanced*,core", "按「進階」：選中進階")
 local onlyAdv = true
-for _, b in ipairs(advOnly) do if b.def.class ~= "advanced" then onlyAdv = false end end
+for _, def in ipairs(advOnly) do if def.class ~= "advanced" then onlyAdv = false end end
 check(onlyAdv, "按「進階」：只列進階模組")
+local advPick = panel.pickId
+panel.filterBtns[1]:forceClick() -- 全部
+tick()
+panel:update()
+local selItem = ml:getSelectedItem()
+check(selItem and selItem.id == advPick and ml:getSelectedIndex() > 1 and ml.scrolledTo == ml:getSelectedIndex(),
+    "切回「全部」：選的還是那種進階模組，換了位置就捲到它（安裝鈕裝的是看得到的那列）")
+panel.filterBtns[3]:forceClick()
+tick()
+panel:update()
 panel.filterBtns[4]:forceClick() -- 核心
 tick()
 panel:update()
@@ -956,12 +982,12 @@ p.inv:AddItem(relayItem)
 panel.filterBtns[3]:forceClick()
 selectSlot("std3")
 check(panel.modFilter == nil and filters() == "", "換到只收一般模組的標準槽：篩選重設、沒有篩選列")
--- 檢視區的文字（上一幀量到的底緣）壓到按鈕：檢視區長高，按鈕整塊移到文字下方
+-- 安裝區（篩選列＋清單＋說明＋安裝鈕）超過檢視區底緣：檢視區長高
 selectSlot("core")
-local tb = panel.actTop + 40
-panel.textBottom = tb
+panel.listY = panel.bodyY + panel.bodyH
 panel:update()
-check(panel.actTop >= tb + 6 and panel.filterBtns[1].y >= tb + 6, "文字壓到按鈕時檢視區長高，篩選列與按鈕移到文字下方")
+check(panel.listBottom and panel.actTop >= panel.listBottom + 6 and panel.filterBtns[1].y >= panel.listY
+    and ml.y > panel.filterBtns[1].y and panel.btnInstall.y > ml.y, "安裝區由上而下排、超過底緣時檢視區長高")
 -- ===== 負重列（設計稿 claim 2–3）：錶面下方自己一列、三格對齊錶面三欄、44px 畫得出等級標籤；只列同一階的核心；
 -- 檢視區兩列三格；沒電的格子畫電池徽章、停用的畫暫停 =====
 local function drew(want) return table.concat(F.texts):find(want, 1, true) ~= nil end
@@ -995,21 +1021,14 @@ local w1a, w1b, w2a, w3a = give(MOD("Weight1")), give(MOD("Weight1")), give(MOD(
 tick()
 selectSlot("wt1")
 local wmods = modBtns()
-check(#wmods == 1 and wmods[1].def.id == "weight1" and filters() == "",
-    "選負重槽 I：模組按鈕只列負重核心 I（不列 II、III 與其他模組），沒有篩選列")
-local wbar
-wmods[1].drawRect = function(_, x, y, w, h, a, r, g, bl) wbar = { r = r, g = g, b = bl } end
-wmods[1]:render()
-wmods[1].drawRect = nil
+check(#wmods == 1 and wmods[1].id == "weight1" and filters() == "",
+    "選負重槽 I：模組清單只列負重核心 I（不列 II、III 與其他模組），沒有篩選列")
+local wbar = cellDraw(1).bar
 local cW = panel.inspTheme.colors.tierWeight
-check(wbar and cW and wbar.r == cW.r and wbar.g == cW.g and wbar.b == cW.b, "負重核心按鈕的左緣色條＝負重槽色 tierWeight")
-local wtip = wmods[1].tooltip or ""
-check(wtip:find("^IGUI_MinidoracatWatch_KV_ClassWeight <LINE> IGUI_MinidoracatWatch_KV_Tier|I <LINE> ") ~= nil
-    and wtip:find("IGUI_MinidoracatWatch_WeightNeeds <LINE> IGUI_MinidoracatWatch_ModuleDesc_weight1", 1, true) ~= nil
-    and not wtip:find("\n", 1, true), "負重核心按鈕的滑過說明：類別、階級、加成、耗電、生效條件，再接說明")
+check(wbar and cW and wbar.r == cW.r and wbar.g == cW.g and wbar.b == cW.b, "負重核心那列的左緣色條＝負重槽色 tierWeight")
 selectSlot("std3")
 local noWeight = true
-for _, b in ipairs(modBtns()) do if W.WEIGHT_CLASSES[b.def.class] then noWeight = false end end
+for _, def in ipairs(modBtns()) do if W.WEIGHT_CLASSES[def.class] then noWeight = false end end
 check(noWeight, "標準槽不列負重核心")
 SB.WeightUnits2 = 3
 sp(W.applyModuleChange, p, watch:getID(), "wt1", true, w1a:getID())
@@ -1032,11 +1051,11 @@ do
     sk:prerender()
     panel.theme.fill = nil
     table.sort(pills, function(a, b) return a.x < b.x end)
-    local ok = #pills == 3
+    local ok = #pills == 6
     for j, q in ipairs(pills) do
         if q.w > 46 or (pills[j + 1] and q.x + q.w >= pills[j + 1].x) then ok = false end
     end
-    check(ok, "ValuTech 一排六格：擴充、進階、核心三個等級標籤最寬 46px，相鄰兩個不重疊")
+    check(ok, "ValuTech 一排六格：六格都畫等級標籤、最寬 46px，相鄰兩個不重疊")
 end
 -- 標題和總加成一行放不下（假字寬 7px／字：鍵名一定放不下）就把總加成換到第二行、負重列往下一行；放得下就同一行
 do
@@ -1124,8 +1143,37 @@ check(cardBtn and cardBtn.enable and cardBtn.style == "primary" and cardBtn.icon
     and cardBtn.title == "IGUI_MinidoracatWatch_UseSlotCard|item:MinidoracatWatch.UnlockCard_Ext",
     "解鎖卡模式、未開啟：「使用擴充槽解鎖卡」（卡的物品名）主要按鈕可按（背包有卡）")
 F.reset()
+F.dialog = nil
 cardBtn:forceClick()
-check(F.clientCmds[1] and F.clientCmds[1].command == W.CMD_UNLOCK and F.clientCmds[1].args.slotId == "ext", "按鈕送解鎖")
+check(F.dialog and F.dialog.text == "IGUI_MinidoracatWatch_Unlock_Confirm|item:MinidoracatWatch.UnlockCard_Ext|IGUI_MinidoracatWatch_Slot_ext"
+    and #F.clientCmds == 0, "按解鎖卡：先跳確認框（卡名、槽位名），還沒送")
+F.dialog.onResult(false)
+check(#F.clientCmds == 0, "確認框按取消：不送")
+F.dialog.onResult(true)
+check(F.clientCmds[1] and F.clientCmds[1].command == W.CMD_UNLOCK and F.clientCmds[1].args.slotId == "ext", "確認框按確定：送解鎖")
+do
+    -- 確認框開著時卡離開背包：按確定不送，提示解鎖失敗
+    F.reset()
+    F.dialog = nil
+    cardBtn:forceClick()
+    local gone = {}
+    for _, c in ipairs(p.inv:getAllTypeRecurse("MinidoracatWatch.UnlockCard_Ext")._items) do gone[#gone + 1] = c end
+    for _, c in ipairs(gone) do p.inv:DoRemoveItem(c) end
+    F.now = F.now + 2000
+    F.halos = {}
+    F.dialog.onResult(true)
+    for _, c in ipairs(gone) do p.inv:AddItem(c) end
+    check(#gone > 0 and #F.clientCmds == 0 and F.halos[1] and F.halos[1].text == W.FAIL_UNLOCK,
+        "確認時卡已不在背包：不送，提示解鎖失敗")
+end
+do
+    local caps = C.ui().CAPABILITIES
+    F.reset()
+    F.dialog, caps.dialog = nil, false
+    C.confirmUnlock(p, "ext")
+    caps.dialog = true
+    check(F.dialog == nil and F.clientCmds[1] and F.clientCmds[1].command == W.CMD_UNLOCK, "框架沒有 Dialog：不問、直接送解鎖")
+end
 -- 其他 MOD 的槽位（解鎖卡模式）：要的是擴充槽解鎖卡，文案用卡的物品名、不是「槽位名＋解鎖卡」
 MinidoracatWatchAPI.registerWatchSlot({ id = "forecast", name = "IGUI_X_Forecast", accepts = { "standard" },
     price = { rent = 80, days = 7, buy = 600 } })
@@ -1242,8 +1290,9 @@ panel.bannerTextW, panel.bannerMsg = nil, nil
 check(pcall(panel.prerender, panel), "沒電的狀態剛到、還沒 update：prerender 不出錯")
 tick()
 panel:update()
-check(panel.bannerMsg and panel.bannerMsg:find("Banner_Dead", 1, true) and panel.btnBanner.visible
-    and panel.btnBanner.style == "primary" and panel.btnBanner.icon == "battery", "沒電：橫幅＋主要的「更換電池」鈕")
+check(panel.bannerMsg == "IGUI_MinidoracatWatch_Banner_Dead|IGUI_MinidoracatWatch_DeadMap_signal" and panel.btnBanner.visible
+    and panel.btnBanner.style == "primary" and panel.btnBanner.icon == "battery",
+    "沒電（規則 2）：橫幅寫小地圖只剩「無訊號」＋主要的「更換電池」鈕")
 check(panel.btnInsert.style == "primary", "沒電：電量列的電池按鈕也是主要按鈕")
 W.setCharge(watch, 0.5)
 tick()
@@ -1252,10 +1301,18 @@ panel:prerender()
 check(not panel.btnBanner.visible and panel.btnInsert.style == "normal", "電量正常：沒有橫幅按鈕")
 -- 沒電時保留小地圖：橫幅不寫「無訊號」；不需要電池：沒有電池橫幅、電量列寫不需要電池
 W.setCharge(watch, 0)
-SB.DeadMode = 2
-tick()
-panel:update()
-check(panel.bannerMsg and panel.bannerMsg:find("Banner_Dead_Map", 1, true), "沒電時保留小地圖：橫幅改寫小地圖照常顯示")
+-- 橫幅的小地圖那句照生效的規則與保留小地圖（C.deadMapKey）：規則 1 不受影響、3 本來就沒有、4 看錶也沒有／照常
+do
+    local function deadKey(rule, mode)
+        SB.MinimapRule, SB.DeadMode = rule, mode
+        tick()
+        panel:update()
+        return (panel.bannerMsg or ""):match("DeadMap_(%w+)$")
+    end
+    local got = table.concat({ deadKey(nil, 2), deadKey(1, nil), deadKey(3, nil), deadKey(4, nil), deadKey(4, 2) }, ",")
+    check(got == "keep,free,off,look,lookKeep", "沒電橫幅的小地圖說明照規則與保留小地圖（" .. got .. "）")
+    SB.MinimapRule = nil
+end
 SB.DeadMode, SB.NeedBattery = nil, false
 tick()
 panel:update()
@@ -1281,48 +1338,48 @@ F.fire("OnClothingUpdated", p)
 tick()
 panel:update()
 panel:prerender()
-check(not panel.btnInsert.enable and not panel.btnRemove.enable and acts() == "", "錶離開身上：按鈕停用、不出錯")
-p.inv:AddItem(watch)
+check(not panel.btnInsert.visible and not panel.btnRemove.visible and acts() == "" and panel.width == 420
+    and panel.footY == nil, "錶離開身上：換成沒戴錶的畫面（420 寬、沒有電量列與動作按鈕），不出錯")
+-- 沒戴錶、背包有錶：列出背包的錶（名稱、電量），每支一顆「戴上」走原版穿戴；「查看取得方式」是主要按鈕
+do
+    p.inv:AddItem(watch)
+    F.woreItem = nil
+    tick()
+    panel:update()
+    F.texts = {}
+    panel:prerender()
+    local k
+    for i, it in ipairs(panel.bagWatches or {}) do if it == watch then k = i end end
+    local wb = k and panel.wearBtns[k]
+    check(wb and wb.visible and wb.item == watch and panel.bagNotes[k] == "IGUI_MinidoracatWatch_Empty_Charge|50"
+        and drew("IGUI_MinidoracatWatch_Empty_Bag") and not panel.btnGuide.visible,
+        "沒戴錶：列出背包的錶與電量、每支一顆戴上；取得方式視窗開不了就沒有那顆按鈕")
+    if wb then wb:forceClick() end
+    check(F.woreItem and F.woreItem.item == watch and F.woreItem.pn == 0, "按戴上：走原版穿戴（ISInventoryPaneContextMenu.wearItem）")
+    -- 清單 250ms 才重掃：錶已經離開背包時按到舊的按鈕，不動作（wearItem 會把地上的錶撿回來）
+    F.woreItem = nil
+    p.inv:DoRemoveItem(watch)
+    C.wearWatch(p, watch)
+    local gone = F.woreItem == nil
+    p.inv:AddItem(watch)
+    check(gone, "錶已經不在背包：按戴上不動作")
+end
 F.wear(p, watch)
 F.fire("OnClothingUpdated", p)
 tick()
 panel:update()
--- 「需要 X 模組」的膠囊：滑過顯示取得方式（每句斷成 300px、以 <LINE> 接起來）；移開收掉、關面板也收掉
-ISToolTip = {}
-ISToolTip.__index = ISToolTip
-function ISToolTip:new() return setmetatable({ visible = false }, ISToolTip) end
-function ISToolTip:setOwner(o) self.owner = o end
-function ISToolTip:setVisible(v) self.visible = v end
-function ISToolTip:getIsVisible() return self.visible end
-function ISToolTip:setAlwaysOnTop() end
-function ISToolTip:addToUIManager() self.inUI = true end
-function ISToolTip:removeFromUIManager() self.inUI = false end
-local needChip, okChip
+check(panel.width ~= 420 and panel.footY and not panel.wearBtns[1].visible, "戴回去：回到一般面板")
+-- 「需要 X 模組」：取得方式視窗開不了（這裡還沒載 Guide）時只是膠囊，不算說明、不做按鈕（開得了的情況在後面「取得方式視窗」）
+local needChip, anyTip = nil, false
 for _, f in ipairs(panel.feats) do
-    if f.tip and not needChip then needChip = f end
-    if f.ok then okChip = f end
+    if not f.ok and f.note and f.note:find("Reason_Need_", 1, true) and not needChip then needChip = f end
+    if f.tip or f.need then anyTip = true end
 end
-local needId = needChip and W.PROVIDERS[needChip.label:match("Feature_(.+)$")][1]
-check(needChip and needChip.note:find("Reason_Need_", 1, true)
-    and needChip.tip:gsub(" <LINE> ", "") == table.concat(C.acquireLines(needId)) and okChip and okChip.tip == nil,
-    "缺模組的功能有取得方式的說明；能用的功能沒有")
-panel.mouseOver, panel.mx, panel.my = true, needChip.x + 2, needChip.y + 2
-panel:update()
-local featTip = panel.featTip
-check(featTip and featTip.visible and featTip.inUI and featTip.owner == panel and featTip.maxLineWidth == 300
-    and featTip.description == needChip.tip, "滑到膠囊上：顯示取得方式")
-panel.my = needChip.y - 200
-panel:update()
-check(not featTip.visible and not featTip.inUI, "滑鼠移開：收掉")
-panel.my = needChip.y + 2
-panel:update()
-check(featTip.visible and panel.featTip == featTip, "滑回來：同一個說明框再顯示")
+check(needChip and not anyTip, "取得方式視窗開不了：缺模組的功能照寫「需要 X 模組」，沒有說明也沒有按鈕")
 local px, py = 333, 222
 panel.x, panel.y = px, py
 panel:close()
 check(not C.isPanelOpen() and not panel.inUI, "關閉鈕：關閉面板")
-check(not featTip.visible and not featTip.inUI, "關閉面板：功能清單的說明框一起收掉")
-panel.mouseOver = nil
 check(F.avoid.MinidoracatWatchPanel() == nil, "關閉後 Toast 不再避開")
 -- 引擎把移除排到下一幀（UIManager.java:119-123、:497-501），關掉的那一幀照樣呼叫 update（UIElement.java:1661-1676）
 check(pcall(panel.update, panel), "關掉後同一幀還跑到 update：不拋錯（槽位區讀自己的面板，不讀已清空的單例）")
@@ -1562,6 +1619,27 @@ panel:prerender()
 local sheetShown = false
 for _, t in ipairs(F.texts) do if t:find("PaySheet_permanent", 1, true) then sheetShown = true end end
 check(sheetShown, "檢視區畫出買斷確認頁")
+check(not panel.autoCheck.visible, "買斷確認頁：沒有自動續租勾選")
+-- 租用確認頁：「到期自動續租」是框架勾選，排在檢視區畫到的位置；勾了寫進確認頁狀態
+do
+    act("cancel"):forceClick()
+    panel:update()
+    act("rent"):forceClick()
+    panel:update()
+    panel:prerender()
+    panel:update()
+    local ac = panel.autoCheck
+    check(acts() == "pay,cancel" and ac.visible and not ac.checked and ac.y == panel.sheetCheckY
+        and ac.label == "IGUI_MinidoracatWatch_PaySheetAutoLabel", "租用確認頁：自動續租勾選排在檢視區裡、預設不勾")
+    check(panel.inspTheme ~= nil and ac._toggleTheme == panel.inspTheme, "自動續租勾選用這款錶檢視區的 theme 建（開關顏色建構時就定）")
+    ac:forceClick()
+    panel:update()
+    check(C.Pay.sheet and C.Pay.sheet.auto == true and ac.checked, "勾自動續租：確認頁記下、勾選保持打勾")
+    act("cancel"):forceClick()
+    panel:update()
+    act("buy"):forceClick()
+    panel:update()
+end
 act("pay"):forceClick()
 check(econQuote and econQuote.pid == "watch_ext" and econQuote.kind == "permanent", "付款鈕：先向 Economy 報價")
 C.closePanel()
@@ -1606,14 +1684,17 @@ MinidoracatEconomy, W.econStatus, C.Pay.sheet, C.Pay.busy, SB.SlotExt = nil, nil
     check(inTargets, "按鈕是框架按鈕：鍵盤與手把的焦點走得到")
     local need = nil
     for _, f in ipairs(pg.feats) do if f.need and not need then need = f end end
-    check(need and need.tip and need.tip:find("Acquire_More", 1, true), "膠囊說明最後一句：按一下看完整的取得方式")
-    pg:onMouseDown(need.x + 2, need.y + 2)
-    pg:onMouseUp(need.x + 2, need.y - 200)
-    check(G.win == nil, "在膠囊按下、移開才放開：不打開")
-    pg:onMouseDown(need.x + 2, need.y + 2)
-    pg:onMouseUp(need.x + 2, need.y + 2)
+    check(need and need.tip and need.tip:find("Acquire_More", 1, true)
+        and need.tip:gsub(" <LINE> ", ""):find(table.concat(C.acquireLines(need.need)), 1, true),
+        "缺模組那項的說明：取得方式（每句斷成 300px、以 <LINE> 接起來），最後一句是按一下看完整的取得方式")
+    local nb = need and need.btn
+    local nbIn = false
+    for _, t in ipairs(pg:keyboardTargets()) do if t == nb then nbIn = true end end
+    check(nb and nb.visible and nb.tooltip == need.tip and nb.title == need.title and nb.icon == "close" and nbIn,
+        "缺模組那項是框架按鈕：滑過說明取得方式、焦點走得到")
+    nb:forceClick()
     local want = W.modules[need.need].item
-    check(G.win ~= nil and G.current == want and G.nav.selected == want, "點膠囊：打開取得方式視窗、選到缺的模組")
+    check(G.win ~= nil and G.current == want and G.nav.selected == want, "按缺模組那項：打開取得方式視窗、選到缺的模組")
     local n, groups = 0, G.nav.groups
     for _, g in ipairs(groups) do n = n + #g.items end
     check(#groups == 6 and n == 24 and groups[6].items[1].id == W.BATTERY_TYPE, "左欄：六組 24 樣，最後是電池")
@@ -1638,6 +1719,11 @@ MinidoracatEconomy, W.econStatus, C.Pay.sheet, C.Pay.busy, SB.SlotExt = nil, nil
     local ledText = texts(MOD("Ledger"))
     check(ledText:find("Guide_PreloadPct|25", 1, true) and not ledText:find("Guide_ZombieNone", 1, true)
         and not texts(MOD("Eco")):find("Preload", 1, true), "開放程度 3：殭屍不帶、只可能預裝的模組寫預裝的 %，不寫殭屍不帶；核心模組沒有")
+    pg:arrangeEmpty(p, 26, 16, 420)
+    check(gb.visible and gb.style == "primary" and gb.title == "IGUI_MinidoracatWatch_Guide_Open" and pg.emptyLineY,
+        "沒戴錶的畫面：「查看取得方式」是主要按鈕、上方有分隔線")
+    pg:update()
+    check(gb.style == "normal" and gb.title ~= "IGUI_MinidoracatWatch_Guide_Open", "回到一般面板：取得方式按鈕回一般樣式")
     gb:forceClick()
     check(G.win ~= nil and G.win.onTop and G.current == want, "開著時再按「取得方式」：同一個視窗拉到最上面")
     local action = MinidoracatWatchSound.SECTION.actions[1]
@@ -1649,9 +1735,10 @@ MinidoracatEconomy, W.econStatus, C.Pay.sheet, C.Pay.busy, SB.SlotExt = nil, nil
     check(not pg.btnGuide.visible and action.enabled() == false, "開放程度 1：面板按鈕與齒輪入口都不出現")
     G.win:update()
     check(G.win == nil, "開放程度 1：開著的取得方式視窗自己關掉")
-    pg:onMouseDown(need.x + 2, need.y + 2)
-    pg:onMouseUp(need.x + 2, need.y + 2)
-    check(G.win == nil, "開放程度 1：點膠囊也不開")
+    local anyBtn = false
+    for _, b in ipairs(pg.featBtns) do if b.visible then anyBtn = true end end
+    pg:onFeature(nb)
+    check(not anyBtn and G.win == nil, "開放程度 1：缺模組那項退回膠囊、也開不了視窗")
     SB.AcquireGuide, W.clientLists.drops, W.clientLists.dropCap = nil, nil, nil
     C.closePanel()
     UI.CAPABILITIES.navList = false
