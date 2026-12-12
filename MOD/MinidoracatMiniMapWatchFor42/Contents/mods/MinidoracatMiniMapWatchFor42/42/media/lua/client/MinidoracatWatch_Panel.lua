@@ -1151,6 +1151,8 @@ function M:arrange(player, w)
     local tune = self.btnTune
     if tune then
         tune:setVisible(player ~= nil and w ~= nil)
+        -- 框架只有 chip 樣式畫得出 active：展開時換 chip（按下外觀），收起回 ghost
+        tune:setStyle(self.volOpen == true and "chip" or "ghost")
         tune:setActive(self.volOpen == true)
         tune:setX(width - th - 4 - tune.width)
         tune:setY(math.max(0, math.floor((th - tune.height) / 2)))
@@ -1310,7 +1312,9 @@ function M:arrange(player, w)
     self.footText = self:composeFoot(player, w)
     self.footBar = W.needBattery() and c or nil -- 電量條（沒有電池＝nil，不畫）
     local barH = self.footBar and 8 or 0
-    local noteW = spare and 0 or measure(self.spareText) + 8
+    -- 「背包裡沒有電池」：不需要電池的伺服器不寫（同一列已寫「不需要電池」）
+    local spareNote = not spare and W.needBattery()
+    local noteW = spareNote and measure(self.spareText) + 8 or 0
     self.footTextW = right - PAD - 4 - noteW
     self.spareX = nil
     local footH
@@ -1319,7 +1323,7 @@ function M:arrange(player, w)
         footH = math.max(maxH + 16, textH + barH + 16)
         for _, b in ipairs(self.footBtns) do b:setY(y + math.floor((footH - b.height) / 2)) end
         self.footTextY = y + math.floor((footH - textH - barH) / 2)
-        if not spare then self.spareX, self.spareY = right + 8 - noteW, y + math.floor((footH - fh) / 2) end
+        if spareNote then self.spareX, self.spareY = right + 8 - noteW, y + math.floor((footH - fh) / 2) end
     else
         -- shortcut: 按鈕換到文字下面時不寫「背包裡沒有電池」（停用的按鈕還在），要寫得另排一列；字寬的語言或大字級才會走到
         -- 按鈕多到文字放不下（嗶嗶腕機的螢幕鈕＋照明＋看錶，字寬的語言或大字級）：文字自己一列，按鈕排到下面、再放不下換列

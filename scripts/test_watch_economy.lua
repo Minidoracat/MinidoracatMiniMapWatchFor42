@@ -539,6 +539,19 @@ fresh()
 ui = P.ui(me, nil, ext)
 check(ui.sheet.auto and ui.sheet.auto.on == true and ui.sheet.terms and ui.sheet.terms:find("PaySheetAuto", 1, true),
     "勾自動續租：勾選打勾、顯示續租條款")
+-- 確認頁開著時伺服器關掉自動續租：勾選與條款消失、勾選狀態也取消（付款後不再送同意）
+CE.states.watch_ext = env("watch_ext", ent(0, {}), { permanentEnabled = true, permanentPrice = 400, permanentCurrency = "survivor",
+    rentalEnabled = true, rentalPrice = 60, rentalCurrency = "survivor", rentalDays = 7, graceHours = 24, autoRenewAllowed = false,
+    revision = 5 })
+fresh()
+ui = P.ui(me, nil, ext)
+check(ui.sheet.auto == nil and ui.sheet.terms == nil and P.sheet.auto == false, "確認頁開著時關掉自動續租：勾選取消")
+CE.states.watch_ext = env("watch_ext", ent(0, {}))
+fresh()
+P.press("sheetAuto", me, ext)
+fresh()
+ui = P.ui(me, nil, ext)
+check(ui.sheet.auto and ui.sheet.auto.on == true, "重新開放後再勾一次")
 P.press("pay", me, ext)
 CE.cb({ ok = false, error = "insufficient_funds" })
 check(P.msg.watch_ext[1] == "err:insufficient_funds" and count("purchase") == 2, "伺服器說餘額不足：顯示原因、沒付款")

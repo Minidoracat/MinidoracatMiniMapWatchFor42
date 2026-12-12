@@ -516,7 +516,7 @@ check(row and not row.visible and tune and tune.visible and tune.icon == "slider
 local footBefore = pv.footY
 tune:forceClick()
 pv:update()
-check(row.visible and tune.active and row.label == "IGUI_MinidoracatWatch_Sound_Volume" and row:getValue() == MinidoracatWatchSound.volume()
+check(row.visible and tune.active and tune.style == "chip" and row.label == "IGUI_MinidoracatWatch_Sound_Volume" and row:getValue() == MinidoracatWatchSound.volume()
     and row.format(35) == "35%" and row.y + row.height <= pv.footY and pv.footY > footBefore,
     "按調整鈕：電量列上方展開音效音量列、顯示目前設定，面板跟著長高")
 row:setValue(35)

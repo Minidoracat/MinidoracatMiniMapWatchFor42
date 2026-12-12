@@ -214,6 +214,8 @@ local function sheetUi(ui, v, slot, s)
         if short > 0 then sh.short = T("PaySheetShort", P.money(short, cur)) end
         if s.notice then sh.notice = T("PayPriceChanged") end
         button(ui, "pay", T("PayBtnPay"), P.canPay(v) and short <= 0)
+        -- 確認頁開著時伺服器關掉自動續租：勾選跟著取消，付款後才不會再送一次注定失敗的同意
+        if not v.autoAllowed then s.auto = false end
         if s.kind == "rental" and v.autoAllowed then
             sh.auto = { on = s.auto == true, enabled = not P.busy[v.pid] }
             if s.auto then sh.terms = terms end
