@@ -17,7 +17,7 @@ do
             and ui.CAPABILITIES and ui.CAPABILITIES.whatsNew and ui.WhatsNew then
         ui.WhatsNew.register({
             modId = "MinidoracatMiniMapWatchFor42",
-            since = "0.10.0",
+            since = "0.11.0",
             name = "IGUI_MinidoracatWatch_DockLabel",
             text = "IGUI_MinidoracatWatch_WhatsNew",
         })
@@ -349,7 +349,8 @@ function C.requestUnlock(player, slotId)
 end
 
 -- 解鎖卡用掉就拿不回來：面板與右鍵選單都先問一次（框架 rev 7 的 Dialog）。按確認才 C.requestUnlock：那時重新找卡，
--- 伺服器照舊驗證。框架沒有 Dialog 就照舊直接用
+-- 伺服器照舊驗證。框架沒有 Dialog 就照舊直接用。danger 只在框架 rev 31（dialogFit）起給：那版起手把的預設焦點在取消，
+-- 連按 A 不會直接用掉卡；更舊的框架只會把確認鈕變紅
 function C.confirmUnlock(player, slotId)
     local slot = player and W.slotById[slotId]
     local list = slot and C.cards(player, slot)
@@ -359,6 +360,7 @@ function C.confirmUnlock(player, slotId)
     UI.Dialog.show({ title = getText("IGUI_MinidoracatWatch_UseCard"), theme = C.Skins and C.Skins.defaultTheme(UI) or nil,
         text = getText("IGUI_MinidoracatWatch_Unlock_Confirm", C.cardName(slot), C.slotName(slot)),
         confirmText = getText("IGUI_MinidoracatWatch_UseCard"), cancelText = getText("IGUI_MinidoracatWatch_PayBtnCancel"),
+        danger = UI.CAPABILITIES.dialogFit or nil,
         onResult = function(ok) if ok then C.requestUnlock(player, slotId) end end })
 end
 

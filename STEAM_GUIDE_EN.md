@@ -303,7 +303,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] One card opens a slot for good; Carry Slots I, II and III use Expansion, Advanced and Core cards, and add-on slots use Expansion cards.
 [*] A card isn't used up if the slot is already open.
 [*] [b]How to use[/b]: the panel button on a locked slot, or right-click the card → "Use Unlock Card".
-[*] [b]You confirm first[/b]: both ways ask once which card is used and which slot it opens; the card is only used when you press "Use Unlock Card", and it can't be recovered.
+[*] [b]You confirm first[/b]: both ways ask once which card is used and which slot it opens; the card is only used when you press "Use Unlock Card", and it can't be recovered. With a controller the dialog starts on Cancel.
 [/list]
 [h3]Economy: buy or rent[/h3]
 [list]

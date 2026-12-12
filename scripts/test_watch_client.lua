@@ -1171,6 +1171,15 @@ F.dialog = nil
 cardBtn:forceClick()
 check(F.dialog and F.dialog.text == "IGUI_MinidoracatWatch_Unlock_Confirm|item:MinidoracatWatch.UnlockCard_Ext|IGUI_MinidoracatWatch_Slot_ext"
     and #F.clientCmds == 0, "按解鎖卡：先跳確認框（卡名、槽位名），還沒送")
+check(not F.dialog.danger, "框架 rev 31 以前：確認框不給 danger（舊框架只會把確認鈕變紅，手把焦點照舊在確認）")
+do
+    local caps = C.ui().CAPABILITIES
+    caps.dialogFit = true
+    F.dialog = nil
+    cardBtn:forceClick()
+    caps.dialogFit = nil
+    check(F.dialog and F.dialog.danger == true, "框架 rev 31 起：確認框給 danger（手把預設焦點在取消）")
+end
 F.dialog.onResult(false)
 check(#F.clientCmds == 0, "確認框按取消：不送")
 F.dialog.onResult(true)
