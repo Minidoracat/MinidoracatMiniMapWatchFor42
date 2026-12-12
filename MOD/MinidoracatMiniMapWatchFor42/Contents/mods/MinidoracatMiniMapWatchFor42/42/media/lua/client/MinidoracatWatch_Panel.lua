@@ -575,12 +575,13 @@ function Sockets:forceClick() self.parent:select(self.cur or self.parent.sel) en
 function Sockets:focusLabel() return self.liveLabel end
 
 -- ===== 模組清單的一列（UI.Table 的 cell；框架 bindCell 設 entry＝模組定義、onBind 時算文字）=====
--- 列底（選取／滑過，UI.Table.rowBackground）、左緣 3px 等級色條、模組圖示、名稱、右側耗電。名稱照列寬截字，
--- 列寬變了才重截（每幀只比數字）
+-- 列底（選取／滑過，UI.Table.rowBackground）、左緣 3px 等級色條、模組圖示、名稱、右側耗電。放不下時名稱優先：
+-- 先截耗電（英文節能核心的耗電比名稱還長），名稱至少保留半列；列寬變了才重截（每幀只比數字）
 local ModCell = ISUIElement:derive("MinidoracatWatchModCell")
 function ModCell:onBind()
     local def = self.entry
     self.name = C.moduleName(def.id)
+    self.nameW = measure(self.name)
     self.drain = getText("IGUI_MinidoracatWatch_KV_Drain", drainText(def))
     self.drainW = measure(self.drain)
     self.icon = moduleIcon(def.item)
@@ -602,11 +603,15 @@ function ModCell:render()
     local ic = self.icon
     if ic and ic.tex then self:drawTextureScaled(ic.tex, 10, 4, is, is, 1, ic.r, ic.g, ic.b) end
     local tx = 10 + is + 6
-    local room = self.width - tx - self.drainW - 16
-    if self.fitW ~= room then self.fitW, self.shown = room, fitTo(self.name, room) end
+    local avail = self.width - tx - 16
+    if self.fitW ~= avail then
+        local nameRoom = math.max(avail - self.drainW, math.min(self.nameW, math.floor(avail / 2)))
+        self.fitW, self.shown, self.drainShown = avail, fitTo(self.name, nameRoom), fitTo(self.drain, avail - nameRoom)
+        self.drainShownW = measure(self.drainShown)
+    end
     local ty = math.floor((h - fontH()) / 2)
     text(self, self.shown, tx, ty, colors.text)
-    text(self, self.drain, self.width - 8 - self.drainW, ty, colors.textMuted)
+    text(self, self.drainShown, self.width - 8 - self.drainShownW, ty, colors.textMuted)
 end
 
 -- ===== 面板（UI.Window 子類別；類別在第一次開面板時才建：框架可能比本檔晚載入）=====

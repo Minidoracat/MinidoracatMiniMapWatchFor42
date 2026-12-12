@@ -926,6 +926,26 @@ check(panel.pickDesc == C.moduleDesc(coreMods[ml:getSelectedIndex()].id) and tab
 local selRow = ml:getSelectedIndex()
 check(cellDraw(selRow).ring == "ring" and cellDraw(selRow == 1 and 2 or 1).ring == nil,
     "選中那列畫選取外框（ring；框架的選取底在淺色液晶上看不出來），其他列不畫")
+-- 列太窄：名稱優先、先截耗電（英文節能核心的耗電比名稱長），名稱最多讓到半列；放得下就都不截
+do
+    local cell, realText, realW = ml.cells[1], UIv.Text, ml.cells[1].width
+    UIv.Text = { fit = function(s, room) return s:sub(1, math.floor(room / 7)) end }
+    cell.name, cell.nameW = "Power-Saver Core", 16 * 7
+    cell.drain, cell.drainW = "Power drain: None; halves the whole watch's drain", 49 * 7
+    local tx = 10 + (cell.height - 8) + 6
+    local function at(avail)
+        cell.width, cell.fitW = tx + 16 + avail, nil
+        local t = cellDraw(1).texts
+        return t[1] .. "|" .. t[2]
+    end
+    local fits, mid, narrow = at(16 * 7 + 49 * 7), at(300), at(120)
+    cell.width = realW
+    cell:onBind()
+    UIv.Text = realText
+    check(fits == "Power-Saver Core|Power drain: None; halves the whole watch's drain"
+        and mid == "Power-Saver Core|Power drain: None; halves " and narrow == "Power-Sa|Power dr",
+        "模組清單一列放不下：先截耗電、名稱完整；連名稱都放不下時名稱和耗電各半列")
+end
 MinidoracatWatchAPI.registerWatchModule({ id = "radio", name = "IGUI_X_Radio", class = "standard", drain = 5,
     item = "MyRadio.RadioModule", desc = "IGUI_X_RadioDesc" })
 check(C.moduleDesc("radio") == "IGUI_X_RadioDesc" and C.moduleDesc("weather") == nil,
