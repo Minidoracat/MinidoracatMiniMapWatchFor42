@@ -15,6 +15,73 @@ function F.reset()
     F.sounds, F.damages = {}, {}
 end
 
+-- 每次開 writer 就建立／截斷目標。RC4 只在讀時回退，appender 不會帶入舊歷史。
+function F.files(modern)
+    local d = { files = {}, old = {}, unreadable = {}, writes = {} }
+    local function text(path)
+        if d.files[path] ~= nil then return d.files[path] end
+        return d.old[path]
+    end
+    local function reader(path)
+        local s = text(path)
+        if not s or d.unreadable[path] then return nil end
+        local pos = 1
+        return {
+            readLine = function()
+                if d.stop == path and pos > 1 then return end -- Java 讀到一半失敗
+                if pos > #s then return nil end
+                local e = s:find("\n", pos, true) or #s + 1
+                local line = s:sub(pos, e - 1):gsub("\r$", "")
+                pos = e + 1
+                return line
+            end,
+            read = function()
+                local byte = s:byte(pos)
+                pos = pos + 1
+                return byte or -1
+            end,
+            available = function() return #s - pos + 1 end,
+            skip = function(_, n) pos = pos + n; return n end,
+            transferTo = function(_, out) out:write(s); return #s end,
+            close = function() end,
+        }
+    end
+    local function writer(path, _, append)
+        if d.writeFails or path == d.block then return nil end
+        d.writes[path] = (d.writes[path] or 0) + 1
+        if not append or not d.files[path] then d.files[path] = "" end
+        return { write = function(_, s)
+            if path == d.truncate then s = s:sub(1, d.limit or 4) end
+            d.files[path] = d.files[path] .. s
+            if d.afterWrite then d.afterWrite(path) end
+        end, close = function() end }
+    end
+    -- compat-4222: Stable 後刪舊 API 替身，保留雙根與回退。
+    if not modern then
+        getModStorage = nil
+        getFileReader, getFileInput, getFileWriter = reader, reader, writer
+        function cacheFileExists(path) return d.files[path] ~= nil end
+        return d
+    end
+    getFileReader, getFileInput, getFileWriter, cacheFileExists = nil, nil, nil, nil
+    function getCallingModId() return "MinidoracatMiniMapWatchFor42" end
+    function getMyDocumentFolder() return "/cache" end
+    function fileExists(path)
+        local name = path:match("^/cache/mod_storage/minidoracatminimapwatchfor42/(.+)$")
+        if name then return d.files[name] ~= nil end
+        return d.old[assert(path:match("^/cache/Lua/(.+)$"))] ~= nil
+    end
+    local store = {}
+    function store:exists(path) if not d.unknown then return text(path) ~= nil end end
+    function store:reader(path) return reader(path) end
+    store.dataInput = store.reader
+    function store:writer(path) return writer(path, true, false) end
+    store.dataOutput = store.writer
+    function store:appender(path) return writer(path, true, true) end
+    function getModStorage() return store end
+    return d
+end
+
 function getTimestampMs() return F.now end
 function isClient() return F.mode == "client" end
 function isServer() return F.mode == "server" end

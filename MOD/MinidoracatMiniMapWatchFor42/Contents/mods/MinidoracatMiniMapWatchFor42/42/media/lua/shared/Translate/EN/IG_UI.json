@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Applied (settings version %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "You don't have permission to change server settings.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Another admin just changed the settings. The current settings were reloaded and your changes were not applied.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Couldn't write the server settings file, so nothing was applied.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Save not confirmed. Check the server log before retrying.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "Server rejected: %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Click a rule in the list to edit it here.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "No battery needed: the watch never runs out",

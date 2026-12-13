@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "已应用（设置版本 %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "你没有修改服务器设置的权限。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "其他管理员刚修改过设置：已重新读取当前设置，你的修改没有应用。",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "无法写入服务器设置文件，没有应用。",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "无法确认写入。请先查看服务器日志，再决定是否重试。",
     "IGUI_MinidoracatWatch_Admin_Rejected": "服务器拒绝：%1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "点列表里的一条规则在这里修改。",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "不需要电池：地图手表不会没电",

@@ -399,7 +399,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [h3]套用修改[/h3]
 [list]
 [*] 按[b]「檢查並套用」[/b]會另開一個視窗，依分類列出這次會改變的所有項目（原本→改成），項目多時可以捲動；改了租金、幣別或租期會提醒。按「返回修改」回到設定視窗。
-[*] [b]要填原因才會套用[/b]：原因空白時，原因欄會標出來。原因與改變的項目寫進 admin-audit.log（和伺服器設定檔同一個資料夾），伺服器 log 也記一筆。
+[*] [b]要填原因才會套用[/b]：原因空白時，原因欄會標出來。admin-audit.log 先記下申請原因與修改項目，伺服器 log 也記一筆。REQUEST 不是套用成功的證明。
 [*] 伺服器收到修改時，會再檢查一次權限。
 [*] [b]兩位管理員同時修改[/b]：後送出的那位會被擋下並重新讀取目前的設定，不會蓋掉先送出的修改。直接改設定檔也算一次修改。
 [/list]
@@ -410,7 +410,10 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [/list]
 === ⚙️ 伺服器設定檔
 [list]
-[*] [b]位置[/b]：Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json（單人是 sp_存檔名稱）
+[*] [b]42.23[/b]：Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json
+[*] [b]42.22.2[/b]：Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json（兩版單人都用 sp_存檔名稱）
+[*] [b]升級後[/b]：只改伺服器 log 顯示的檔案。沒有新設定檔就讀舊檔；從視窗儲存清單後改用新檔。只改沙盒不會搬清單。稽核會先核對並接續舊紀錄再追加。
+[*] [b]無法確認寫入或要降版時[/b]：不要重送或刪新檔。停服並分開備份兩處（含 .state.txt），核對設定、server-settings.prev.json 和兩邊的稽核紀錄。只將確認過的一套放在目標版本位置，衝突副本另存；重開後確認路徑和設定。
 [*] [b]沒有檔案時[/b]：自動寫一份預設（13 條掉落規則）。
 [*] [b]生效時間[/b]：改檔後 10 秒內生效，不必重開伺服器。
 [*] [b]寫錯時[/b]：檔案不是合法 JSON，或任何一條規則不合法時，整份規則不採用，保留上一份有效的；伺服器 log 會寫出是第幾條、哪裡不對。

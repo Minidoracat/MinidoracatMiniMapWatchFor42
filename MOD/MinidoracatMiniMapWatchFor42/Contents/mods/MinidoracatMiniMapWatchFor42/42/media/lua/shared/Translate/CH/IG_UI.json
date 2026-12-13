@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "已套用（設定版本 %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "你沒有修改伺服器設定的權限。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "其他管理員剛改過設定：已重新讀取目前的設定，你的修改沒有套用。",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "伺服器設定檔寫不進去，沒有套用。",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "無法確認寫入。請先查看伺服器紀錄，再決定是否重試。",
     "IGUI_MinidoracatWatch_Admin_Rejected": "伺服器拒絕：%1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "點清單裡的一條規則在這裡修改。",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "不需要電池：地圖手錶不會沒電",

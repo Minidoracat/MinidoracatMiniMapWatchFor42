@@ -323,18 +323,7 @@ check(W.lightItem(lia) == nil and lia:getAttachedItem(W.LIGHT_LOC) == nil and F.
     "沒電：一秒內自動熄燈、刪除光源")
 
 F.print("情境十：取得方式 → 第一次翻找殭屍屍體時依預設規則放物品（缺檔寫預設）；嗶嗶腕機切螢幕經伺服器廣播")
-local files = {}
-function getFileReader(path)
-    local text = files[path]
-    if not text then return nil end
-    local done = false
-    return { readLine = function() if done then return nil end; done = true; return text end, close = function() end }
-end
-function cacheFileExists(path) return files[path] ~= nil end
-function getFileWriter(path)
-    local buf = {}
-    return { write = function(_, s) buf[#buf + 1] = s end, close = function() files[path] = table.concat(buf):gsub("\n", " ") end }
-end
+local files = F.files(true).files
 function getServerName() return "servertest" end
 function ZombRand() return 0 end -- 每一擲都中：上限決定掉幾件
 F.load("server/MinidoracatWatch_Config.lua")
@@ -455,20 +444,7 @@ check(capped and capped < charged and W.charge(gw) == nil and outBat
 SandboxVars.MinidoracatWatch.ChargeCar, SandboxVars.MinidoracatWatch.ChargeHouse = nil, nil
 
 F.print("情境十三：管理員設定（Phase 4）→ 管理員讀到設定、改第三方模組耗電並寫檔、廣播清單；一般玩家偽造指令被拒；舊版本被擋")
-local files = {}
-function getFileReader(path)
-    local text = files[path]
-    if text == nil then return nil end
-    local i, lines = 0, {}
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
-    return { readLine = function() i = i + 1; return lines[i] end, close = function() end }
-end
-function cacheFileExists(path) return files[path] ~= nil end
-function getFileWriter(path, create, append)
-    local buf = {}
-    return { write = function(_, s) buf[#buf + 1] = s end,
-        close = function() files[path] = ((append and files[path]) or "") .. table.concat(buf):gsub("\n$", "") end }
-end
+F.files(true)
 function getServerName() return "smoke" end
 Capability = { SandboxOptions = "SandboxOptions" }
 F.load("server/MinidoracatWatch_Admin.lua")

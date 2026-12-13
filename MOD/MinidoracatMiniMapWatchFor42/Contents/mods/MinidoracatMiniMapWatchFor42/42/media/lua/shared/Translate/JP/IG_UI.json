@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "適用しました（設定バージョン %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "サーバー設定を変更する権限がありません。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "他の管理者が設定を変更したばかりです：現在の設定を読み込み直しました。あなたの変更は適用されていません。",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "サーバー設定ファイルに書き込めなかったため、適用されていません。",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "保存を確認できません。再試行する前にサーバーログを確認してください。",
     "IGUI_MinidoracatWatch_Admin_Rejected": "サーバーが拒否しました：%1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "ルールをクリックするとここで編集できます。",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "電池不要：マップウォッチは電池切れになりません",

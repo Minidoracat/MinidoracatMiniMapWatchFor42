@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Angewendet (Einstellungsversion %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Du hast keine Berechtigung, Servereinstellungen zu ändern.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Ein anderer Admin hat die Einstellungen gerade geändert. Die aktuellen Einstellungen wurden neu geladen und deine Änderungen nicht angewendet.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Die Servereinstellungsdatei konnte nicht geschrieben werden, daher wurde nichts angewendet.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Speichern nicht bestätigt. Prüfe vor einem erneuten Versuch das Serverprotokoll.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "Vom Server abgelehnt: %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Klicke eine Regel an, um sie hier zu bearbeiten.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "Keine Batterie nötig: Die Uhr geht nie aus",

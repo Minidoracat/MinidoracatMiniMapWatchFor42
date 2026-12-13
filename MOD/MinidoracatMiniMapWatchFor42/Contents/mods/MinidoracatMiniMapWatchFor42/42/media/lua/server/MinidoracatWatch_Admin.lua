@@ -6,7 +6,7 @@
 --     版本＝Cfg.revision（設定檔內容換了就 +1，含手改檔與視窗寫回），請求帶 expected，不同就拒絕（兩位管理員同時改，
 --     後送出的不會蓋掉先送出的；照車輛管理 PaidSlots 管理員 SET 的 expectedRevision）；
 --     清單逐區段驗證（Cfg.save：任一區段不合格整筆不動），寫檔讀回比對成功才換值；
---     每次套用都要原因，連同「原本 → 改成」寫進同資料夾的 admin-audit.log 與 console。
+--     先寫申請與原因，確認稽核接續後才寫清單。申請不代表後續清單或原版沙盒已經落盤。
 --   - 沙盒數值由客戶端在 adminResult 成功之後自己送（SandboxOptions:sendToServer；伺服器 Java 端只收有
 --     SandboxOptions 權限的連線，PacketTypes.java:421、:301-311；收到後 toLua、存 <伺服器名>_SandboxVars.lua、
 --     廣播給所有連線，GameServer.java:1710-1726）。沙盒這一半也算一次套用：版本照樣 +1，另一位管理員的舊畫面會被擋。
@@ -208,19 +208,10 @@ local function stamp()
 end
 
 function A.audit(name, rev, reason, changes)
-    local lines = { "[" .. stamp() .. "] " .. name .. " (revision " .. rev .. "): " .. reason }
+    local lines = { "[REQUEST " .. stamp() .. "] " .. name .. " (revision " .. rev .. "): " .. reason }
     for _, c in ipairs(changes) do lines[#lines + 1] = "  - " .. c end
-    local text = table.concat(lines, "\n") .. "\n"
-    local path = Cfg.folder() .. A.AUDIT_FILE
-    local ok = pcall(function()
-        local w = getFileWriter(path, true, true) -- 第三參數＝附加（LuaManager.java getFileWriter）
-        if w == nil then error("no writer") end
-        w:write(text)
-        w:close()
-    end)
-    W.log("admin settings changed by " .. name .. " (revision " .. rev .. ", " .. #changes .. " changes): " .. reason)
-    if not ok then W.log("admin audit log could not be written: Zomboid/Lua/" .. path) end
-    return ok
+    W.log("admin settings request by " .. name .. " (revision " .. rev .. ", " .. #changes .. " changes): " .. reason)
+    return Cfg.appendAudit(table.concat(lines, "\n"))
 end
 
 -- ===== 單人設定（2026-10-22 使用者裁定）=====
@@ -239,15 +230,17 @@ function A.applySolo(isNewGame)
         local name = "MinidoracatWatch." .. e.key
         local o = opts:getOptionByName(name)
         if o and o:getValue() == e.mp then
-            opts:set(name, e.sp)
             keys[#keys + 1] = e.key
             lines[#lines + 1] = e.key .. ": " .. tostring(e.mp) .. " -> " .. tostring(e.sp)
         end
     end
-    if #keys == 0 then return end
+    if #keys == 0 or not A.audit("single-player", Cfg.revision, "single-player defaults on first load", lines) then return end
+    local i = 1
+    for _, e in ipairs(W.SOLO_PROFILE) do
+        if e.key == keys[i] then opts:set("MinidoracatWatch." .. e.key, e.sp); i = i + 1 end
+    end
     opts:toLua()
     W.soloApplied = keys -- 用戶端進遊戲後跳一次 Toast（client/MinidoracatWatch_Client.lua）
-    A.audit("single-player", Cfg.revision, "single-player defaults on first load", lines)
 end
 Events.OnInitGlobalModData.Add(A.applySolo)
 
@@ -280,9 +273,13 @@ function A.apply(player, args)
     end
     if not any and (tonumber(args.sandbox) or 0) <= 0 then return { ok = false, code = "bad_request" } end
     Cfg.poll() -- 剛手改過的檔案先算進版本
+    if not Cfg.writable then return { ok = false, code = "write_failed", rev = Cfg.revision } end
     if args.expected ~= Cfg.revision then return { ok = false, code = "conflict", rev = Cfg.revision } end
+    local function recordRequest()
+        return A.audit(name, Cfg.revision + 1, reason, changes)
+    end
     if any then
-        local ok, problems = Cfg.save(lists)
+        local ok, problems = Cfg.save(lists, recordRequest)
         if not ok then
             local code = problems[1] == "write_failed" and "write_failed" or "invalid"
             local out = {}
@@ -291,15 +288,15 @@ function A.apply(player, args)
             return { ok = false, code = code, problems = out, rev = Cfg.revision }
         end
     else
+        if not recordRequest() then return { ok = false, code = "write_failed", rev = Cfg.revision } end
         Cfg.bump() -- 只改沙盒：一樣換版本，擋住另一位管理員的舊畫面
     end
-    A.audit(name, Cfg.revision, reason, changes)
     return { ok = true, rev = Cfg.revision }
 end
 
 -- ===== 指令（MP）=====
 -- OnClientCommand 的 player 是伺服器用連線反查的（LuaManager.java:8940），payload 指定不了別人。
--- 節流同 MinidoracatWatch_Server.lua：每位玩家 250 ms 一次（清單補要另一條）。
+-- 每人每種指令 250 ms 一次；衝突後視窗立刻要新狀態，SET 不可吞掉這個 GET。
 local MIN_INTERVAL_MS = 250
 local lastAt = {}
 local function throttled(key, now)
@@ -318,7 +315,7 @@ function A.onClientCommand(module, command, player, args)
         return
     end
     if command ~= A.CMD_GET and command ~= A.CMD_SET then return end
-    if throttled(key .. ":a", now) then return end
+    if throttled(key .. ":" .. command, now) then return end
     local to = player:getUsername()
     if command == A.CMD_GET then
         if not W.isSettingsAdmin(player) then

@@ -399,7 +399,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [h3]Applying changes[/h3]
 [list]
 [*] [b]Review & Apply[/b] opens a separate window listing every change, grouped by page (old → new), scrolling when there are many, and warns about rent, currency or period changes. "Back to Editing" returns to the settings window.
-[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The reason and changes go to admin-audit.log next to the server settings file, plus the server log.
+[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The server logs the request first. REQUEST entries in admin-audit.log record the reason and proposed changes, not proof that they took effect.
 [*] The server re-checks permission.
 [*] [b]Two admins at once[/b]: the later one is blocked and reloads the current settings, so the first change isn't overwritten. Editing the file directly also counts as a change.
 [/list]
@@ -410,7 +410,10 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 === ⚙️ Server settings file
 [list]
-[*] [b]Location[/b]: Zomboid/Lua/MinidoracatWatch/server name/server-settings.json (sp_save name in single player)
+[*] [b]42.23[/b]: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/server name/server-settings.json
+[*] [b]42.22.2[/b]: Zomboid/Lua/MinidoracatWatch/server name/server-settings.json (sp_save name in single player on both versions)
+[*] [b]After upgrading[/b]: edit only the path shown in the server log. If the new file is absent, the old one remains active until you save a list in the window. Sandbox-only changes do not move the lists. Audit history is preserved and checked separately before new entries are appended.
+[*] [b]Unconfirmed save or downgrade[/b]: do not retry or delete the new file. Stop the server and back up both folders separately, including .state.txt files. Compare the settings, server-settings.prev.json and both audit histories. Keep one verified set in the target location and archive conflicts elsewhere. Restart and verify the active path and settings.
 [*] [b]Missing file[/b]: a default with 13 drop rules is written.
 [*] [b]Applies[/b]: within 10 seconds, no restart.
 [*] [b]Invalid file[/b]: if the JSON or any rule is invalid, the whole rule list is rejected and the last valid one kept; the server log names the rule and the problem.

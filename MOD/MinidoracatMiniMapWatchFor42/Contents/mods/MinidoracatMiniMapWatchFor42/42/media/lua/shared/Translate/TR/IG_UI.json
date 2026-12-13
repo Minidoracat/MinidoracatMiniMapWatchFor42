@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Uygulandı (ayar sürümü %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Sunucu ayarlarını değiştirme yetkiniz yok.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Başka bir yönetici ayarları az önce değiştirdi. Güncel ayarlar yeniden yüklendi ve değişiklikleriniz uygulanmadı.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Sunucu ayar dosyası yazılamadı, bu yüzden hiçbir şey uygulanmadı.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Kayıt doğrulanamadı. Tekrar denemeden önce sunucu günlüğüne bakın.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "Sunucu reddetti: %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Düzenlemek için bir kurala tıklayın.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "Pil gerekmez: saatin enerjisi hiç bitmez",

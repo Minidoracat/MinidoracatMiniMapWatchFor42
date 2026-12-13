@@ -41,24 +41,9 @@ function getItemNameFromFullType(t)
     return TR["ItemName_" .. t] or TR["ItemName_MinidoracatWatch." .. tostring(short)] or t
 end
 
--- ===== 假檔案系統（getFileWriter 第三參數＝附加）=====
-local FS = {}
-local writeFails = false
-function getFileReader(path)
-    local text = FS[path]
-    if text == nil then return nil end
-    local lines = {}
-    for line in (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
-    local i = 0
-    return { readLine = function() i = i + 1; return lines[i] end, close = function() end }
-end
-function cacheFileExists(path) return FS[path] ~= nil end
-function getFileWriter(path, create, append)
-    if writeFails then return nil end
-    local buf = {}
-    return { write = function(_, s) buf[#buf + 1] = s end,
-        close = function() FS[path] = (append and FS[path] or "") .. table.concat(buf) end }
-end
+-- compat-4222: Stable 後切到私有根，保留管理員行為與失敗斷言。
+local disk = F.files(false)
+local FS = disk.files
 function getServerName() return "servertest" end
 function getWorld() return { getWorld = function() return "Muldraugh, KY" end } end
 
@@ -488,9 +473,9 @@ do
     r = A.apply(admin, req({ moduleDrains = { weather = 10 }, zombieDrops = { { group = "army", item = "nope", chance = 1 } } }))
     check(r.code == "invalid" and Cfg.get("moduleDrains").weather == nil,
         "invalid: one bad section rejects the whole request (valid section not applied)")
-    writeFails = true
+    disk.writeFails = true
     r = A.apply(admin, req({ moduleDrains = { weather = 10 } }))
-    writeFails = false
+    disk.writeFails = false
     check(r.code == "write_failed" and Cfg.get("moduleDrains").weather == nil, "write failure: nothing applied")
 end
 
@@ -1278,6 +1263,7 @@ do
     local function load(isNew, seen)
         F.globalModData[W.SEEN_TABLE] = seen and {} or nil
         W.soloApplied, FS[AUDIT], toLuaCalls = nil, nil, 0
+        FS[AUDIT .. ".state.txt"] = nil
         F.fire("OnInitGlobalModData", isNew)
     end
     local bad = {}

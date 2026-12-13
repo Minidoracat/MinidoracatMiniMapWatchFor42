@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Zastosowano (wersja ustawień %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Nie masz uprawnień do zmiany ustawień serwera.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Inny administrator właśnie zmienił ustawienia. Bieżące ustawienia zostały wczytane ponownie, a twoje zmiany nie zostały zastosowane.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Nie udało się zapisać pliku ustawień serwera, więc nic nie zostało zastosowane.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Nie potwierdzono zapisu. Sprawdź dziennik serwera przed ponowną próbą.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "Serwer odrzucił: %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Kliknij regułę na liście, aby edytować ją tutaj.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "Bateria niepotrzebna: zegarek nigdy się nie rozładowuje",

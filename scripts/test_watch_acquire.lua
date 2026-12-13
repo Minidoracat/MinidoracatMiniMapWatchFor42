@@ -16,23 +16,9 @@ local function readFile(p)
     return s
 end
 
--- ===== 假檔案系統（getFileReader／getFileWriter 的路徑相對 Zomboid/Lua；readLine 去掉行尾）=====
-local FS, unreadable = {}, {}
-local writeFails = false
-function getFileReader(path)
-    local text = FS[path]
-    if text == nil or unreadable[path] then return nil end
-    local lines = {}
-    for line in (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
-    local i = 0
-    return { readLine = function() i = i + 1; return lines[i] end, close = function() end }
-end
-function cacheFileExists(path) return FS[path] ~= nil end
-function getFileWriter(path)
-    if writeFails then return nil end
-    local buf = {}
-    return { write = function(_, s) buf[#buf + 1] = s end, close = function() FS[path] = table.concat(buf) end }
-end
+-- compat-4222: Stable 後切到私有根，保留取得方式與熱重載斷言。
+local disk = F.files(false)
+local FS, unreadable = disk.files, disk.unreadable
 function getServerName() return "servertest" end
 function getWorld() return { getWorld = function() return "Muldraugh, KY" end } end
 
@@ -181,7 +167,7 @@ check(D.parse({}) and #D.parse({}) == 0, "空清單合法（等於不掉落）")
 
 -- ===== 伺服器設定檔 =====
 local PATH = "MinidoracatWatch/servertest/server-settings.json"
-check(Cfg.path() == PATH, "dedicated：Zomboid/Lua/MinidoracatWatch/伺服器名/server-settings.json")
+check(Cfg.path() == PATH, "dedicated：兩版共用相對路徑 MinidoracatWatch/伺服器名/server-settings.json")
 F.mode = "sp"
 check(Cfg.path() == "MinidoracatWatch/sp_Muldraugh__KY/server-settings.json", "單機：sp_存檔名（非英數換底線）")
 F.mode = "server"
@@ -234,13 +220,13 @@ Cfg.section("testDrain", {
 setFile('{ "zombieDrops": [ { "group": "all", "item": "battery", "chance": 7 } ], "testDrain": { "a": "x" } }')
 check(Cfg.get("zombieDrops")[1].chance == 7 and Cfg.get("testDrain").a == 10 and logged("testDrain: a must be a number"),
     "新區段壞掉：只有它保留上一份，掉落規則照常套用")
-FS[PATH] = nil
-writeFails = true
+FS[PATH], FS[PATH .. ".state.txt"] = nil, nil
+disk.writeFails = true
 F.now = F.now + Cfg.POLL_MS
 F.reset()
 Cfg.tick()
 check(logged("could not be written") and Cfg.get("zombieDrops")[1].chance == 7, "寫不進去：log、沿用記憶體裡的設定")
-writeFails = false
+disk.writeFails = false
 
 -- ===== OnFillContainer =====
 FS[PATH] = '{ "zombieDrops": [ { "group": "survivalist", "item": "watch:crt", "chance": 100 }, { "group": "all", "item": "battery", "chance": 100 } ] }'

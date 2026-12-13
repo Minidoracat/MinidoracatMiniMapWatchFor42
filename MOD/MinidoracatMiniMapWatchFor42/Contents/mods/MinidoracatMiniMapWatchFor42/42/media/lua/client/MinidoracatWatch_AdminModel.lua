@@ -732,7 +732,8 @@ end
 
 -- 套用沙盒（伺服器 adminResult 成功之後）：
 --   MP：照原版沙盒介面（ISServerSandboxOptionsUI.lua:762-771）複製一份、改值、sendToServer；伺服器 Java 端驗權限、
---       toLua、存 <伺服器名>_SandboxVars.lua、廣播給所有連線（GameServer.java:1710-1726，客戶端 load＋toLua＝GameClient.java:2772-2779）。
+--       toLua、存 <伺服器名>_SandboxVars.lua、廣播給所有連線（42.23 RC4：GameServer.java:1614-1632、GameClient.java:2474-2482）。
+--       這是原版封包，不讀寫 MOD 私檔；清單或稽核未確認時，onResult 不會走到這裡。
 --   單機：直接 set 原生選項再 toLua（SandboxOptions.java:279-285）讓 SandboxVars 立刻跟上；存檔時寫進 map_sand.bin
 --       （GameWindow.save，GameWindow.java:1032-1040）。
 function M.applySandbox(changes)

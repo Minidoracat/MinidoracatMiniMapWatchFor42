@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Aplicado (versión de ajustes %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "No tienes permiso para cambiar los ajustes del servidor.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Otro administrador acaba de cambiar los ajustes. Se recargaron los ajustes actuales y tus cambios no se aplicaron.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "No se pudo escribir el archivo de ajustes del servidor, así que no se aplicó nada.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "No se pudo confirmar el guardado. Revisa el registro del servidor antes de volver a intentarlo.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "El servidor lo rechazó: %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Haz clic en una regla para editarla aquí.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "No necesita pila: el reloj nunca se agota",

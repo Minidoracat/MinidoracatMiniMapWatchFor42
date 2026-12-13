@@ -207,7 +207,7 @@
     "Sandbox_MinidoracatWatch_AllowCraft": "Üretime izin ver",
     "Sandbox_MinidoracatWatch_AllowCraft_tooltip": "ValuTech Harita Saati ile Rehber, İletişim ve Işık Modülleri orijinal parçalardan yapılabilir (tornavida gerekir; Elektrikçilik seviyesi ayrı bir seçenektir).",
     "Sandbox_MinidoracatWatch_ZombieDrops": "Zombiler harita saati eşyaları taşır",
-    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Bir ceset ilk kez arandığında sunucu ayar dosyasındaki düşürme kurallarına göre eşya eklenir (varsayılan olarak 13 kural, zombinin kıyafetine göre gruplanmış). Daha önce aranmış cesetler etkilenmez.\nKural dosyası: Zomboid/Lua/MinidoracatWatch/sunucu adı/server-settings.json (tek oyunculuda sp_save adı); eksikse varsayılan bir dosya yazılır.",
+    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Bir ceset ilk kez arandığında sunucu ayar dosyasındaki düşürme kurallarına göre eşya eklenir (varsayılan olarak 13 kural, zombinin kıyafetine göre gruplanmış). Daha önce aranmış cesetler etkilenmez.\nKural dosyası:\n42.23+: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/sunucu adı/server-settings.json\n42.22.2: Zomboid/Lua/MinidoracatWatch/sunucu adı/server-settings.json (tek oyunculuda sp_save adı); eksikse varsayılan bir dosya yazılır.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Zombi başına en fazla düşürme",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Bir zombi birden çok kurala uyduğunda ihtimaller sırayla denenir ve bu kadar eşya düştüğünde durur.",
     "Sandbox_MinidoracatWatch_ZombiePreload": "Modüllü düşen saatler (%%)",

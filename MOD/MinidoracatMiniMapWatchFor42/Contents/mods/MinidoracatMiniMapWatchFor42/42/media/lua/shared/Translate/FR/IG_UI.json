@@ -538,7 +538,7 @@
     "IGUI_MinidoracatWatch_Admin_Applied": "Appliqué (version des réglages %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Vous n'avez pas la permission de modifier les réglages du serveur.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Un autre admin vient de modifier les réglages. Les réglages actuels ont été rechargés et vos modifications n'ont pas été appliquées.",
-    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Impossible d'écrire le fichier de réglages du serveur, rien n'a donc été appliqué.",
+    "IGUI_MinidoracatWatch_Admin_WriteFailed": "Enregistrement non confirmé. Consultez le journal du serveur avant de réessayer.",
     "IGUI_MinidoracatWatch_Admin_Rejected": "Refusé par le serveur : %1",
     "IGUI_MinidoracatWatch_Admin_EditHint": "Cliquez sur une règle pour la modifier ici.",
     "IGUI_MinidoracatWatch_Status_NoBatteryNeeded": "Aucune pile requise : la montre ne s'épuise jamais",
