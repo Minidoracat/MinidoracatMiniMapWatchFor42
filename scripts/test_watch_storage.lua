@@ -6,10 +6,10 @@ local config, audit = dir .. "server-settings.json", dir .. "admin-audit.log"
 local history = "[before] host (revision 4): A\r\n  - 測試\r\n[before] host (revision 5): B\n"
 local function json(n) return '{"moduleDrains":{"weather":' .. n .. '},"zombieDrops":[]}' end
 local F, disk, W, C, A, boss
-local function boot(prior, modern)
+local function boot(prior)
     MinidoracatWatchCore, MinidoracatWatchAPI = nil, nil
     F = dofile("scripts/lib_watch_fakes.lua")
-    disk = F.files(modern ~= false)
+    disk = F.files()
     if prior then disk.files, disk.old = prior.files, prior.old end
     function getServerName() return "storage" end
     Capability = { SandboxOptions = "SandboxOptions" }
@@ -91,12 +91,19 @@ for _, line in ipairs(F.logs) do
 end
 check(told, "dual histories: log names the old file to move out")
 -- 裁定 A：管理員停服、把舊稽核移到兩根之外，重開後在新根續寫，不碰移出的舊檔。
-local kept, private = disk.old[audit], disk.files[audit]
+local private = disk.files[audit]
 disk.old[audit] = nil
 boot(disk)
 A.state()
 check(A.apply(boss, request(8, "after manual move")).ok and disk.files[audit]:sub(1, #private) == private
-    and disk.files[audit]:find("after manual move", 1, true) and kept == history, "after moving the old log out: continue the new log")
+    and disk.files[audit]:find("after manual move", 1, true), "after moving the old log out: continue the new log")
+check(not disk.files[dir .. "admin-audit.legacy.log"] and disk.files[audit .. ".state.txt"]
+    == "ready mod_storage/minidoracatminimapwatchfor42/" .. #disk.files[audit] .. "\n", "after moving out: no legacy copy, ready marker with the new length")
+local continued = disk.files[audit]
+boot(disk)
+A.state()
+check(A.apply(boss, request(9, "after restart")).ok and disk.files[audit]:sub(1, #continued) == continued
+    and disk.files[audit]:find("after restart", 1, true), "after moving out: restart keeps appending to the new log")
 boot()
 disk.unknown = true
 A.state()
