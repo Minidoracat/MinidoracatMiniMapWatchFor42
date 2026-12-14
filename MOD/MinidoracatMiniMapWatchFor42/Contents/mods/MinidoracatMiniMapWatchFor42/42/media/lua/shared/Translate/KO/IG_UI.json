@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "지도 시계",
-    "IGUI_MinidoracatWatch_WhatsNew": "지도 시계 패널 개편: 각 슬롯에 장착된 모듈이 표시되고, 빈 슬롯은 목록에서 골라 장착합니다. 잠금 해제 카드는 사용 전에 확인합니다.",
+    "IGUI_MinidoracatWatch_WhatsNew": "슬롯 대여 조건이 바뀌면 요금이 같아도 다시 확인해야 결제됩니다.",
     "IGUI_MinidoracatWatch_Open": "지도 시계 열기",
     "IGUI_MinidoracatWatch_InsertBattery": "건전지 넣기",
     "IGUI_MinidoracatWatch_ReplaceBattery": "건전지 교체",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "삭제된 드롭 규칙: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "대여료, 화폐 또는 기간이 바뀌었습니다: 자동 갱신을 켠 플레이어는 자동 갱신이 일시 중지되며, 다시 수락해야 결제됩니다.",
     "IGUI_MinidoracatWatch_Admin_Sending": "전송 중...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "설정 적용 여부를 확인할 수 없습니다. 설정을 다시 열어 확인하세요.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "잠시 후 다시 시도해 주세요.",
     "IGUI_MinidoracatWatch_Admin_Applied": "적용했습니다(설정 버전 %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "서버 설정을 변경할 권한이 없습니다.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "다른 관리자가 방금 설정을 변경했습니다. 현재 설정을 다시 불러왔으며, 내 변경 사항은 적용되지 않았습니다.",

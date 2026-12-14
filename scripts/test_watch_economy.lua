@@ -497,7 +497,7 @@ fresh()
 check(btn(P.ui(me, nil, ext), "pay")[3] == false, "報價中：付款鈕停用（防連點）")
 -- 價格剛變更：報價金額不同 → 不付款、提示
 CE.cb({ ok = true, quote = { id = "q1", orderId = "q1", amount = 450, currency = "survivor", termsRevision = 6 } })
-check(count("purchase") == 0 and P.sheet.notice == true, "報價和確認頁不同（價格剛變更）：不付款")
+check(count("purchase") == 0 and P.sheet.notice, "報價和確認頁不同（價格剛變更）：不付款")
 fresh()
 check(P.ui(me, nil, ext).sheet.notice == "IGUI_MinidoracatWatch_PayPriceChanged", "確認頁提示價格剛變更")
 -- 伺服器沒回應（付款）：鎖住、只查原訂單
@@ -572,6 +572,74 @@ CE.refuse = nil
 P.press("cancel", me, ext)
 check(P.sheet == nil, "取消：關確認頁")
 
+-- 同價同幣別也不能沿用更改前的付款確認；沒有方案版本時不能推定兩次相同。
+do
+    local pid = "watch_ext"
+    local function state(field, revision)
+        local snapshot = env(pid, ent(0, {}))
+        if field then snapshot.plan[field] = snapshot.plan[field] + 1 end
+        snapshot.plan.revision = revision
+        CE.states[pid] = snapshot
+        fresh()
+    end
+    local function quote(rev)
+        return { ok = true, quote = { id = "rent", orderId = "rent", amount = 60, currency = "survivor", termsRevision = rev } }
+    end
+    for _, field in ipairs({ "rentalDays", "graceHours" }) do
+        local paid, asked = count("purchase"), count("quote")
+        state(nil, 5)
+        P.press("rent", me, ext)
+        P.press("sheetAuto", me, ext)
+        state(field, 6)
+        P.press("pay", me, ext)
+        P.press("pay", me, ext)
+        check(count("quote") == asked and count("purchase") == paid and P.ui(me, nil, ext).sheet.notice == "err:stale_terms"
+            and not P.sheet.auto, field .. ": changed before click; no quote or silent auto-renew consent")
+        P.press("pay", me, ext)
+        local old = CE.cb
+        state(nil, 7)
+        old(quote(7))
+        check(count("purchase") == paid and not P.busy[pid] and P.ui(me, nil, ext).sheet.notice == "err:stale_terms",
+            field .. ": changed between confirmation and quote; no charge")
+        P.press("pay", me, ext)
+        old(quote(7))
+        check(P.busy[pid] == "quote" and count("purchase") == paid, "old reply cannot consume a new confirmation")
+        local reply = CE.cb
+        reply(quote(7))
+        reply(quote(7))
+        P.press("pay", me, ext)
+        check(P.busy[pid] == "purchase" and count("purchase") == paid + 1, "unchanged re-confirmation pays once")
+        CE.cb({ ok = true })
+    end
+    state(nil, 5)
+    P.press("rent", me, ext)
+    P.press("sheetAuto", me, ext)
+    P.press("pay", me, ext)
+    CE.cb(quote(5))
+    state("graceHours", 6)
+    CE.cb({ ok = false, error = "stale_terms" })
+    local retry = P.ui(me, nil, ext).sheet
+    check(retry.notice == "err:stale_terms" and not retry.auto.on and not P.orders[pid], "purchase rejected: require new terms and clear consent")
+    local purchases = count("purchase")
+    P.press("pay", me, ext)
+    CE.cb(quote(6))
+    check(count("purchase") == purchases + 1 and P.busy[pid] == "purchase", "one fresh confirmation after server rejection")
+    CE.cb({ ok = true })
+    local paid = count("purchase")
+    state(nil, 5)
+    P.press("rent", me, ext)
+    P.press("pay", me, ext)
+    CE.cb(quote(nil))
+    check(count("purchase") == paid and not P.busy[pid], "no charge with a missing quote revision")
+    P.press("cancel", me, ext)
+    state(nil, nil)
+    local asked = count("quote")
+    P.press("rent", me, ext)
+    P.press("pay", me, ext)
+    check(count("quote") == asked, "no quote with a missing displayed revision")
+    P.press("cancel", me, ext)
+end
+
 -- 租用中（有效）：剩餘、自動續租、續租、D5 買斷停用
 W.clientPay.alice = { ext = true }
 local live = rental("active", F.now + 3 * 24 * HOUR + 6 * HOUR, { autoRenew = true, autoRenewState = "on",
@@ -597,6 +665,21 @@ a = lastSent("auto")
 check(a.enabled == true and a.terms == 5 and a.rental == "o1", "同意新條款：以目前方案版本送同意")
 CE.cb({ ok = true })
 CE.states.watch_ext.plan.rentalPrice = 60
+do
+    local autoCount = count("auto")
+    fresh()
+    P.press("agree", me, ext)
+    CE.states.watch_ext.plan.revision = 6
+    CE.states.watch_ext.plan.graceHours = 25
+    fresh()
+    P.ui(me, nil, ext)
+    P.press("pay", me, ext)
+    check(count("auto") == autoCount and P.ui(me, nil, ext).sheet.notice == "err:stale_terms",
+        "an open auto-renew sheet cannot silently adopt new terms")
+    P.press("pay", me, ext)
+    check(count("auto") == autoCount + 1 and lastSent("auto").terms == 6, "confirmed updated auto-renew terms are sent once")
+    CE.cb({ ok = true })
+end
 
 -- 到期、自動續租重試中（餘額不足）：停用、說還差多少與重試期限
 W.clientPay.alice = {}

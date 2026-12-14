@@ -310,7 +310,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [*] 多人伺服器裝了 Minidoracat Economy 時，在面板用 Economy 的錢買斷或租用。
 [*] [b]付款前確認[/b]：按買斷或租用後，面板右側列出金額與錢包餘額（不夠時寫還差多少）；按「付款」才扣錢，「取消」就不買。確認頁開著時不能拆裝模組。
 [*] [b]自動續租[/b]：伺服器允許時，租用的確認頁有「到期自動續租」勾選框；勾了會列出續租條款，到期就自動扣款再租一期，可以隨時取消。
-[*] [b]價格剛變更[/b]：確認頁開著時價格變了，會改成新價格並提醒，確認後再按一次「付款」。
+[*] [b]付款條件改變[/b]：確認頁開著或等待報價時，如果價格、幣別、每期天數或續租重試時間變了，這次不會扣款。即使價格沒變，也要看過新條件再按「付款」。
 [*] 已買斷就不能再租。
 [*] 租用中想買斷，要先關閉那張租約的自動續租。
 [*] 管理員可以讓經濟系統的槽位也接受解鎖卡（預設關）。
@@ -399,7 +399,9 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [h3]套用修改[/h3]
 [list]
 [*] 按[b]「檢查並套用」[/b]會另開一個視窗，依分類列出這次會改變的所有項目（原本→改成），項目多時可以捲動；改了租金、幣別或租期會提醒。按「返回修改」回到設定視窗。
-[*] [b]要填原因才會套用[/b]：原因空白時，原因欄會標出來。admin-audit.log 先記下申請原因與修改項目，伺服器 log 也記一筆。REQUEST 不是套用成功的證明。
+[*] 只調整殭屍掉落規則的順序時，也會列出調整前後的順位。
+[*] [b]要填原因才會套用[/b]：原因空白時，原因欄會標出來。伺服器會把申請原因與項目寫進設定檔旁的 admin-audit.log，並在伺服器日誌記一筆。這筆紀錄代表收到申請，不代表設定已生效。
+[*] 按「套用變更」後可以直接關窗。重新開啟會讀取伺服器上的設定。若未能確認結果，請先核對目前的值再決定是否重送。
 [*] 伺服器收到修改時，會再檢查一次權限。
 [*] [b]兩位管理員同時修改[/b]：後送出的那位會被擋下並重新讀取目前的設定，不會蓋掉先送出的修改。直接改設定檔也算一次修改。
 [/list]
@@ -410,9 +412,9 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [/list]
 === ⚙️ 伺服器設定檔
 [list]
-[*] [b]42.23[/b]：Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json
-[*] [b]42.22.2[/b]：Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json（兩版單人都用 sp_存檔名稱）
-[*] [b]升級後[/b]：只改伺服器 log 顯示的檔案。沒有新設定檔就讀舊檔；從視窗儲存清單後改用新檔。只改沙盒不會搬清單。稽核會先核對並接續舊紀錄再追加。
+[*] [b]位置[/b]：Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json（單人用 sp_存檔名稱）
+[*] [b]從 42.22.2 升級後[/b]：只改伺服器 log 顯示的檔案。新位置沒有設定檔時，照讀舊的 Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json；從視窗儲存清單後改用新檔。只改沙盒不會搬清單。稽核會先核對並接續舊紀錄再追加。
+[*] [b]伺服器 log 寫 admin audit blocked: both … exist without a migration record[/b]：在 42.23 用過前一版設定視窗時，新舊兩處都有 admin-audit.log，視窗會停止套用。停服，把 Zomboid/Lua/MinidoracatWatch/伺服器名稱/admin-audit.log 移到這兩個資料夾以外保存，再重開，之後的紀錄寫在新位置。
 [*] [b]無法確認寫入或要降版時[/b]：不要重送或刪新檔。停服並分開備份兩處（含 .state.txt），核對設定、server-settings.prev.json 和兩邊的稽核紀錄。只將確認過的一套放在目標版本位置，衝突副本另存；重開後確認路徑和設定。
 [*] [b]沒有檔案時[/b]：自動寫一份預設（13 條掉落規則）。
 [*] [b]生效時間[/b]：改檔後 10 秒內生效，不必重開伺服器。

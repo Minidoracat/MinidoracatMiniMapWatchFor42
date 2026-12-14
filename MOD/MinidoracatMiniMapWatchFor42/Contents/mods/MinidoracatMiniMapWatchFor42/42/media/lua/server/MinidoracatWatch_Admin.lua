@@ -210,8 +210,9 @@ end
 function A.audit(name, rev, reason, changes)
     local lines = { "[REQUEST " .. stamp() .. "] " .. name .. " (revision " .. rev .. "): " .. reason }
     for _, c in ipairs(changes) do lines[#lines + 1] = "  - " .. c end
+    if not Cfg.appendAudit(table.concat(lines, "\n")) then return false end
     W.log("admin settings request by " .. name .. " (revision " .. rev .. ", " .. #changes .. " changes): " .. reason)
-    return Cfg.appendAudit(table.concat(lines, "\n"))
+    return true
 end
 
 -- ===== 單人設定（2026-10-22 使用者裁定）=====
@@ -275,6 +276,7 @@ function A.apply(player, args)
     Cfg.poll() -- 剛手改過的檔案先算進版本
     if not Cfg.writable then return { ok = false, code = "write_failed", rev = Cfg.revision } end
     if args.expected ~= Cfg.revision then return { ok = false, code = "conflict", rev = Cfg.revision } end
+    -- 稽核只記申請，不能替尚未送出的原版沙盒封包宣告成功。
     local function recordRequest()
         return A.audit(name, Cfg.revision + 1, reason, changes)
     end
@@ -315,9 +317,10 @@ function A.onClientCommand(module, command, player, args)
         return
     end
     if command ~= A.CMD_GET and command ~= A.CMD_SET then return end
-    if throttled(key .. ":" .. command, now) then return end
     local to = player:getUsername()
+    local limited = throttled(key .. ":" .. command, now)
     if command == A.CMD_GET then
+        if limited then return end
         if not W.isSettingsAdmin(player) then
             W.log("admin settings refused for " .. tostring(to) .. ": no SandboxOptions permission")
             sendServerCommand(player, W.MODULE, A.CMD_RESULT, { to = to, ok = false, code = "denied" })
@@ -328,7 +331,15 @@ function A.onClientCommand(module, command, player, args)
         sendServerCommand(player, W.MODULE, A.CMD_STATE, s)
         return
     end
-    local res = A.apply(player, args)
+    local res
+    if limited then
+        if not W.isSettingsAdmin(player) or throttled(key .. ":limited", now) then return end
+        res = { ok = false, code = "rate_limit" }
+    else
+        res = A.apply(player, args)
+        if res.ok or res.code == "conflict" then lastAt[key .. ":" .. A.CMD_GET] = nil end
+    end
+    if type(args) == "table" and W.isFiniteInt(args.request) then res.request = args.request end
     res.to = to
     sendServerCommand(player, W.MODULE, A.CMD_RESULT, res)
 end

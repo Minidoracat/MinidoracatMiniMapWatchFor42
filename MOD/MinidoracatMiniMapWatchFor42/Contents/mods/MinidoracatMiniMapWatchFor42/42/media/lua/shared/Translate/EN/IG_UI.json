@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Map Watch",
-    "IGUI_MinidoracatWatch_WhatsNew": "Redesigned Map Watch panel: each slot shows its module, and empty slots let you pick one from a list. Unlock Cards now ask before use.",
+    "IGUI_MinidoracatWatch_WhatsNew": "If slot rental terms change, you must confirm again before paying, even at the same price.",
     "IGUI_MinidoracatWatch_Open": "Open Map Watch",
     "IGUI_MinidoracatWatch_InsertBattery": "Insert Battery",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Replace Battery",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Deleted drop rule: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Rent, currency or period changed: auto-renew is paused for players who had it on, and they must accept again before they're charged.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Sending...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Changes not confirmed. Reopen settings to check.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Please wait a moment before trying again.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Applied (settings version %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "You don't have permission to change server settings.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Another admin just changed the settings. The current settings were reloaded and your changes were not applied.",

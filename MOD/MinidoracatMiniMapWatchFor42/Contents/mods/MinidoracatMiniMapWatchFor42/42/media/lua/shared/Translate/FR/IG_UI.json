@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Montre-carte",
-    "IGUI_MinidoracatWatch_WhatsNew": "Panneau refait : chaque emplacement montre son module, les vides se remplissent depuis une liste. Carte de déverrouillage : confirmation.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Si les conditions de location changent, confirmez à nouveau avant de payer, même au même prix.",
     "IGUI_MinidoracatWatch_Open": "Ouvrir la montre-carte",
     "IGUI_MinidoracatWatch_InsertBattery": "Mettre une pile",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Remplacer la pile",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Règle de butin supprimée : %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Loyer, devise ou période modifiés : le renouvellement auto est mis en pause pour les joueurs qui l'avaient activé, et ils doivent accepter à nouveau avant d'être débités.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Envoi...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Modification non confirmée. Rouvrez les paramètres pour vérifier.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Patientez un instant avant de réessayer.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Appliqué (version des réglages %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Vous n'avez pas la permission de modifier les réglages du serveur.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Un autre admin vient de modifier les réglages. Les réglages actuels ont été rechargés et vos modifications n'ont pas été appliquées.",

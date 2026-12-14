@@ -85,6 +85,18 @@ disk.old[config], disk.files[config], disk.old[audit], disk.files[audit] = json(
 check(weather() == 3, "both settings: new wins")
 blocked("unwitnessed dual histories: admin must reconcile")
 check(not next(disk.writes), "no automatic merge or deletion")
+local told = false
+for _, line in ipairs(F.logs) do
+    told = told or (line:find("Stop the server, move Zomboid/Lua/" .. audit, 1, true) ~= nil)
+end
+check(told, "dual histories: log names the old file to move out")
+-- 裁定 A：管理員停服、把舊稽核移到兩根之外，重開後在新根續寫，不碰移出的舊檔。
+local kept, private = disk.old[audit], disk.files[audit]
+disk.old[audit] = nil
+boot(disk)
+A.state()
+check(A.apply(boss, request(8, "after manual move")).ok and disk.files[audit]:sub(1, #private) == private
+    and disk.files[audit]:find("after manual move", 1, true) and kept == history, "after moving the old log out: continue the new log")
 boot()
 disk.unknown = true
 A.state()
@@ -162,12 +174,10 @@ blocked("existing backup requires reconciliation")
 check(not next(disk.writes), "preflight failure does not create a pending marker")
 disk.files[dir .. "admin-audit.legacy.log"] = nil
 check(A.apply(boss, request(6)).ok, "can resume after the backup conflict is resolved")
--- compat-4222: Stable 後刪舊引擎啟動與儲存，保留從 Lua 舊根升級的測試資料。
-boot(nil, false)
-A.state()
-check(A.apply(boss, request(11)).ok and weather() == 11, "42.22.2 writes and applies")
-local old = disk.files
+-- 42.22.2 版留下的舊根：完整設定檔＋REQUEST 稽核（含申請明細），升級後照讀並無損接續。
 boot()
-disk.old = old
-check(weather() == 11 and A.apply(boss, request(22)).ok and disk.files[audit]:sub(1, #old[audit]) == old[audit], "upgrade with existing 42.22.2 receipts")
+local receipts = "[REQUEST 2026-12-13 10:00:00] owner (revision 2): 42.22.2 edit\n  - weather\n"
+disk.old[config], disk.old[audit] = json(11), receipts
+check(weather() == 11 and A.apply(boss, request(22)).ok and disk.files[audit]:sub(1, #receipts) == receipts
+    and disk.old[audit] == receipts and weather() == 22, "upgrade with existing 42.22.2 receipts")
 tests.finish("test_watch_storage")

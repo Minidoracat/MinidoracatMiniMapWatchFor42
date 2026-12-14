@@ -262,48 +262,33 @@ function Cfg.folder()
 end
 function Cfg.path() return Cfg.folder() .. Cfg.FILE end
 
--- ModStorage.exists 也會命中舊檔，不能拿它判斷是否已接續。只查本包固定的相對檔名。
+-- ModStorage.exists 也會命中 42.22.2 留下的舊檔，不能拿它判斷是否已接續。只查本包固定的相對檔名。
 local OLD = "Lua/"
-local ROOT = OLD
-if getModStorage ~= nil then ROOT = "mod_storage/" .. string.lower(W.MOD_ID) .. "/" end
+local ROOT = "mod_storage/" .. string.lower(W.MOD_ID) .. "/"
 
 local function locate(path)
-    if getModStorage ~= nil then
-        if getCallingModId() ~= W.MOD_ID then return nil end
-        local store, base = getModStorage(), getMyDocumentFolder()
-        if not store or not base or base == "" then return nil end
-        local private = fileExists(base .. "/" .. ROOT .. path)
-        local legacy = fileExists(base .. "/" .. OLD .. path)
-        if type(private) ~= "boolean" or type(legacy) ~= "boolean"
-                or store:exists(path) ~= (private or legacy) then return nil end
-        if private then return ROOT, legacy end
-        if legacy then return OLD end
-        return false
-    end
-    -- compat-4222: Stable 後刪 cacheFileExists 退路，保留上方雙根判斷。
-    local exists = cacheFileExists(path)
-    if type(exists) == "boolean" then return exists and OLD end
+    if getCallingModId() ~= W.MOD_ID then return nil end
+    local store, base = getModStorage(), getMyDocumentFolder()
+    if not store or not base or base == "" then return nil end
+    local private = fileExists(base .. "/" .. ROOT .. path)
+    local legacy = fileExists(base .. "/" .. OLD .. path)
+    if type(private) ~= "boolean" or type(legacy) ~= "boolean"
+            or store:exists(path) ~= (private or legacy) then return nil end
+    if private then return ROOT, legacy end
+    if legacy then return OLD end
+    return false
 end
 
 local function reader(path, binary)
-    if getModStorage ~= nil then
-        local store = getModStorage()
-        if binary then return store:dataInput(path) end
-        return store:reader(path)
-    end
-    -- compat-4222: Stable 後刪舊 reader 與 input，保留 ModStorage。
-    if binary then return getFileInput(path) end
-    return getFileReader(path, false)
+    local store = getModStorage()
+    if binary then return store:dataInput(path) end
+    return store:reader(path)
 end
 
 local function writer(path, append)
-    if getModStorage ~= nil then
-        local store = getModStorage()
-        if append then return store:appender(path) end
-        return store:writer(path)
-    end
-    -- compat-4222: Stable 後刪 getFileWriter，保留 writer 與 appender。
-    return getFileWriter(path, true, append)
+    local store = getModStorage()
+    if append then return store:appender(path) end
+    return store:writer(path)
 end
 
 local REPLACEMENT = unicodeChar(65533)
@@ -433,7 +418,15 @@ function Cfg.appendAudit(entry)
         W.log("admin request recorded: Zomboid/" .. ROOT .. path)
         return true
     end
-    W.log("admin audit blocked, check both roots before retry: Zomboid/" .. ROOT .. path .. " (" .. tostring(why or saved) .. ")")
+    why = tostring(why or saved)
+    if why == "unverified histories" then
+        -- 2026-12-14 使用者裁定 A：不自動合併兩份歷史，請管理員停服、把舊檔移到兩根之外保存後續寫新根。
+        W.log("admin audit blocked: both Zomboid/" .. OLD .. path .. " and Zomboid/" .. ROOT .. path
+            .. " exist without a migration record. Stop the server, move Zomboid/" .. OLD .. path
+            .. " outside both folders to keep it, then restart; new requests continue in Zomboid/" .. ROOT .. path)
+    else
+        W.log("admin audit blocked, check both roots before retry: Zomboid/" .. ROOT .. path .. " (" .. why .. ")")
+    end
     return false
 end
 

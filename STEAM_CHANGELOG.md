@@ -1,43 +1,28 @@
-[h1]Minidoracat MiniMap - Map Watch for B42 42.22.2-0.11.0[/h1]
-[i]2026-12-13[/i]
+[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.11.1[/h1]
+[i]2026-12-15[/i]
 
 [b]English summary[/b]
 [list]
-[*] Redesigned Map Watch panel: each slot shows the module it holds, and an empty slot lists the modules that fit with their power drain. Pick one and press "Install Module".
-[*] The sound volume slider moved into the adjust button on the title bar. Opening the panel without a watch on lists the watches in your inventory, each with a "Wear" button.
-[*] Paid slots are now confirmed on the right side of the panel. Install and remove buttons are hidden while you confirm.
-[*] Unlock Cards ask before use. With a controller the dialog starts on Cancel (needs the latest UI framework).
-[*] Dead-battery notes now follow the server's minimap rule instead of always saying "No Signal".
-[*] Admins: Map Watch Settings got a two-column overview and a per-slot editor. "Review & Apply" lists every change. Click a zombie drop rule to edit it; turn on "Add to batch edit" for bulk changes.
+[*] Requires Project Zomboid 42.23.0. Existing server settings files keep working without moving them.
+[*] If the rental period or renewal retry window changes, you must confirm again before paying, even if the price and currency stay the same.
+[*] Admins can close Map Watch Settings right after pressing "Apply Changes" without losing the changes. Reopen the window to check the server's settings.
+[*] "Review & Apply" now shows the old and new positions of zombie drop rules even when only their order changes.
+[*] After upgrading, the admin change log continues the old one. If two logs exist and can't be matched, applying stops; see the guide's "Server settings file" section.
 [/list]
 
 [h3]🔄 變更[/h3]
 [list]
-[*] [b]地圖手錶面板改版[/b]：
-[list]
-[*] 每個槽位下方直接寫裝了什麼模組，不必一格一格點開看。
-[*] 空槽的模組改成一張清單（等級色條、名稱、耗電），選好一種再按「安裝模組」；選中的那一列加外框，選中的模組說明寫在清單下方。一列放不下時先縮短耗電，模組名稱保持完整。
-[*] 功能清單裡缺模組的項目可以直接按，會打開「取得方式」並選到那個模組。
-[*] 音效音量收進標題列的調整鈕，按了才展開。
-[*] 底部的電量多了一條電量條；需要電池的伺服器上，背包裡沒有備用電池時會寫出來。
-[/list]
-[*] [b]沒戴錶時打開面板[/b]：列出背包裡的地圖手錶和各自的電量，每支都有「戴上」按鈕；「查看取得方式」放在最下面。
-[*] [b]付費槽位的確認改在面板右側[/b]：金額、餘額、價格變更、綁定帳號與條款列在同一頁，「到期自動續租」改成勾選框；確認時不再顯示拆裝模組的按鈕。
-[*] [b]「取得方式」視窗[/b]：模組名稱下方多了摘要（等級、耗電、用途），限制說明移到最前面；標題的放大鏡圖示換成文件圖示（這個視窗沒有搜尋）。
-[*] [b]地圖錶管理（管理員）[/b]：
-[list]
-[*] 一覽改成「項目｜目前」兩欄表，還沒套用的修改會標出來；有修改的頁籤名稱後面會加「·」。快速套用的三個方案改成一樣的按鈕樣式，不再把「標準」標成主要按鈕。
-[*] 槽位頁改成左邊選槽位、右邊只顯示那個槽位的設定；開啟方式不是經濟系統時，價格與租期欄位會收起來。左邊清單的開啟方式最多寫兩行，租買價格不再被截掉。
-[*] 「檢查並套用」改成獨立視窗，依頁籤分組列出全部修改、可以捲動（之前最多只列 14 項）；沒填原因時直接標在原因欄。
-[*] 殭屍掉落：點一列就是編輯；要批量修改時打開編輯列的「加入批量修改」開關（也可以按空白鍵）。
-[/list]
+[*] [b]需要 PZ 42.23.0 正式版[/b]：本版起只支援 42.23.0，還在 42.22.2 的玩家與伺服器請先更新遊戲。原本的伺服器設定檔會自動沿用，不必手動搬。
 [/list]
 
 [h3]🔧 修正[/h3]
 [list]
-[*] [b]錶沒電時的說明照伺服器的小地圖規則寫[/b]：之前不論規則都寫「小地圖顯示無訊號」，在「小地圖不需要錶」的伺服器上會誤導（小地圖其實照常可用）。現在依規則寫小地圖是不受影響、照常顯示、無訊號，或看錶時才有；面板的橫幅和沒電通知都一樣。
-[*] [b]面板小修[/b]：安裝模組不需要螺絲起子的伺服器，空槽說明不再寫要螺絲起子；遊騎兵錶面右上角的鉚釘不再壓到標題列的按鈕和電量。
-[*] [b]用解鎖卡開槽位前會先確認[/b]（面板的按鈕與右鍵選單都是），避免誤按用掉卡。用手把時預設停在「取消」，連按 A 也不會直接用掉卡。
-[*] [b]地圖錶管理（管理員）[/b]：殭屍掉落頁不再勾錯列；按「套用變更」後到伺服器回覆前，「放棄修改」不能按（之前會多出一批反向的修改）；第三方 MOD 槽位的表單會跟著「其他 MOD 的槽位預設」更新；德文、俄文、法文被截掉的幾句說明改短了。
-[*] 租用確認頁開著時，伺服器關掉了自動續租：勾選會跟著取消，付款後不再多跳一句自動續租失敗。
+[*] [b]套用後立即關窗，設定不再漏掉[/b]：管理員送出後就能關閉視窗。重新開啟時會讀取伺服器的設定，未確認套用前不會顯示成功。
+[*] [b]租期或重試期限改變時不再沿用舊確認[/b]：付款前或等待報價時若有人調整地圖手錶的租用方案，即使金額與幣別相同，也會要求重新確認，不會按舊條件扣款。
+[*] [b]掉落順位有變動也看得見[/b]：管理員只調整殭屍掉落規則的順序時，「檢查並套用」會列出每條移動的規則原本和現在的順位。
+[*] [b]升級後修改紀錄會接續原有的[/b]：管理員第一次修改地圖手錶設定時，原有的修改紀錄會一起接到新位置。若無法確認舊紀錄完整，會停止套用，避免新紀錄蓋掉舊的。
+[list]
+[*] 在 42.23 用過前一版設定視窗的伺服器，新舊兩份紀錄並存時也會停止套用：請停服、把舊的那份移到別處保存後重開，照指南「伺服器設定檔」一節處理。
+[/list]
+[*] [b]設定檔損毀時不再被覆寫[/b]：設定視窗遇到損毀或無法辨識的設定時不會寫入檔案。寫入未確認時，請先查看伺服器紀錄再重試。
 [/list]

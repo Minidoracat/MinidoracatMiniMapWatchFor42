@@ -323,7 +323,7 @@ check(W.lightItem(lia) == nil and lia:getAttachedItem(W.LIGHT_LOC) == nil and F.
     "沒電：一秒內自動熄燈、刪除光源")
 
 F.print("情境十：取得方式 → 第一次翻找殭屍屍體時依預設規則放物品（缺檔寫預設）；嗶嗶腕機切螢幕經伺服器廣播")
-local files = F.files(true).files
+local files = F.files().files
 function getServerName() return "servertest" end
 function ZombRand() return 0 end -- 每一擲都中：上限決定掉幾件
 F.load("server/MinidoracatWatch_Config.lua")
@@ -444,7 +444,7 @@ check(capped and capped < charged and W.charge(gw) == nil and outBat
 SandboxVars.MinidoracatWatch.ChargeCar, SandboxVars.MinidoracatWatch.ChargeHouse = nil, nil
 
 F.print("情境十三：管理員設定（Phase 4）→ 管理員讀到設定、改第三方模組耗電並寫檔、廣播清單；一般玩家偽造指令被拒；舊版本被擋")
-F.files(true)
+F.files()
 function getServerName() return "smoke" end
 Capability = { SandboxOptions = "SandboxOptions" }
 F.load("server/MinidoracatWatch_Admin.lua")

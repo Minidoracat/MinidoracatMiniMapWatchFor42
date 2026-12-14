@@ -207,7 +207,7 @@
     "Sandbox_MinidoracatWatch_AllowCraft": "允许制作",
     "Sandbox_MinidoracatWatch_AllowCraft_tooltip": "ValuTech 地图手表与名录、通讯、照明模块可以用原版零件制作（需要螺丝刀；电工等级另外设置）。",
     "Sandbox_MinidoracatWatch_ZombieDrops": "僵尸身上会带地图手表相关物品",
-    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "尸体第一次被翻找时，按服务器设置文件的掉落规则放入物品（默认 13 条，按僵尸的服装分组）。已经被翻找过的尸体不受影响。\n规则文件在\n42.23+: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/服务器名称/server-settings.json\n42.22.2: Zomboid/Lua/MinidoracatWatch/服务器名称/server-settings.json（单机是 sp_存档名称），没有就自动写一份默认。",
+    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "尸体第一次被翻找时，按服务器设置文件的掉落规则放入物品（默认 13 条，按僵尸的服装分组）。已经被翻找过的尸体不受影响。\n规则文件在\nZomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/服务器名称/server-settings.json（单机是 sp_存档名称），没有就自动写一份默认。",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "每只僵尸最多掉落（件）",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "一只僵尸符合多条规则时，按顺序掷概率，掉到这个数量就停。",
     "Sandbox_MinidoracatWatch_ZombiePreload": "掉落的地图手表预装模块（%%）",

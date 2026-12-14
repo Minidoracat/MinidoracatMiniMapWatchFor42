@@ -158,6 +158,7 @@ AU.uiReady = UI ~= nil and UI.API_MAJOR == 1 and type(UI.API_REVISION) == "numbe
 
 AU.state = nil -- 開著的視窗：{ pn, player, win, base, draft, rev, … }
 AU.pending = {} -- MP：[帳號] = playerNum（等 adminState）
+local sending, sequence = nil, 0 -- 送件的生命週期包含原版沙盒回傳，不依附視窗。
 
 function AU.open(pn)
     local player = getSpecificPlayer(pn or 0)
@@ -175,6 +176,10 @@ function AU.open(pn)
         return
     end
     if isClient() then
+        if sending then
+            sending.reopen = pn or 0
+            return
+        end
         AU.pending[player:getUsername()] = pn or 0
         sendClientCommand(player, W.MODULE, W.CMD_ADMIN_GET, {})
     else
@@ -193,7 +198,7 @@ function AU.onState(args)
     local pn = AU.pending[args.to]
     if pn == nil then return end
     AU.pending[args.to] = nil
-    if AU.uiReady and not (AU.state and AU.state.win) then AU.build(pn, player, args) end
+    if AU.uiReady and not sending and not AU.state then AU.build(pn, player, args) end
 end
 
 -- 頁尾的「不合法」「沒有修改」是上次按套用的結果：欄位改好、有了修改就不再成立，每次 refresh 重算
@@ -1279,7 +1284,7 @@ function AU.check(S)
     local w, h = math.min(REVIEW_W, sw - 40), math.min(REVIEW_H, sh - 40)
     local win = UI.Window.new({ x = math.floor((sw - w) / 2), y = math.floor((sh - h) / 2), width = w, height = h,
         title = T("ApplyTitle"), theme = THEME, onClose = function() AU.back(S) end })
-    local R = { win = win, shown = table.concat(lines, "\n") }
+    local R = { win = win, shown = table.concat(lines, "\n"), drops = M.copyDrops(S.draft.drops) }
     S.review = R
     local top = win:contentTop() + 8
     local iw = w - PAD * 2
@@ -1359,59 +1364,106 @@ function AU.confirm(S, reason)
         return
     end
     local lines = M.diff(S.base, S.draft)
-    if table.concat(lines, "\n") ~= R.shown then return AU.check(S) end
+    if not M.dropsEqual(R.drops, S.draft.drops) or table.concat(lines, "\n") ~= R.shown then return AU.check(S) end
     AU.back(S)
     AU.send(S, reason, lines)
 end
 
+local function resultText(args)
+    if args.ok == true then return T("Applied", tostring(args.rev)) end
+    if args.code == "conflict" then return T("Conflict") end
+    if args.code == "denied" then return T("Denied") end
+    if args.code == "write_failed" then return T("WriteFailed") end
+    if args.code == "reason" then return T("NeedReason") end
+    if args.code == "rate_limit" then return T("RateLimited") end
+    if args.code == "unconfirmed" then return T("Unconfirmed") end
+    local first = type(args.problems) == "table" and args.problems[1]
+    return T("Rejected", type(first) == "string" and first or tostring(args.code))
+end
+
+local function expired(job)
+    local elapsed = getTimestampMs() - job.started
+    return elapsed < 0 or elapsed >= 15000
+end
+
+local pollResult
+local function finish(args)
+    local job, S = sending, AU.state
+    sending = nil
+    Events.OnTick.Remove(pollResult)
+    if localPlayer(job.name) ~= job.player then
+        if job.reopen then AU.open(job.reopen) end
+        return
+    end
+    local msg = resultText(args)
+    if S and S.request == job.id then
+        S.request, S.busy, S.msg = nil, args.code == "unconfirmed", msg
+        if args.ok == true then
+            S.base, S.rev = job.draft, args.rev
+        elseif args.code == "conflict" then
+            if isClient() then
+                S.reloading = true
+                sendClientCommand(S.player, W.MODULE, W.CMD_ADMIN_GET, {})
+            else
+                AU.reload(W.Admin.state())
+            end
+        end
+        changed(S)
+    end
+    if args.ok == true and UI.Toast and CAPS.toast then
+        UI.Toast.show({ title = T("Title"), message = msg })
+    elseif not S and not args.ok then
+        notify(job.player, msg)
+    end
+    if job.reopen then AU.open(job.reopen) end
+end
+
+-- adminResult 只能確認清單與版本。MP 必須等伺服器廣播後再從原生選項讀回；逾時不重送。
+pollResult = function()
+    local job = sending
+    if not job then return end
+    if localPlayer(job.name) ~= job.player then return finish({ code = "unconfirmed" }) end
+    if job.result then
+        local synced = true
+        for _, c in ipairs(job.sandbox) do
+            if M.current(c[1]) ~= c[2] then synced = false; break end
+        end
+        if synced then return finish(job.result) end
+    end
+    if not isClient() or expired(job) then finish({ code = "unconfirmed" }) end
+end
+
 function AU.send(S, reason, lines)
+    if sending or S ~= AU.state then return end
     local args = M.payload(S.base, S.draft, S.rev, reason, lines)
-    S.sent = { draft = M.copy(S.draft), sandbox = M.sandboxChanges(S.base, S.draft) }
+    sequence = sequence + 1
+    args.request, S.request = sequence, sequence
+    sending = { id = sequence, name = S.player:getUsername(), player = S.player, expected = S.rev,
+        draft = M.copy(S.draft), sandbox = M.sandboxChanges(S.base, S.draft), started = getTimestampMs() }
     S.busy, S.msg = true, T("Sending")
     changed(S)
     if isClient() then
+        Events.OnTick.Add(pollResult)
         sendClientCommand(S.player, W.MODULE, W.CMD_ADMIN_SET, args)
     else
         local res = W.Admin.apply(S.player, args)
-        res.to = S.player:getUsername()
+        res.to, res.request = sending.name, sequence
         AU.onResult(res)
     end
 end
 
--- 伺服器回覆：成功＝送沙盒（MP sendToServer／單機 set＋toLua），以送出的那份當新的 base；衝突＝重讀；其他＝顯示原因
 function AU.onResult(args)
-    local S = AU.state
-    if not S or type(args.to) ~= "string" or localPlayer(args.to) ~= S.player then
-        -- 沒開視窗（例如開窗請求被拒）：提示本人
-        local p = type(args.to) == "string" and localPlayer(args.to)
-        if p and args.code == "denied" then notify(p, T("Denied")) end
-        return
+    local job = sending
+    if type(args.to) ~= "string" then return end
+    if args.request == nil and args.code == "denied" then
+        AU.pending[args.to] = nil
+        return notify(localPlayer(args.to), T("Denied"))
     end
-    S.busy = false
-    if args.ok == true then
-        M.applySandbox(S.sent and S.sent.sandbox or {})
-        S.base = S.sent and S.sent.draft or M.copy(S.draft)
-        S.rev = args.rev
-        S.msg = T("Applied", tostring(args.rev))
-        if UI.Toast and CAPS.toast then UI.Toast.show({ title = T("Title"), message = S.msg }) end
-    elseif args.code == "conflict" then
-        S.msg = T("Conflict")
-        if isClient() then
-            S.reloading = true
-            sendClientCommand(S.player, W.MODULE, W.CMD_ADMIN_GET, {})
-        else
-            AU.reload(W.Admin.state())
-        end
-    elseif args.code == "denied" then
-        S.msg = T("Denied")
-    elseif args.code == "write_failed" then
-        S.msg = T("WriteFailed")
-    elseif args.code == "reason" then
-        S.msg = T("NeedReason")
-    else
-        local first = type(args.problems) == "table" and args.problems[1]
-        S.msg = T("Rejected", type(first) == "string" and first or tostring(args.code))
-    end
-    S.sent = nil
-    changed(S)
+    if not job or job.result or args.request ~= job.id or args.to ~= job.name or localPlayer(args.to) ~= job.player then return end
+    if args.ok ~= true then return finish(args) end
+    if expired(job) then return finish({ code = "unconfirmed" }) end
+    if args.rev ~= job.expected + 1 then return finish({ code = "unconfirmed" }) end
+    job.result, job.started = args, getTimestampMs()
+    M.applySandbox(job.sandbox)
+    pollResult()
 end

@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "地图手表",
-    "IGUI_MinidoracatWatch_WhatsNew": "地图手表面板改版：每个槽位直接写装了什么，空槽从清单挑模块安装。用解锁卡开槽位前会先确认。",
+    "IGUI_MinidoracatWatch_WhatsNew": "租用槽位时，若租期或续租重试时间改变，即使价格不变，也要重新确认才会扣款。",
     "IGUI_MinidoracatWatch_Open": "打开地图手表",
     "IGUI_MinidoracatWatch_InsertBattery": "装入电池",
     "IGUI_MinidoracatWatch_ReplaceBattery": "更换电池",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "删除掉落规则：%1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "改了租金、币别或租期：已开启自动续租的玩家会暂停续租，要重新同意才会再扣款。",
     "IGUI_MinidoracatWatch_Admin_Sending": "正在发送...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "无法确认设置是否已应用，请重新打开设置查看。",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "提交过于频繁，请稍后重试。",
     "IGUI_MinidoracatWatch_Admin_Applied": "已应用（设置版本 %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "你没有修改服务器设置的权限。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "其他管理员刚修改过设置：已重新读取当前设置，你的修改没有应用。",

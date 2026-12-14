@@ -207,7 +207,7 @@
     "Sandbox_MinidoracatWatch_AllowCraft": "Разрешить создание",
     "Sandbox_MinidoracatWatch_AllowCraft_tooltip": "Часы с картой ValuTech, а также Модуль каталога, Модуль связи и Модуль освещения можно создать из ванильных деталей (нужна отвёртка; уровень Электрики - отдельная настройка).",
     "Sandbox_MinidoracatWatch_ZombieDrops": "Зомби носят предметы часов с картой",
-    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Когда труп обыскивают впервые, в него добавляются предметы по правилам выпадения из файла настроек сервера (по умолчанию 13 правил, сгруппированных по наряду зомби). Уже обысканные трупы не затрагиваются.\nФайл правил:\n42.23+: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/имя сервера/server-settings.json\n42.22.2: Zomboid/Lua/MinidoracatWatch/имя сервера/server-settings.json (в одиночной игре - имя сохранения sp_save); если его нет, создаётся файл по умолчанию.",
+    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Когда труп обыскивают впервые, в него добавляются предметы по правилам выпадения из файла настроек сервера (по умолчанию 13 правил, сгруппированных по наряду зомби). Уже обысканные трупы не затрагиваются.\nФайл правил:\nZomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/имя сервера/server-settings.json (в одиночной игре - имя сохранения sp_save); если его нет, создаётся файл по умолчанию.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Макс. предметов с зомби",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Если зомби подходит под несколько правил, шансы проверяются по порядку и останавливаются, как только выпадет столько предметов.",
     "Sandbox_MinidoracatWatch_ZombiePreload": "Выпавшие часы с модулями (%%)",

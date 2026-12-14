@@ -310,7 +310,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] On multiplayer servers with Minidoracat Economy, buy or rent in the panel.
 [*] [b]Confirm before paying[/b]: after pressing Buy or Rent, the right side of the panel shows the amount and your wallet balance (and how much you're short); money is only taken when you press "Pay", and "Cancel" backs out. Modules can't be installed or removed while this page is open.
 [*] [b]Auto-renew[/b]: when the server allows it, the rental page has a "Renew automatically when it expires" checkbox; ticking it shows the renewal terms, and the rental is charged again when it ends. You can cancel any time.
-[*] [b]Price just changed[/b]: if the price changes while the page is open, it updates to the new price with a notice; check it, then press "Pay" again.
+[*] [b]Terms changed[/b]: if the price, currency, rental period or renewal retry window changes while you review the terms or wait for a quote, you won't be charged. Review the new terms and press "Pay" again, even if the price is the same.
 [*] Bought slots can't be rented.
 [*] To buy a rented slot, turn off its auto-renew first.
 [*] Admins can let Economy slots accept unlock cards too (off by default).
@@ -399,7 +399,9 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [h3]Applying changes[/h3]
 [list]
 [*] [b]Review & Apply[/b] opens a separate window listing every change, grouped by page (old → new), scrolling when there are many, and warns about rent, currency or period changes. "Back to Editing" returns to the settings window.
-[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The server logs the request first. REQUEST entries in admin-audit.log record the reason and proposed changes, not proof that they took effect.
+[*] If you only reorder zombie drop rules, the review shows their old and new positions.
+[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The server logs the request and records the reason and proposed changes in admin-audit.log next to the server settings file. This records the request, not proof that the settings took effect.
+[*] You can close the window immediately after pressing "Apply Changes". Reopening it loads the server's settings. If you don't get confirmation, check the current values before submitting again.
 [*] The server re-checks permission.
 [*] [b]Two admins at once[/b]: the later one is blocked and reloads the current settings, so the first change isn't overwritten. Editing the file directly also counts as a change.
 [/list]
@@ -410,9 +412,9 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 === ⚙️ Server settings file
 [list]
-[*] [b]42.23[/b]: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/server name/server-settings.json
-[*] [b]42.22.2[/b]: Zomboid/Lua/MinidoracatWatch/server name/server-settings.json (sp_save name in single player on both versions)
-[*] [b]After upgrading[/b]: edit only the path shown in the server log. If the new file is absent, the old one remains active until you save a list in the window. Sandbox-only changes do not move the lists. Audit history is preserved and checked separately before new entries are appended.
+[*] [b]Location[/b]: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/server name/server-settings.json (sp_save name in single player)
+[*] [b]After upgrading from 42.22.2[/b]: edit only the path shown in the server log. If the new location has no settings file, the old Zomboid/Lua/MinidoracatWatch/server name/server-settings.json stays active until you save a list in the window. Sandbox-only changes do not move the lists. Audit history is preserved and checked separately before new entries are appended.
+[*] [b]Server log says admin audit blocked: both … exist without a migration record[/b]: the previous version's settings window was used on 42.23, so admin-audit.log exists in both places and the window stops applying changes. Stop the server, move Zomboid/Lua/MinidoracatWatch/server name/admin-audit.log outside both folders to keep it, then restart. New entries go to the new location.
 [*] [b]Unconfirmed save or downgrade[/b]: do not retry or delete the new file. Stop the server and back up both folders separately, including .state.txt files. Compare the settings, server-settings.prev.json and both audit histories. Keep one verified set in the target location and archive conflicts elsewhere. Restart and verify the active path and settings.
 [*] [b]Missing file[/b]: a default with 13 drop rules is written.
 [*] [b]Applies[/b]: within 10 seconds, no restart.

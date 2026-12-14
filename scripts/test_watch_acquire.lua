@@ -16,8 +16,7 @@ local function readFile(p)
     return s
 end
 
--- compat-4222: Stable 後切到私有根，保留取得方式與熱重載斷言。
-local disk = F.files(false)
+local disk = F.files()
 local FS, unreadable = disk.files, disk.unreadable
 function getServerName() return "servertest" end
 function getWorld() return { getWorld = function() return "Muldraugh, KY" end } end

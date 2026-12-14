@@ -16,7 +16,7 @@ function F.reset()
 end
 
 -- 每次開 writer 就建立／截斷目標。RC4 只在讀時回退，appender 不會帶入舊歷史。
-function F.files(modern)
+function F.files()
     local d = { files = {}, old = {}, unreadable = {}, writes = {} }
     local function text(path)
         if d.files[path] ~= nil then return d.files[path] end
@@ -48,6 +48,7 @@ function F.files(modern)
     end
     local function writer(path, _, append)
         if d.writeFails or path == d.block then return nil end
+        if d.silent then return { write = function() end, close = function() end } end -- PrintWriter 吞掉 I/O 錯誤
         d.writes[path] = (d.writes[path] or 0) + 1
         if not append or not d.files[path] then d.files[path] = "" end
         return { write = function(_, s)
@@ -55,13 +56,6 @@ function F.files(modern)
             d.files[path] = d.files[path] .. s
             if d.afterWrite then d.afterWrite(path) end
         end, close = function() end }
-    end
-    -- compat-4222: Stable 後刪舊 API 替身，保留雙根與回退。
-    if not modern then
-        getModStorage = nil
-        getFileReader, getFileInput, getFileWriter = reader, reader, writer
-        function cacheFileExists(path) return d.files[path] ~= nil end
-        return d
     end
     getFileReader, getFileInput, getFileWriter, cacheFileExists = nil, nil, nil, nil
     function getCallingModId() return "MinidoracatMiniMapWatchFor42" end

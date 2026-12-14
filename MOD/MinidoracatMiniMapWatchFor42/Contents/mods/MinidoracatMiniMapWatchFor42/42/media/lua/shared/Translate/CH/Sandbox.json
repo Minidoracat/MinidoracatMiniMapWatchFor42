@@ -207,7 +207,7 @@
     "Sandbox_MinidoracatWatch_AllowCraft": "允許製作",
     "Sandbox_MinidoracatWatch_AllowCraft_tooltip": "ValuTech 地圖手錶與名錄、通訊、照明模組可以用原版零件製作（需要螺絲起子；電工等級另外設定）。",
     "Sandbox_MinidoracatWatch_ZombieDrops": "殭屍身上會帶地圖手錶相關物品",
-    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "屍體第一次被翻找時，依伺服器設定檔的掉落規則放進物品（預設 13 條，依殭屍的服裝分組）。已經被翻找過的屍體不受影響。\n規則檔在\n42.23+: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json\n42.22.2: Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json（單機是 sp_存檔名稱），沒有就自動寫一份預設。",
+    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "屍體第一次被翻找時，依伺服器設定檔的掉落規則放進物品（預設 13 條，依殭屍的服裝分組）。已經被翻找過的屍體不受影響。\n規則檔在\nZomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json（單機是 sp_存檔名稱），沒有就自動寫一份預設。",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "每隻殭屍最多掉落（件）",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "一隻殭屍符合好幾條規則時，依序擲機率，掉到這個數量就停。",
     "Sandbox_MinidoracatWatch_ZombiePreload": "掉落的地圖手錶預裝模組（%%）",

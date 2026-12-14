@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Kartenuhr",
-    "IGUI_MinidoracatWatch_WhatsNew": "Neues Kartenuhr-Panel: Jeder Slot zeigt sein Modul, leere Slots füllst du aus einer Liste. Freischaltkarten fragen vor dem Benutzen nach.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Ändern sich die Mietbedingungen für einen Slot, musst du auch bei gleichem Preis erneut bestätigen.",
     "IGUI_MinidoracatWatch_Open": "Kartenuhr öffnen",
     "IGUI_MinidoracatWatch_InsertBattery": "Batterie einlegen",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Batterie wechseln",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Gelöschte Drop-Regel: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Miete, Währung oder Zeitraum geändert: Die Auto-Verlängerung ist für Spieler, die sie an hatten, pausiert, und sie müssen neu zustimmen, bevor abgebucht wird.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Senden...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Änderung nicht bestätigt. Öffne die Einstellungen erneut, um sie zu prüfen.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Bitte warte kurz und versuche es erneut.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Angewendet (Einstellungsversion %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Du hast keine Berechtigung, Servereinstellungen zu ändern.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Ein anderer Admin hat die Einstellungen gerade geändert. Die aktuellen Einstellungen wurden neu geladen und deine Änderungen nicht angewendet.",

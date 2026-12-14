@@ -1,6 +1,6 @@
 -- MinidoracatWatch_PayClient.lua：Economy 付費槽位的客戶端（Phase 6）——伺服器推來的有效槽位、面板的檢視區文字與按鈕、
 -- 付款流程。付款照車輛管理 BillingWindow：全走 Economy 客戶端 facade（MinidoracatEconomy.v1.Client.Entitlements，
--- late bind、不 require）；先報價，報價金額與幣別等於確認頁才用同一張報價付款，不同（方案剛改）就不付款、確認頁換新價；
+-- late bind、不 require）；確認當時、按付款時與報價的金額、幣別、方案版本都要相同，否則請玩家重看新條件；
 -- 付款逾時＝結果未知：鎖住這個產品的購買，只能「查詢購買結果」讀同一筆訂單，絕不重送、不換新報價。
 -- 畫面只顯示伺服器回來的狀態（不樂觀更新）；槽位有不有效只看伺服器推來的 W.clientPay（Phase 6 規格 3.6）。
 -- 時間是伺服器的 epoch ms，和本機時鐘的落差只影響顯示。
@@ -197,11 +197,13 @@ function P.sheetMoney(v, s)
     return (tonumber(v.plan.rentalPrice) or 0) * q, v.cur, v.bal
 end
 
--- 確認頁：ui.sheet＝{ title, amount, balance, short＝還差多少, notice＝價格剛變更, terms＝自動續租條款, auto＝{ on, enabled }
+-- 確認頁：ui.sheet＝{ title, amount, balance, short＝還差多少, notice＝方案變更提示, terms＝自動續租條款, auto＝{ on, enabled }
 -- （新租約可勾自動續租時才有）}，字串都已組好、沒有的欄位是 nil，面板照欄位畫。按鈕只有付款與取消
 local function sheetUi(ui, v, slot, s)
     local amount, cur, bal = P.sheetMoney(v, s)
-    local sh = { title = T(SHEET_TITLE[s.kind], C.slotName(slot), tostring(v.days)) }
+    -- 條件不符後，只在確認頁重新顯示新條件時才更新基準；重畫前不能再付款。
+    if not s.expect then s.expect = { amount = amount, currency = cur, terms = v.plan.revision } end
+    local sh = { title = T(SHEET_TITLE[s.kind], C.slotName(slot), tostring(v.days)), notice = s.notice }
     ui.sheet = sh
     local terms = T("PaySheetAuto", P.money(amount, cur), tostring(v.days), tostring(v.plan.graceHours or 0))
     if s.kind == "auto" then
@@ -212,7 +214,6 @@ local function sheetUi(ui, v, slot, s)
         sh.balance = T("PaySheetBalance", P.money(bal, cur))
         local short = amount - bal
         if short > 0 then sh.short = T("PaySheetShort", P.money(short, cur)) end
-        if s.notice then sh.notice = T("PayPriceChanged") end
         button(ui, "pay", T("PayBtnPay"), P.canPay(v) and short <= 0)
         -- 確認頁開著時伺服器關掉自動續租：勾選跟著取消，付款後才不會再送一次注定失敗的同意
         if not v.autoAllowed then s.auto = false end
@@ -377,9 +378,12 @@ local function refuse(pid, why)
 end
 
 function P.openSheet(slot, kind, rental)
-    local pid = W.productOf(slot.id)
-    P.sheet = { pid = pid, slot = slot, kind = kind, rental = rental, auto = false }
-    say(pid, nil)
+    local v = P.view(slot, nil)
+    local s = { pid = v.pid, slot = slot, kind = kind, rental = rental, auto = false }
+    local amount, cur = P.sheetMoney(v, s)
+    s.expect = { amount = amount, currency = cur, terms = v.plan.revision }
+    P.sheet = s
+    say(v.pid, nil)
 end
 
 function P.closeSheet()
@@ -402,7 +406,12 @@ function P.sendAuto(pid, enabled, revision, termsRevision, rental, paidKey)
             E.requestState(SRC, pid)
             return failed(T("PayAutoUnknown"))
         end
-        if not res.ok then return failed(P.reasonText(res.error)) end
+        if not res.ok then
+            if res.error == "stale_terms" and P.sheet and P.sheet.pid == pid and P.sheet.kind == "auto" then
+                P.sheet.expect = nil
+            end
+            return failed(P.reasonText(res.error))
+        end
         if P.sheet and P.sheet.pid == pid and P.sheet.kind == "auto" then P.sheet = nil end
         say(pid, paidKey and T(paidKey) or T(enabled and "PayAutoOnDone" or "PayAutoOffDone"))
     end, rental)
@@ -412,43 +421,53 @@ function P.sendAuto(pid, enabled, revision, termsRevision, rental, paidKey)
     end
 end
 
--- 付款鈕：先報價（確認頁金額記成 expect）；同意自動續租直接送
+local function matches(s, amount, cur, terms)
+    local e = s.expect
+    if e and W.isFiniteInt(e.terms) and e.terms == terms and e.amount == amount and e.currency == cur then return true end
+    local price = e and (e.amount ~= amount or e.currency ~= cur)
+    s.notice = price and T("PayPriceChanged") or P.reasonText("stale_terms")
+    s.auto, s.expect, P.views[s.pid] = false, nil, nil
+    return false
+end
+
+-- 同價不代表條件沒變：確認頁、按下付款時的方案、伺服器報價三者都必須吻合。
 function P.confirm()
     local s, E = P.sheet, P.api()
-    if not s or not E then return end
+    if not s or not s.expect or not E or P.busy[s.pid] then return end
     local pid = s.pid
     P.views[pid] = nil
     local v = P.view(s.slot)
     if not v.ready then return end
-    if s.kind == "auto" then return P.sendAuto(pid, true, v.ent.revision, v.plan.revision, s.rental) end
-    if not P.canPay(v) then return end
     local amount, cur = P.sheetMoney(v, s)
-    s.expect, s.notice = { amount = amount, currency = cur }, nil
+    if not matches(s, amount, cur, v.plan.revision) then return end
+    s.notice = nil
+    if s.kind == "auto" then return P.sendAuto(pid, true, v.ent.revision, s.expect.terms, s.rental) end
+    if not P.canPay(v) then return end
+    local function quoted(res)
+        if s.quoted ~= quoted then return end
+        s.quoted = nil
+        P.onQuote(s, res)
+    end
+    s.quoted = quoted
     P.busy[pid] = "quote"
     say(pid, nil)
     local rid, why
     if s.kind == "renew" then
-        rid, why = E.quote(SRC, pid, "rental", nil, function(res) P.onQuote(pid, res) end, s.rental)
+        rid, why = E.quote(SRC, pid, "rental", nil, quoted, s.rental)
     else
-        rid, why = E.quote(SRC, pid, s.kind, 1, function(res) P.onQuote(pid, res) end)
+        rid, why = E.quote(SRC, pid, s.kind, 1, quoted)
     end
-    if rid == nil then refuse(pid, why) end
+    if rid == nil then s.quoted = nil; refuse(pid, why) end
 end
 
--- 報價回來：金額、幣別等於確認頁的才付款；不同（方案剛改）不付款，確認頁換成新價格並提示
-function P.onQuote(pid, res)
+function P.onQuote(s, res)
+    local pid = s.pid
     P.busy[pid] = nil
+    if P.sheet ~= s then return end
     if res.unknown then return say(pid, T("PayQuoteNoAnswer"), true) end
     if not res.ok or type(res.quote) ~= "table" then return say(pid, P.reasonText(res.error), true) end
-    local s = P.sheet
-    if not s or s.pid ~= pid then return end
     local q = res.quote
-    if not (type(s.expect) == "table" and q.amount == s.expect.amount and q.currency == s.expect.currency) then
-        s.notice = true
-        P.views[pid] = nil
-        return
-    end
-    P.purchase(pid, q)
+    if matches(s, q.amount, q.currency, q.termsRevision) then P.purchase(pid, q) end
 end
 
 function P.purchase(pid, q)
@@ -489,6 +508,11 @@ function P.onPurchase(pid, res)
     end
     if not res.ok then
         P.orders[pid] = nil
+        local s = P.sheet
+        if res.error == "stale_terms" and s and s.pid == pid then
+            s.expect, s.auto, s.notice = nil, false, P.reasonText(res.error)
+            return say(pid, nil, nil)
+        end
         return say(pid, P.reasonText(res.error), true)
     end
     if P.sheet and P.sheet.pid == pid then P.sheet = nil end
@@ -535,7 +559,7 @@ function P.press(id, player, slot)
     elseif id == "autoOff" then
         if v.rental then P.sendAuto(pid, false, v.ent.revision, v.plan.revision, v.rental.id) end
     elseif id == "sheetAuto" then
-        if P.sheet then P.sheet.auto = not P.sheet.auto end
+        if P.sheet and P.sheet.pid == pid and not P.busy[pid] then P.sheet.auto = not P.sheet.auto end
     elseif id == "pay" then
         P.confirm()
     elseif id == "cancel" then

@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Harita Saati",
-    "IGUI_MinidoracatWatch_WhatsNew": "Panel yenilendi: her yuva taktığı modülü gösterir, boş yuvalar listeden doldurulur. Kilit Açma Kartı kullanmadan önce sorar.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Kiralama koşulları değişirse fiyat aynı kalsa bile ödemeyi tekrar onaylaman gerekir.",
     "IGUI_MinidoracatWatch_Open": "Harita Saatini Aç",
     "IGUI_MinidoracatWatch_InsertBattery": "Pil Tak",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Pili Değiştir",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Silinen düşürme kuralı: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Kira, para birimi veya dönem değişti: otomatik yenilemesi açık olan oyuncular için yenileme duraklatılır ve ücret alınmadan önce koşulları yeniden kabul etmeleri gerekir.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Gönderiliyor...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Değişiklikler doğrulanamadı. Kontrol etmek için ayarları yeniden aç.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Lütfen biraz bekleyip tekrar deneyin.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Uygulandı (ayar sürümü %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Sunucu ayarlarını değiştirme yetkiniz yok.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Başka bir yönetici ayarları az önce değiştirdi. Güncel ayarlar yeniden yüklendi ve değişiklikleriniz uygulanmadı.",

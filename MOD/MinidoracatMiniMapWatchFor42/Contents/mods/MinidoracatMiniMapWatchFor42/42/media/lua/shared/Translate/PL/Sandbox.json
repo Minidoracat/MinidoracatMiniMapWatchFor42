@@ -207,7 +207,7 @@
     "Sandbox_MinidoracatWatch_AllowCraft": "Zezwól na wytwarzanie",
     "Sandbox_MinidoracatWatch_AllowCraft_tooltip": "Zegarek z mapą ValuTech oraz Moduł katalogu, Moduł łączności i Moduł oświetlenia można wytworzyć z części z podstawowej gry (wymagany śrubokręt; poziom Elektryki to osobna opcja).",
     "Sandbox_MinidoracatWatch_ZombieDrops": "Zombie mają przy sobie przedmioty zegarka z mapą",
-    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Gdy zwłoki są przeszukiwane po raz pierwszy, dodawane są przedmioty według reguł łupów z pliku ustawień serwera (domyślnie 13 reguł, pogrupowanych według stroju zombie). Nie dotyczy to zwłok, które już przeszukano.\nPlik reguł:\n42.23+: Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/nazwa serwera/server-settings.json\n42.22.2: Zomboid/Lua/MinidoracatWatch/nazwa serwera/server-settings.json (w grze jednoosobowej nazwa zapisu sp_save); jeśli go brakuje, zapisywany jest domyślny.",
+    "Sandbox_MinidoracatWatch_ZombieDrops_tooltip": "Gdy zwłoki są przeszukiwane po raz pierwszy, dodawane są przedmioty według reguł łupów z pliku ustawień serwera (domyślnie 13 reguł, pogrupowanych według stroju zombie). Nie dotyczy to zwłok, które już przeszukano.\nPlik reguł:\nZomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/nazwa serwera/server-settings.json (w grze jednoosobowej nazwa zapisu sp_save); jeśli go brakuje, zapisywany jest domyślny.",
     "Sandbox_MinidoracatWatch_ZombieDropCap": "Maks. łupów na zombie",
     "Sandbox_MinidoracatWatch_ZombieDropCap_tooltip": "Gdy zombie pasuje do kilku reguł, szanse są losowane po kolei, a losowanie kończy się, gdy wypadnie tyle przedmiotów.",
     "Sandbox_MinidoracatWatch_ZombiePreload": "Upuszczone zegarki z modułami (%%)",
