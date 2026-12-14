@@ -460,14 +460,14 @@ function getFileReader(path)
     local text = files[path]
     if text == nil then return nil end
     local i, lines = 0, {}
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
+    for line in (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
     return { readLine = function() i = i + 1; return lines[i] end, close = function() end }
 end
 function cacheFileExists(path) return files[path] ~= nil end
 function getFileWriter(path, create, append)
     local buf = {}
     return { write = function(_, s) buf[#buf + 1] = s end,
-        close = function() files[path] = ((append and files[path]) or "") .. table.concat(buf):gsub("\n$", "") end }
+        close = function() files[path] = ((append and files[path]) or "") .. table.concat(buf) end }
 end
 function getServerName() return "smoke" end
 Capability = { SandboxOptions = "SandboxOptions" }

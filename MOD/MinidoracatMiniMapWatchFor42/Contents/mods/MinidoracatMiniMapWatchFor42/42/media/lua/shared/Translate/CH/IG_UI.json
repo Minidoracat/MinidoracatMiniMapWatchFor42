@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "地圖手錶",
-    "IGUI_MinidoracatWatch_WhatsNew": "地圖手錶面板改版：每個槽位直接寫裝了什麼，空槽從清單挑模組安裝。用解鎖卡開槽位前會先確認。",
+    "IGUI_MinidoracatWatch_WhatsNew": "租用槽位時，若租期或續租重試時間改變，即使價格不變，也要重新確認才會扣款。",
     "IGUI_MinidoracatWatch_Open": "開啟地圖手錶",
     "IGUI_MinidoracatWatch_InsertBattery": "裝入電池",
     "IGUI_MinidoracatWatch_ReplaceBattery": "更換電池",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "刪除掉落規則：%1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "改了租金、幣別或租期：已開自動續租的玩家會暫停續租，要重新同意才會再扣款。",
     "IGUI_MinidoracatWatch_Admin_Sending": "正在送出...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "無法確認設定是否已套用，請重新開啟設定查看。",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "送出太頻繁，請稍後再試。",
     "IGUI_MinidoracatWatch_Admin_Applied": "已套用（設定版本 %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "你沒有修改伺服器設定的權限。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "其他管理員剛改過設定：已重新讀取目前的設定，你的修改沒有套用。",

@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Zegarek z mapą",
-    "IGUI_MinidoracatWatch_WhatsNew": "Nowy panel Zegarka z mapą: każde gniazdo pokazuje swój moduł, a puste wypełniasz z listy. Karta odblokowania pyta przed użyciem.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Jeśli zmienią się warunki najmu, musisz ponownie potwierdzić płatność, nawet przy tej samej cenie.",
     "IGUI_MinidoracatWatch_Open": "Otwórz zegarek z mapą",
     "IGUI_MinidoracatWatch_InsertBattery": "Włóż baterię",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Wymień baterię",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Usunięta reguła łupów: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Zmienił się czynsz, waluta lub okres: automatyczne odnawianie zostanie wstrzymane graczom, którzy je mieli włączone, i muszą oni ponownie zaakceptować warunki, zanim zostanie pobrana opłata.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Wysyłanie...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Nie potwierdzono zmian. Otwórz ustawienia ponownie, aby je sprawdzić.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Poczekaj chwilę i spróbuj ponownie.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Zastosowano (wersja ustawień %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Nie masz uprawnień do zmiany ustawień serwera.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Inny administrator właśnie zmienił ustawienia. Bieżące ustawienia zostały wczytane ponownie, a twoje zmiany nie zostały zastosowane.",

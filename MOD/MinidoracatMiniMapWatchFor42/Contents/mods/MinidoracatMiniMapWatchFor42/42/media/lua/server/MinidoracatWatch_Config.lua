@@ -272,6 +272,25 @@ local function readText(path)
     return table.concat(lines, "\n")
 end
 
+-- PrintWriter 會吞掉 I/O 失敗。沿用讀回核對，確認不是只讀到前一次相同內容的申請。
+function Cfg.appendAudit(entry)
+    local path = Cfg.folder() .. W.Admin.AUDIT_FILE
+    local ok, saved = pcall(function()
+        local old, why = readText(path)
+        if not old and why ~= "missing" then return false end
+        local w = getFileWriter(path, true, true)
+        if not w then return false end
+        w:write(entry .. "\n")
+        w:close()
+        local updated = readText(path)
+        if not old or old == "" then return updated == entry end
+        return updated and #updated == #old + 1 + #entry and updated:sub(#old + 1) == "\n" .. entry
+    end)
+    if ok and saved then return true end
+    W.log("admin audit append not confirmed: Zomboid/Lua/" .. path)
+    return false
+end
+
 local function writeText(path, text)
     local ok = pcall(function()
         local w = getFileWriter(path, true, false)
@@ -301,9 +320,9 @@ function Cfg.bump()
     if Cfg.onBump then Cfg.onBump() end
 end
 
--- 管理員視窗寫回（伺服器／單機）：updates＝{ [區段名] = 原始值 }。全部區段先驗證（任何一個不合格就什麼都不動），
--- 再寫檔、讀回比對成功才換值並 +1 版本。回 true 或 false, { 問題… }（寫檔失敗＝{ "write_failed" }）。
-function Cfg.save(updates)
+-- 管理員視窗寫回：驗證全部區段才記申請，寫檔讀回成功才換值；已登記的版本不可重用。
+-- 回 true 或 false, { 問題… }（寫檔失敗＝{ "write_failed" }）。
+function Cfg.save(updates, recordRequest)
     local parsed, problems = {}, {}
     for name, raw in pairs(updates) do
         local spec = Cfg.sections[name]
@@ -319,8 +338,12 @@ function Cfg.save(updates)
         end
     end
     if #problems > 0 then return false, problems end
+    if recordRequest and not recordRequest() then return false, { "write_failed" } end
     local out = Cfg.encode(documentOf(parsed))
-    if not writeText(Cfg.path(), out) then return false, { "write_failed" } end
+    if not writeText(Cfg.path(), out) then
+        if recordRequest then Cfg.bump() end
+        return false, { "write_failed" }
+    end
     for name, v in pairs(parsed) do Cfg.values[name] = v end
     Cfg.lastText = out
     Cfg.bump()

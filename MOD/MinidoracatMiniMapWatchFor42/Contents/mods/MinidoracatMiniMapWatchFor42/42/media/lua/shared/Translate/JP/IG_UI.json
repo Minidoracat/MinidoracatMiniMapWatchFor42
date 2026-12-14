@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "マップウォッチ",
-    "IGUI_MinidoracatWatch_WhatsNew": "マップウォッチのパネルを刷新：各スロットに装着中のモジュールを表示し、空きスロットは一覧から選んで装着。アンロックカードは使う前に確認します。",
+    "IGUI_MinidoracatWatch_WhatsNew": "スロットのレンタル条件が変わった場合、料金が同じでも再確認するまで支払いは行われません。",
     "IGUI_MinidoracatWatch_Open": "マップウォッチを開く",
     "IGUI_MinidoracatWatch_InsertBattery": "電池を入れる",
     "IGUI_MinidoracatWatch_ReplaceBattery": "電池を交換",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "ドロップルールを削除：%1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "賃料、通貨、期間のいずれかを変更しました：自動更新をオンにしているプレイヤーは更新が停止し、再度同意するまで引き落とされません。",
     "IGUI_MinidoracatWatch_Admin_Sending": "送信中...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "設定の反映を確認できません。設定を開き直して確認してください。",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "少し待ってからもう一度お試しください。",
     "IGUI_MinidoracatWatch_Admin_Applied": "適用しました（設定バージョン %1）。",
     "IGUI_MinidoracatWatch_Admin_Denied": "サーバー設定を変更する権限がありません。",
     "IGUI_MinidoracatWatch_Admin_Conflict": "他の管理者が設定を変更したばかりです：現在の設定を読み込み直しました。あなたの変更は適用されていません。",

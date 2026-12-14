@@ -532,6 +532,73 @@ local function tag(tabs, lines, from, id)
     for i = from + 1, #lines do tabs[i] = id end
 end
 
+local function sameDrop(x, y)
+    if x.group ~= y.group or x.item ~= y.item or x.chance ~= y.chance then return false end
+    if x.group ~= "custom" or x.outfits == y.outfits then return true end
+    local a, b = x.outfits, y.outfits
+    if not a or not b or #a ~= #b then return false end
+    for i = 1, #a do if a[i] ~= b[i] then return false end end
+    return true
+end
+
+function M.dropsEqual(a, b)
+    if #a ~= #b then return false end
+    for i = 1, #a do if not sameDrop(a[i], b[i]) then return false end end
+    return true
+end
+
+-- 先保留最長的同序段（含重複規則），剩下成對的才是移動。只算兩端相同區間以外的部分。
+local function diffDrops(lines, a, b)
+    local lo, hi, tail = 1, #a, #b
+    while lo <= hi and lo <= tail and sameDrop(a[lo], b[lo]) do lo = lo + 1 end
+    if lo > hi and lo > tail then return end
+    while hi >= lo and tail >= lo and sameDrop(a[hi], b[tail]) do hi, tail = hi - 1, tail - 1 end
+    local lengths = { [hi + 1] = {} }
+    for i = hi, lo, -1 do
+        local row, nextRow = {}, lengths[i + 1]
+        for j = tail, lo, -1 do
+            if sameDrop(a[i], b[j]) then row[j] = 1 + (nextRow[j + 1] or 0)
+            else row[j] = math.max(nextRow[j] or 0, row[j + 1] or 0) end
+        end
+        lengths[i] = row
+    end
+    local position, used, j = {}, {}, lo
+    for i = lo, hi do
+        while j <= tail and (lengths[i][j + 1] or 0) == lengths[i][j] do j = j + 1 end
+        if j <= tail and sameDrop(a[i], b[j]) then
+            position[i], used[j], j = j, true, j + 1
+        end
+    end
+    local moved = false
+    for i = lo, hi do
+        if not position[i] then
+            for k = lo, tail do
+                if not used[k] and sameDrop(a[i], b[k]) then
+                    position[i], used[k], moved = k, true, true
+                    break
+                end
+            end
+            if not position[i] then lines[#lines + 1] = T("Diff_DropDel", M.ruleSentence(a[i])) end
+        end
+    end
+    for k = lo, tail do
+        if not used[k] then lines[#lines + 1] = T("Diff_DropAdd", M.ruleSentence(b[k])) end
+    end
+    if not moved then return end
+    -- 依舊順位列出對應的新順位；每行至多十組，200 條反序也不會用完稽核行數或單行長度。
+    local before, after = {}, {}
+    for i = lo, hi do
+        local k = position[i]
+        if k and i ~= k then
+            before[#before + 1], after[#after + 1] = "#" .. i, "#" .. k
+        end
+        if #before == 10 or (i == hi and #before > 0) then
+            lines[#lines + 1] = T("Diff_Line", T("Tab_zombies"), table.concat(before, ", "), table.concat(after, ", "))
+            before, after = {}, {}
+        end
+    end
+end
+
 -- 回 lines（白話）, priceWarn（租約條款改了）, count（改了幾項，給「有 N 項修改」）, tabs（和前 count 行平行：
 -- 那一行在哪一頁，給頁籤的「未套用」標記與檢查窗分組）。warn 時第 count+1 行是 Diff_PriceWarn（不屬於任何頁）。
 function M.diff(a, b)
@@ -599,25 +666,7 @@ function M.diff(a, b)
     end
     tag(tabs, lines, from, "acquire")
     from = #lines
-    -- 掉落規則：以句子比對（同一句出現幾次就算幾條）
-    local count = {}
-    for _, r in ipairs(a.drops) do
-        local t = M.ruleSentence(r)
-        count[t] = (count[t] or 0) + 1
-    end
-    local added = {}
-    for _, r in ipairs(b.drops) do
-        local t = M.ruleSentence(r)
-        if (count[t] or 0) > 0 then count[t] = count[t] - 1 else added[#added + 1] = t end
-    end
-    for _, r in ipairs(a.drops) do
-        local t = M.ruleSentence(r)
-        if (count[t] or 0) > 0 then
-            count[t] = count[t] - 1
-            lines[#lines + 1] = T("Diff_DropDel", t)
-        end
-    end
-    for _, t in ipairs(added) do lines[#lines + 1] = T("Diff_DropAdd", t) end
+    diffDrops(lines, a.drops, b.drops)
     tag(tabs, lines, from, "zombies")
     local n = #lines
     if warn then lines[#lines + 1] = T("Diff_PriceWarn") end
@@ -695,17 +744,6 @@ function M.sandboxChanges(a, b)
     return out
 end
 
-local function dropsEqual(a, b)
-    if #a ~= #b then return false end
-    for i = 1, #a do
-        local x, y = a[i], b[i]
-        if x.group ~= y.group or x.item ~= y.item or x.chance ~= y.chance then return false end
-        local ox, oy = x.outfits or {}, y.outfits or {}
-        if #ox ~= #oy then return false end
-        for j = 1, #ox do if ox[j] ~= oy[j] then return false end end
-    end
-    return true
-end
 local function mapEqual(a, b, same)
     for k, v in pairs(a) do if not same(v, b[k]) then return false end end
     for k, v in pairs(b) do if not same(a[k], v) then return false end end
@@ -716,7 +754,7 @@ local function eq(x, y) return x == y end
 -- 伺服器 adminSet 的 args：只帶有改的清單區段（設定檔的形狀）
 function M.payload(a, b, rev, reason, changes)
     local lists = {}
-    if not dropsEqual(a.drops, b.drops) then
+    if not M.dropsEqual(a.drops, b.drops) then
         local out = {}
         for i, r in ipairs(b.drops) do
             out[i] = { group = r.group, item = r.item, chance = r.chance }

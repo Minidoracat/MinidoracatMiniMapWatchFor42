@@ -54,10 +54,12 @@ function getFileReader(path)
 end
 function cacheFileExists(path) return FS[path] ~= nil end
 function getFileWriter(path, create, append)
-    if writeFails then return nil end
+    if writeFails == true or writeFails == path then return nil end
     local buf = {}
     return { write = function(_, s) buf[#buf + 1] = s end,
-        close = function() FS[path] = (append and FS[path] or "") .. table.concat(buf) end }
+        close = function()
+            if writeFails ~= "silent" then FS[path] = (append and FS[path] or "") .. table.concat(buf) end
+        end }
 end
 function getServerName() return "servertest" end
 function getWorld() return { getWorld = function() return "Muldraugh, KY" end } end
@@ -291,6 +293,57 @@ do
     local d = M.copy(base)
     local lines, warn, n = M.diff(base, d)
     check(#lines == 0 and n == 0 and not warn, "diff: nothing changed")
+    do
+        local first, second = d.drops[1], d.drops[2]
+        d.drops[1], d.drops[2] = second, first
+        local moved, _, count, tabs = M.diff(base, d)
+        check(count == 1 and tabs[1] == "zombies" and find(moved, "#1, #2 改成 #2, #1") and M.payload(base, d, 1, "order", moved).lists.zombieDrops[1].item == second.item,
+            "swapping two drops shows the old and new positions in review and sends the new order")
+        d.drops[1], d.drops[2] = first, second
+        local sentence = M.ruleSentence
+        local calls = 0
+        M.ruleSentence = function() calls = calls + 1; return "label " .. calls end
+        check(select(3, M.diff(base, d)) == 0 and not M.payload(base, d, 1, "labels", {}).lists.zombieDrops,
+            "changing only translated labels does not create a drop edit")
+        M.ruleSentence = function() return "same label" end
+        local copy = M.copy(d)
+        table.insert(copy.drops, 1, first)
+        check(select(3, M.diff(d, copy)) == 1, "one duplicate inserted does not move the later rules")
+        copy.drops[2], copy.drops[3] = copy.drops[3], copy.drops[2]
+        check(select(3, M.diff(d, copy)) > 0, "duplicate retained under identical translations")
+        local r = { group = "custom", item = "battery", outfits = { "A" }, chance = 1 }
+        d.drops, copy.drops = { r }, { { group = "custom", item = "battery", outfits = { "B" }, chance = 1 } }
+        check(select(3, M.diff(d, copy)) > 0 and M.payload(d, copy, 1, "custom", {}).lists.zombieDrops[1].outfits[1] == "B",
+            "different raw custom outfits remain distinguishable with identical labels")
+        M.ruleSentence = sentence
+        r.chance = 1.0004
+        copy.drops[1].outfits[1] = "A"
+        check(select(3, M.diff(d, copy)) > 0, "equal rounded percentages do not hide a changed probability")
+        d = M.copy(base)
+        table.insert(d.drops, table.remove(d.drops, 1))
+        check(select(3, M.diff(base, d)) > 0, "moving the first rule to the end changes priority")
+        table.insert(d.drops, 1, first)
+        check(select(3, M.diff(d, base)) == 1, "removing one duplicate does not also reorder the rest")
+        local abc, bca = M.copy(base), M.copy(base)
+        abc.drops, bca.drops = { first, second, r }, { second, r, first }
+        check(find(M.diff(abc, bca), "#1, #2, #3 改成 #3, #1, #2"), "audit maps each old rank to its new rank, not the inverse")
+        bca.drops = { second, first, second, r }
+        check(select(3, M.diff(abc, bca)) == 1, "inserting a later rule at the front does not reorder existing rules")
+        bca.drops = { second, second, r }
+        check(select(3, M.diff(abc, bca)) == 2, "editing to a duplicate only removes and adds")
+        bca.drops = { r, second }
+        local mixed = M.diff(abc, bca)
+        check(#mixed == 2 and find(mixed, "#3 改成 #1"), "deleting and swapping only lists retained rules at their real positions")
+        local many = M.copy(base)
+        for i = 1, 200 do many.drops[i] = { group = "all", item = "battery", chance = i / 2 } end
+        local reversed = M.copy(many)
+        for i = 1, 200 do reversed.drops[i] = many.drops[201 - i] end
+        local order = M.diff(many, reversed)
+        local fits = #order <= A.MAX_CHANGES
+        for _, line in ipairs(order) do if #line > A.MAX_TEXT then fits = false end end
+        check(fits and find(order, "#200") and find(order, "#1,"), "200 reversed rules fit the audit limits")
+        d = M.copy(base)
+    end
     d.sb.FullHours = 48
     d.sb.RuleZombie = 4
     d.sb.LootModuleAmount = 1
@@ -369,11 +422,6 @@ do
     t.sb.SlotWt3RentDays = 14
     _, warn = M.diff(base, t)
     check(warn, "diff: carry slot period is a term")
-    -- 同一條規則只改順序不算
-    local e = M.copy(base)
-    e.drops[1], e.drops[2] = e.drops[2], e.drops[1]
-    local _, _, n2 = M.diff(base, e)
-    check(n2 == 0, "diff: reordering drop rules is not a change")
     check(#missingKeys == 0, "every admin text key exists in CH: " .. table.concat(missingKeys, ", "))
 end
 
@@ -492,6 +540,20 @@ do
     r = A.apply(admin, req({ moduleDrains = { weather = 10 } }))
     writeFails = false
     check(r.code == "write_failed" and Cfg.get("moduleDrains").weather == nil, "write failure: nothing applied")
+    local submission = req({ moduleDrains = { weather = 18 } }, { reason = "settings file unavailable" })
+    writeFails = cfgPath
+    r = A.apply(admin, submission)
+    writeFails = false
+    local log = FS[auditPath]
+    check(r.code == "write_failed" and r.rev == submission.expected + 1 and Cfg.get("moduleDrains").weather == nil
+        and FS[cfgPath] == fileBefore and log:find("settings file unavailable", 1, true), "logged request consumes its revision even if the settings write fails")
+    check(A.apply(admin, submission).code == "conflict" and FS[auditPath] == log, "retrying a logged request cannot reuse the revision")
+    local missing = req({}, { sandbox = 1, reason = "silent failure" })
+    writeFails = "silent"
+    r = A.apply(admin, missing)
+    writeFails = false
+    check(r.code == "write_failed" and Cfg.revision == missing.expected and FS[auditPath] == log,
+        "a silently dropped audit append cannot authorize a sandbox packet")
 end
 
 -- 成功、版本、審計、推送
@@ -507,7 +569,8 @@ do
         and FS[cfgPath]:find('"currency": "cat"', 1, true) and FS[cfgPath]:find('"rentDays": 14', 1, true)
         and not FS[cfgPath]:find("outfitSet", 1, true), "applied: written to the settings file (file shape only)")
     local audit = FS[auditPath] or ""
-    check(audit:find("boss (revision " .. (rev + 1) .. "): balance pass", 1, true) and audit:find("  - a: 1 to 2", 1, true),
+    check(audit:find("[REQUEST ", 1, true) and audit:find("boss (revision " .. (rev + 1) .. "): balance pass", 1, true)
+        and audit:find("  - a: 1 to 2", 1, true),
         "audit: who, revision, reason and the change lines")
     local pushed = nil
     for _, c in ipairs(F.serverCmds) do if c.command == W.CMD_LISTS and c.broadcast then pushed = c.args end end
@@ -952,6 +1015,119 @@ do
     AU.close()
     check(not R.win.inUI and S2.review == nil, "closing the admin window closes the review too")
     AU.send = realSend
+
+    -- 同一筆送件走真實 SET / RESULT 路徑，原版封包和稍後的廣播分開觀察。
+    do
+        local key = "MinidoracatWatch.FullHours"
+        local function reply(cmd, player)
+            F.mode = "server"
+            A.onClientCommand(cmd.module, cmd.command, player or admin, cmd.args)
+            F.mode = "client"
+            return F.serverCmds[#F.serverCmds].args
+        end
+        local function submit(reason, close, reopen)
+            F.mode, F.now = "client", F.now + 1000
+            F.reset()
+            resetSandbox()
+            sent = nil
+            AU.open(0)
+            AU.onState(reply(F.clientCmds[1]))
+            local s = AU.state
+            s.draft.sb.FullHours = 48
+            AU.check(s)
+            AU.confirm(s, reason)
+            local cmd = F.clientCmds[#F.clientCmds]
+            if close then AU.close() end
+            if reopen then AU.open(0) end
+            return s, cmd
+        end
+        local old
+        for i = 1, 3 do
+            local reason = "apply-case-" .. i
+            local s, cmd = submit(reason, i > 1, i == 3)
+            local toast = #F.toasts
+            if old then AU.onResult(old) end
+            check(not sent and #F.toasts == toast, "a previous receipt cannot acknowledge a later apply")
+            local r = reply(cmd)
+            AU.onResult(r)
+            check(r.ok and sent and sent[key] == 48 and NATIVE[key] == 72 and #F.toasts == toast,
+                "sandbox sent once after acceptance; not yet confirmed by broadcast, case " .. i)
+            sent = nil
+            AU.onResult(r)
+            check(not sent and not (i == 3 and AU.state), "duplicate result neither resends nor opens on stale settings")
+            NATIVE[key] = 48
+            F.fire("OnTick")
+            AU.onResult(r)
+            local _, records = FS[auditPath]:gsub("apply%-case%-" .. i, "")
+            check(not sent and records == 1 and #F.toasts == toast + 1, "one audit and one success after readback, case " .. i)
+            if i == 3 then AU.onState(reply(F.clientCmds[#F.clientCmds])) end
+            check(i == 2 and not AU.state or i ~= 2 and AU.state.base.sb.FullHours == 48 and AU.state.rev == r.rev
+                and not AU.state.busy, "original or reopened window uses server values; a closed window stays closed")
+            old = r
+            AU.close()
+        end
+        local s, cmd = submit("not-authorized")
+        local toast, audit = #F.toasts, FS[auditPath]
+        local roleBefore = admin.role
+        admin.role = plain.role
+        AU.onResult(reply(cmd))
+        admin.role = roleBefore
+        check(not sent and not s.busy and s.msg == M.T("Denied") and s.base.sb.FullHours == 72 and FS[auditPath] == audit,
+            "permission revoked before SET: no packet, no audit, no success")
+        AU.close()
+        s, cmd = submit("rate-limited")
+        local priorRole = admin.role
+        admin.role = plain.role
+        reply(cmd)
+        local count = #F.serverCmds
+        reply(cmd)
+        check(#F.serverCmds == count, "repeated unauthorized SET does not elicit another packet")
+        admin.role = priorRole
+        local limited = reply(cmd)
+        AU.onResult(limited)
+        check(limited.code == "rate_limit" and not sent and not s.busy and s.msg == M.T("RateLimited") and FS[auditPath] == audit,
+            "a throttled SET is not a success; show the retry notice")
+        AU.close()
+        s, cmd = submit("failed-audit", true)
+        local rev = Cfg.revision
+        writeFails = true
+        local failure = reply(cmd)
+        writeFails = false
+        AU.onResult(failure)
+        check(failure.code == "write_failed" and Cfg.revision == rev and not sent and #F.toasts == toast
+            and FS[auditPath] == audit, "audit unavailable after close: no sandbox acceptance or revision advance")
+        s, cmd = submit("no-broadcast")
+        AU.onResult(reply(cmd))
+        sent = nil
+        F.now = F.now + 20000
+        F.fire("OnTick")
+        check(not sent and s.busy and s.base.sb.FullHours == 72 and s.msg == M.T("Unconfirmed") and #F.toasts == toast,
+            "a missing native broadcast is not success and is never retried")
+        AU.close()
+        s, cmd = submit("late-result")
+        local late = reply(cmd)
+        F.now = F.now + 20000
+        F.fire("OnTick")
+        AU.onResult(late)
+        check(not sent and s.msg == M.T("Unconfirmed") and #F.toasts == toast, "late acceptance never sends stale sandbox data")
+        AU.close()
+        F.mode = "sp"
+        resetSandbox()
+        -- 模擬單機原生選項無法套用；沒有 MP 廣播可等，關掉重開後必須能再送。
+        local setter = live.set
+        live.set = function(self, option, value) if option ~= key then Options.set(self, option, value) end end
+        for attempt = 1, 2 do
+            s = AU.build(0, admin, A.state())
+            s.draft.sb.FullHours = 48
+            AU.check(s)
+            AU.confirm(s, "single-player mismatch")
+            live.set = setter
+            check(attempt == 1 and s.msg == M.T("Unconfirmed") or attempt == 2 and s.base.sb.FullHours == 48,
+                "single-player readback failure does not block a fresh window, attempt " .. attempt)
+            AU.close()
+        end
+        resetSandbox()
+    end
     -- ===== 核心頁（負重核心、節能核心）：每個 MinidoracatWatchCores 選項都在這頁、三欄對齊、壞值擋套用、
     -- 負重核心關掉時加成與耗電欄停用並丟掉壞值、「＝+X%」跟著總上限、送出帶新的沙盒值 =====
     check(table.concat(AU.TABS, ",") == "overview,features,slots,battery,cores,acquire,zombies",

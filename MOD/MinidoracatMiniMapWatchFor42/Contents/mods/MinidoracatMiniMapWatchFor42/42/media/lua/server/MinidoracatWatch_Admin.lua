@@ -208,19 +208,11 @@ local function stamp()
 end
 
 function A.audit(name, rev, reason, changes)
-    local lines = { "[" .. stamp() .. "] " .. name .. " (revision " .. rev .. "): " .. reason }
+    local lines = { "[REQUEST " .. stamp() .. "] " .. name .. " (revision " .. rev .. "): " .. reason }
     for _, c in ipairs(changes) do lines[#lines + 1] = "  - " .. c end
-    local text = table.concat(lines, "\n") .. "\n"
-    local path = Cfg.folder() .. A.AUDIT_FILE
-    local ok = pcall(function()
-        local w = getFileWriter(path, true, true) -- 第三參數＝附加（LuaManager.java getFileWriter）
-        if w == nil then error("no writer") end
-        w:write(text)
-        w:close()
-    end)
-    W.log("admin settings changed by " .. name .. " (revision " .. rev .. ", " .. #changes .. " changes): " .. reason)
-    if not ok then W.log("admin audit log could not be written: Zomboid/Lua/" .. path) end
-    return ok
+    if not Cfg.appendAudit(table.concat(lines, "\n")) then return false end
+    W.log("admin settings request by " .. name .. " (revision " .. rev .. ", " .. #changes .. " changes): " .. reason)
+    return true
 end
 
 -- ===== 單人設定（2026-10-22 使用者裁定）=====
@@ -281,8 +273,12 @@ function A.apply(player, args)
     if not any and (tonumber(args.sandbox) or 0) <= 0 then return { ok = false, code = "bad_request" } end
     Cfg.poll() -- 剛手改過的檔案先算進版本
     if args.expected ~= Cfg.revision then return { ok = false, code = "conflict", rev = Cfg.revision } end
+    -- 稽核只記申請，不能替尚未送出的原版沙盒封包宣告成功。
+    local function recordRequest()
+        return A.audit(name, Cfg.revision + 1, reason, changes)
+    end
     if any then
-        local ok, problems = Cfg.save(lists)
+        local ok, problems = Cfg.save(lists, recordRequest)
         if not ok then
             local code = problems[1] == "write_failed" and "write_failed" or "invalid"
             local out = {}
@@ -291,15 +287,15 @@ function A.apply(player, args)
             return { ok = false, code = code, problems = out, rev = Cfg.revision }
         end
     else
+        if not recordRequest() then return { ok = false, code = "write_failed", rev = Cfg.revision } end
         Cfg.bump() -- 只改沙盒：一樣換版本，擋住另一位管理員的舊畫面
     end
-    A.audit(name, Cfg.revision, reason, changes)
     return { ok = true, rev = Cfg.revision }
 end
 
 -- ===== 指令（MP）=====
 -- OnClientCommand 的 player 是伺服器用連線反查的（LuaManager.java:8940），payload 指定不了別人。
--- 節流同 MinidoracatWatch_Server.lua：每位玩家 250 ms 一次（清單補要另一條）。
+-- 每人每種指令 250 ms 一次；衝突後視窗立刻要新狀態，SET 不可吞掉這個 GET。
 local MIN_INTERVAL_MS = 250
 local lastAt = {}
 local function throttled(key, now)
@@ -318,9 +314,10 @@ function A.onClientCommand(module, command, player, args)
         return
     end
     if command ~= A.CMD_GET and command ~= A.CMD_SET then return end
-    if throttled(key .. ":a", now) then return end
     local to = player:getUsername()
+    local limited = throttled(key .. ":" .. command, now)
     if command == A.CMD_GET then
+        if limited then return end
         if not W.isSettingsAdmin(player) then
             W.log("admin settings refused for " .. tostring(to) .. ": no SandboxOptions permission")
             sendServerCommand(player, W.MODULE, A.CMD_RESULT, { to = to, ok = false, code = "denied" })
@@ -331,7 +328,15 @@ function A.onClientCommand(module, command, player, args)
         sendServerCommand(player, W.MODULE, A.CMD_STATE, s)
         return
     end
-    local res = A.apply(player, args)
+    local res
+    if limited then
+        if not W.isSettingsAdmin(player) or throttled(key .. ":limited", now) then return end
+        res = { ok = false, code = "rate_limit" }
+    else
+        res = A.apply(player, args)
+        if res.ok or res.code == "conflict" then lastAt[key .. ":" .. A.CMD_GET] = nil end
+    end
+    if type(args) == "table" and W.isFiniteInt(args.request) then res.request = args.request end
     res.to = to
     sendServerCommand(player, W.MODULE, A.CMD_RESULT, res)
 end

@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Reloj de mapa",
-    "IGUI_MinidoracatWatch_WhatsNew": "Panel del reloj renovado: cada espacio muestra su módulo y los vacíos se llenan desde una lista. La tarjeta de desbloqueo pide confirmar.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Si cambian las condiciones del alquiler, debes volver a confirmar el pago aunque el precio sea el mismo.",
     "IGUI_MinidoracatWatch_Open": "Abrir reloj de mapa",
     "IGUI_MinidoracatWatch_InsertBattery": "Insertar pila",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Cambiar pila",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Regla de botín borrada: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Cambió el alquiler, la moneda o el periodo: la renovación automática queda en pausa para los jugadores que la tenían activada, y deben volver a aceptar antes de que se les cobre.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Enviando...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "No se pudo confirmar el cambio. Vuelve a abrir los ajustes para comprobarlo.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Espera un momento y vuelve a intentarlo.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Aplicado (versión de ajustes %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "No tienes permiso para cambiar los ajustes del servidor.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Otro administrador acaba de cambiar los ajustes. Se recargaron los ajustes actuales y tus cambios no se aplicaron.",

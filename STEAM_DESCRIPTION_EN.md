@@ -3,9 +3,7 @@
 
 [hr][/hr]
 
-Wear a map watch to use the minimap, and install modules to unlock navigation, zombie detection and more.
-In singleplayer, the first load switches to singleplayer settings: the minimap works without a watch, paid slots are free, and unlock cards no longer appear. Multiplayer servers follow the admin's settings.
-Without this mod installed, the minimap stays fully available as before. Works in singleplayer and multiplayer.
+Wear a Map Watch and install modules to unlock navigation and zombie detection. In singleplayer, the minimap needs no watch, paid slots are free and unlock cards do not drop by default. Multiplayer servers set their own rules.
 
 [h2]📦 Requirements[/h2]
 [list]
@@ -26,20 +24,20 @@ Without this mod installed, the minimap stays fully available as before. Works i
 
 [h2]✨ Features[/h2]
 [list]
-[*] [b]Wear it to use the minimap[/b]: the world map, search and your own coordinates work without one
-[*] [b]Minimap only while looking at the watch[/b] (optional): press a key (0 by default) to look at your watch, and the minimap shows only while you look, on foot or while driving. Servers can make it the rule, and players can turn it on for themselves
+[*] [b]Minimap access[/b]: require a watch, or show the minimap only while looking at it
 [*] [b]Seven watches[/b]: different looks, same features, one worn at a time, still visible over long sleeves
 [*] [b]Modules and slots[/b]: install modules to unlock navigation, resource points, zombie detection, a light and more
 [*] [b]Carry and Power-Saver Cores[/b]: army zombies sometimes carry Carry Cores that let you carry more, and the Power-Saver Core saves power and endurance
 [*] [b]Battery and charging[/b]: drains in real time, and admins can allow charging in vehicles or powered buildings
 [*] [b]Status at a glance[/b]: the title bar shows the battery, and important events like a low battery pop up
-[*] [b]Paid slots[/b]: buy or rent them with Economy, or use unlock cards without it; free by default in singleplayer
-[*] [b]Admin settings[/b]: tune features, slots, batteries and how watches are obtained in one window
+[*] [b]Paid slots[/b]: use unlock cards or buy or rent slots with Economy. If rental terms change, you confirm again before paying
+[*] [b]Admin settings[/b]: review changes, including the order of zombie drop rules, before applying them
 [/list]
 📖 [b]Getting watches, modules, battery and server settings:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816991145]Map Watch Guide[/url]
 
 [h2]🔗 More Minidoracat mods[/h2]
 All my mods are in the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat Mods for B42 collection[/url] — pick what you need.
+Author's server: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Minidoracat B42 PVE Server mod collection[/url] (hosted in Taiwan, pure PVE).
 
 [h2]💬 Feedback[/h2]
 [list]

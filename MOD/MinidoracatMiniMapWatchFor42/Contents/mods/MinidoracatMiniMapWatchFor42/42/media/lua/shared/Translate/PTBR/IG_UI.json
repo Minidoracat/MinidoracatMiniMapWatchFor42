@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Relógio-Mapa",
-    "IGUI_MinidoracatWatch_WhatsNew": "Painel renovado: cada espaço mostra seu módulo e os vazios se preenchem por uma lista. O Cartão de Desbloqueio pede confirmação.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Se as condições do aluguel mudarem, confirme o pagamento de novo, mesmo que o preço não mude.",
     "IGUI_MinidoracatWatch_Open": "Abrir Relógio-Mapa",
     "IGUI_MinidoracatWatch_InsertBattery": "Inserir Pilha",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Trocar Pilha",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Regra de drop excluída: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Aluguel, moeda ou período alterado: a renovação automática fica pausada para os jogadores que a tinham ligada, e eles precisam aceitar de novo antes de serem cobrados.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Enviando...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Não foi possível confirmar as alterações. Abra as configurações de novo para verificar.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Aguarde um momento e tente novamente.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Aplicado (versão das configurações %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "Você não tem permissão para alterar as configurações do servidor.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Outro administrador acabou de alterar as configurações. As configurações atuais foram recarregadas e suas alterações não foram aplicadas.",

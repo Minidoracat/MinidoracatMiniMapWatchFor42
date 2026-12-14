@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "Часы с картой",
-    "IGUI_MinidoracatWatch_WhatsNew": "Новая панель Часов с картой: в каждой ячейке виден модуль, пустые заполняются из списка. Карта разблокировки спрашивает перед использованием.",
+    "IGUI_MinidoracatWatch_WhatsNew": "Если условия аренды изменились, подтвердите оплату ещё раз, даже если цена прежняя.",
     "IGUI_MinidoracatWatch_Open": "Открыть часы с картой",
     "IGUI_MinidoracatWatch_InsertBattery": "Вставить батарейку",
     "IGUI_MinidoracatWatch_ReplaceBattery": "Заменить батарейку",
@@ -535,6 +535,8 @@
     "IGUI_MinidoracatWatch_Admin_Diff_DropDel": "Удалено правило выпадения: %1",
     "IGUI_MinidoracatWatch_Admin_Diff_PriceWarn": "Изменились аренда, валюта или период: у игроков, включивших автопродление, оно приостановится, и им придётся снова согласиться, прежде чем с них спишут оплату.",
     "IGUI_MinidoracatWatch_Admin_Sending": "Отправка...",
+    "IGUI_MinidoracatWatch_Admin_Unconfirmed": "Изменения не подтверждены. Откройте настройки заново для проверки.",
+    "IGUI_MinidoracatWatch_Admin_RateLimited": "Подождите немного и попробуйте ещё раз.",
     "IGUI_MinidoracatWatch_Admin_Applied": "Применено (версия настроек %1).",
     "IGUI_MinidoracatWatch_Admin_Denied": "У вас нет прав менять настройки сервера.",
     "IGUI_MinidoracatWatch_Admin_Conflict": "Другой админ только что изменил настройки. Текущие настройки перезагружены, ваши изменения не применены.",
