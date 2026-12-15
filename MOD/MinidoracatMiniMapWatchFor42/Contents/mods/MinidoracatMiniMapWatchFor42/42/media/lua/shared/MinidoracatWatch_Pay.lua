@@ -9,7 +9,7 @@ W.CMD_PAY = "pay"
 W.CMD_PAY_REQ = "payReq"
 W.CMD_PLAN_WARN = "planWarn"
 -- 伺服器：開服偵測的 Economy 整合狀態（OFF／ABSENT／UNSUPPORTED／FAILED／READY）；MP 客戶端：伺服器推來的。
--- nil＝沒有偵測（單機、客戶端還沒收到）。不是 READY 時「經濟系統」的槽位改用解鎖卡（W.slotMode）。
+-- nil＝沒有偵測（單機、客戶端還沒收到）。只有單機與 ABSENT 才改用解鎖卡。
 W.econStatus = nil
 W.clientPay = {} -- MP 客戶端：[username] = { [slotId] = true }（伺服器判定有效的 Economy 槽位）
 
@@ -76,6 +76,7 @@ end
 -- 伺服器讀 Economy 權益快取（W.Econ.valid）；兩端都沒有＝無效。
 function W.payValid(player, slot)
     if isClient() then
+        if player:getPlayerNum() ~= 0 then return false end
         local t = W.clientPay[player:getUsername()]
         return t ~= nil and t[slot.id] == true
     end

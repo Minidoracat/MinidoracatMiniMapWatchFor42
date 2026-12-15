@@ -95,33 +95,51 @@ local function fakeEconomy(rev, caps)
     function src.onEntitlementChanged(fn) E.listeners[#E.listeners + 1] = fn; return { ok = true } end
     function src.getPlan(pid) return { ok = true, lastChange = { origin = E.plans[pid] and "source" or "defaults" } } end
     MinidoracatEconomy = { CURRENCIES = { survivor = {}, cat = {} }, v1 = { API_MAJOR = 1, API_REVISION = rev,
+        principalOf = function(p) return p:getUsername() end,
         CAPABILITIES = caps, registerSource = function(spec) E.source = spec; return src end } }
 end
-local CAPS4 = { entitlements = true, rentals = true, setPlan = true, freeze = true }
+local CAPS4 = { entitlements = true, rentals = true, setPlan = true, freeze = true, loginNameOnly = true }
 
--- ===== 守衛：沒有 Economy／版本不足／註冊失敗 → 經濟系統的槽位改用解鎖卡 =====
+-- 只有單機或確定沒裝 Economy 才能改用解鎖卡。
 local ext = W.slotById.ext
 MinidoracatEconomy = nil
 Econ.init()
 check(Econ.status == "ABSENT" and W.slotMode(ext) == "card", "沒裝 Economy：ABSENT、擴充槽（經濟系統）改用解鎖卡")
-fakeEconomy(1, { entitlements = true, rentals = true, setPlan = true })
+F.activeMods.MinidoracatEconomyFor42 = true
 Econ.init()
-check(Econ.status == "UNSUPPORTED" and W.slotMode(ext) == "card", "API rev 1：UNSUPPORTED、改用解鎖卡")
-fakeEconomy(2, { entitlements = true, rentals = true })
+check(Econ.status == "UNSUPPORTED" and W.slotMode(ext) == "off", "已啟用但沒有 API：不退回解鎖卡")
+F.activeMods.MinidoracatEconomyFor42 = nil
+F.activeMods["\\MinidoracatEconomyFor42"] = true
+Econ.init()
+check(Econ.status == "UNSUPPORTED", "帶反斜線的 Economy ID 也不能當成缺席")
+F.activeMods["\\MinidoracatEconomyFor42"] = nil
+fakeEconomy(4, { entitlements = true, rentals = true, setPlan = true, freeze = true })
+Econ.init()
+check(Econ.status == "UNSUPPORTED" and not W.acceptsCard(ext), "缺 loginNameOnly：不開放也不收卡")
+check(not E.products.watch_ext and not E.source, "舊版不註冊來源、產品與自動續租")
+fakeEconomy(4, CAPS4)
+MinidoracatEconomy.v1.principalOf = nil
+Econ.init()
+check(Econ.status == "UNSUPPORTED", "缺 principalOf：不開放")
+fakeEconomy(1, CAPS4)
+Econ.init()
+check(Econ.status == "UNSUPPORTED" and W.slotMode(ext) == "off", "API rev 1：經濟槽位暫停")
+fakeEconomy(2, { entitlements = true, rentals = true, loginNameOnly = true })
 Econ.init()
 check(Econ.status == "UNSUPPORTED", "缺 setPlan 能力：UNSUPPORTED")
 fakeEconomy(4, CAPS4)
 E.failProduct = "watch_adv"
 F.reset()
 Econ.init()
-check(Econ.status == "FAILED" and W.slotMode(ext) == "card", "標準產品註冊失敗：FAILED、改用解鎖卡")
+check(Econ.status == "FAILED" and W.slotMode(ext) == "off", "標準產品註冊失敗：經濟槽位暫停")
 E.failProduct = nil
 F.mode = "sp"
 Econ.init()
 check(Econ.status == "OFF" and W.slotMode(ext) == "card", "單機：OFF、經濟系統視同解鎖卡")
 F.mode = "server"
 
--- 解鎖卡在經濟系統退回解鎖卡時照樣能用；READY 後同一張卡的紀錄不算數（兩種方式不疊加）
+MinidoracatEconomy = nil
+Econ.init()
 local alice = F.player("alice", 0)
 F.globalModData[W.UNLOCK_TABLE] = { alice = { n = { ext = true } } }
 check(W.slotValid(alice, ext) == true, "退回解鎖卡：用過卡的帳號有效")
@@ -141,7 +159,8 @@ check(E.products.watch_ext.instant == true and E.products.watch_ext.freezeWhenAb
     and E.products.w_acme_slot.freezeWhenAbsent == true, "全部 instant；只有第三方帶 freezeWhenAbsent")
 check(E.products.w_acme_slot.nameKey == "IGUI_Acme_Slot", "第三方產品名用槽位自己的翻譯鍵")
 check(F.globalModData[Econ.KNOWN].w_acme_slot == "acme_slot", "看過的第三方產品記在全域 ModData")
-check(W.slotValid(alice, ext) == false, "READY 後解鎖卡紀錄不讓經濟系統槽位有效（不疊加）")
+check(W.slotValid(alice, ext), "READY 仍承認既有永久卡")
+F.globalModData[W.UNLOCK_TABLE].alice = nil
 
 local function planOf(pid)
     for i = #E.setPlans, 1, -1 do if E.setPlans[i].pid == pid then return E.setPlans[i].values, E.setPlans[i].opts end end
@@ -282,14 +301,14 @@ E.ents.alice.watch_ext = autoLease(due, "grace", RENEWED)
 F.now = due + W.PAY_RENEW_WAIT_MS - 1500
 check(pushedExt() == nil, "等候上限內：仍有效")
 check(pushedExt() == false, "等候上限到了 Economy 仍沒扣：停用並推播")
--- 讀取失敗：沿用上次有效值到它的到期時間；沒有舊值＝無效
+-- 明確收到讀取失敗通知，不能繼續使用先前的權益。
 E.ents.alice.watch_core = ent(0, { rental("active", F.now + 5000) })
 for _, fn in ipairs(E.listeners) do fn("alice", "watch_core", { ok = true, entitlement = E.ents.alice.watch_core }) end
 check(W.slotValid(alice, W.slotById.core) == true, "核心槽租用中")
 E.readError = true
 F.now = F.now + 4000
 for _, fn in ipairs(E.listeners) do fn("alice", "watch_core", { ok = false, error = "journal" }) end
-check(W.slotValid(alice, W.slotById.core) == true, "讀取失敗：沿用上次有效值")
+check(not W.slotValid(alice, W.slotById.core), "讀取失敗：不沿用舊權益")
 F.now = F.now + 2000
 check(W.slotValid(alice, W.slotById.core) == false, "讀取失敗也不超過原本的到期時間")
 local bob = F.player("bob", 0)
@@ -299,6 +318,20 @@ E.readError = false
 E.ents.bob = { watch_core = ent(1, {}) }
 F.now = F.now + Econ.RETRY_MS
 check(W.slotValid(bob, W.slotById.core) == true, "買斷：有效")
+do
+    local api = MinidoracatEconomy.v1
+    local principal = api.principalOf
+    api.principalOf = function() return "shared_wallet" end
+    check(W.slotValid(bob, W.slotById.core) and not W.slotValid(F.player("other", 0), W.slotById.core),
+        "錢包別名不改變買斷歸屬")
+    api.principalOf = function() return nil end
+    check(not W.slotValid(bob, W.slotById.core), "停用的錢包不能讀快取權益")
+    api.principalOf = principal
+    api.CAPABILITIES.loginNameOnly = nil
+    check(not W.slotValid(bob, W.slotById.core) and not Econ.validatePurchase("bob", "watch_ext", "rental", 1, {}),
+        "混版不能用已快取的買斷，也不接受自動續租")
+    api.CAPABILITIES.loginNameOnly = true
+end
 -- 分割畫面副座位：沒有帳號
 local seat2 = F.player("bob", 1)
 check(W.slotValid(seat2, W.slotById.core) == false, "分割畫面副座位：無權益")
@@ -337,6 +370,22 @@ Econ.tick()
 got = 0
 for _, c in ipairs(F.serverCmds) do if c.command == W.CMD_PAY and c.player == alice2 then got = got + 1 end end
 check(got == 1, "payReq：下一秒重推")
+do
+    for _, name in ipairs({ "changed", "alice" }) do
+        alice2.name = name
+        F.reset()
+        F.now = F.now + 1000
+        Econ.tick()
+        local cleared, paid
+        for _, c in ipairs(F.serverCmds) do
+            if c.player == alice2 and c.args.to == name then
+                if c.command == W.CMD_UNLOCKS then cleared = c.args.revoked and next(c.args.slots) == nil end
+                if c.command == W.CMD_PAY then paid = next(c.args.slots) == nil end
+            end
+        end
+        check(cleared and paid, "同物件改名或改回時重推空表：" .. name)
+    end
+end
 
 -- ===== validatePurchase（D5）=====
 check(select(2, Econ.validatePurchase("alice", "nope", "permanent", 1, {})) == "UNKNOWN_SLOT", "不認得的產品：UNKNOWN_SLOT")
@@ -355,15 +404,34 @@ check(Econ.validatePurchase("carol", "watch_ext", "rental", 1, { permanent = 0 }
 E.readError = true
 check(select(2, Econ.validatePurchase("alice", "watch_ext", "permanent", 1, {})) == "READ_FAILED", "讀不到權益：不賣買斷")
 E.readError = false
--- 也接受解鎖卡：用卡開過就拒絕任何付款（含自動續租）；選項關掉時卡的紀錄不擋付款
-F.globalModData[W.UNLOCK_TABLE] = F.globalModData[W.UNLOCK_TABLE] or {}
-F.globalModData[W.UNLOCK_TABLE].dave = { s123 = { ext = true } }
-check(Econ.validatePurchase("dave", "watch_ext", "rental", 1, { permanent = 0 }) == true,
-    "沒開「也接受解鎖卡」：舊的卡紀錄不擋付款")
+-- 購買與離線自動續租都走已登記的同一個驗證，不以新卡開關決定舊卡權益。
+local all = F.globalModData[W.UNLOCK_TABLE]
+all.dave = { s123 = { ext = true } }
+local validate = E.products.watch_ext.validatePurchase
+check(select(2, validate("dave", "watch_ext", "rental", 1, { permanent = 0 })) == "CARD_UNLOCKED"
+    and select(2, validate("dave", "watch_ext", "permanent", 1, {})) == "CARD_UNLOCKED", "舊卡阻止續租與買斷")
+all.single = { sp = { ext = true }, sBogus = { ext = true } }
+check(validate("single", "watch_ext", "rental", 1, {}), "sp 與不合法的記號都不是多人永久卡")
+all.broken = { n = "bad", s23 = { ext = true } }
+check(select(2, validate("broken", "watch_ext", "rental", 1, {})) == "READ_FAILED" and all.broken.n == "bad",
+    "資料不明不續扣也不清空")
+check(select(2, validate("  ", "watch_ext", "rental", 1, {})) == "READ_FAILED", "離線空白帳號不收費")
 SB.SlotExtCard = true
 check(select(2, Econ.validatePurchase("dave", "watch_ext", "rental", 1, { permanent = 0 })) == "CARD_UNLOCKED",
     "也接受解鎖卡、已用卡開啟：拒絕付款（CARD_UNLOCKED）")
 check(Econ.validatePurchase("carol", "watch_ext", "rental", 1, { permanent = 0 }) == true, "沒用過卡的人照常付款")
+do
+    local reader = F.player("reader", 0)
+    local card = F.item("MinidoracatWatch.UnlockCard_Ext")
+    reader.inv:AddItem(card)
+    E.readError = true
+    check(not W.applyUnlock(reader, "ext", card:getID()) and card.container == reader.inv, "權益讀取失敗不吃卡")
+    E.readError = false
+    E.ents.reader = { watch_ext = ent(1, {}) }
+    local consumed, reason = W.applyUnlock(reader, "ext", card:getID())
+    check(not consumed and reason == W.FAIL_UNLOCKED and card.container == reader.inv and W.slotValid(reader, ext),
+        "剛買斷而快取未更新：重新讀到買斷就更新快取並保留卡")
+end
 SB.SlotExtCard = nil
 F.globalModData[W.UNLOCK_TABLE].dave = nil
 
@@ -376,7 +444,7 @@ for i, s in ipairs(W.slotList) do if s == acmeSlot then table.remove(W.slotList,
 fakeEconomy(4, CAPS4)
 Econ.init()
 check(E.products.w_acme_slot == nil, "rev 4：缺席的第三方產品不註冊（Economy 凍結、不扣租金）")
-fakeEconomy(3, { entitlements = true, rentals = true, setPlan = true })
+fakeEconomy(3, { entitlements = true, rentals = true, setPlan = true, loginNameOnly = true })
 Econ.init()
 local pab = planOf("w_acme_slot")
 check(E.products.w_acme_slot ~= nil and E.products.w_acme_slot.freezeWhenAbsent == nil and pab
@@ -395,6 +463,7 @@ local collided = false
 for _, l in ipairs(F.logs) do if l:find("already slot other", 1, true) then collided = true end end
 check(E.products.w_acme_slot == nil and collided, "產品 id 撞名：後來的槽位不賣、log")
 F.globalModData[Econ.KNOWN].w_acme_slot = "acme_slot"
+check(not Econ.canUseCard(alice, acmeSlot), "第三方產品 ID 衝突，無法核對既有權益時不收卡")
 Econ.init()
 
 -- ===== 客戶端 =====
@@ -695,11 +764,19 @@ check(ui.chip == "paused" and hasLine(ui, "PayLapsedModule") and hasLine(ui, "Pa
     and hasLine(ui, "PayRetryWindow|IGUI_MinidoracatWatch_PayHours|18") and btn(ui, "renew") and btn(ui, "remove"),
     "重試中：模組停用、還差 20、18 小時內每小時重試、可續租、可拆")
 check((P.bannerText(me, watch2) or ""):find("BannerRetry", 1, true) ~= nil, "橫幅：租約到期、自動續租重試中")
+do
+    local secondary = F.player("secondary", 1)
+    local ui2 = P.ui(secondary, watch2, ext)
+    check(not P.bannerText(secondary, watch2) and not P.lapsed(secondary, ext) and hasLine(ui2, "PayPrimaryOnly")
+        and btn(ui2, "remove") and not btn(ui2, "renew"), "副座位不讀主玩家租約，仍可拆除模組")
+    P.press("renew", secondary, ext)
+    check(not P.sheet, "副座位不能為主玩家開啟付款頁")
+end
 -- 到期而且空槽：lapsed
 CE.states.watch_ext = env("watch_ext", ent(0, { rental("expired", F.now - HOUR) }))
 fresh()
 ui = P.ui(me, nil, ext)
-check(P.lapsed(ext) and ui.chip == "lapsed" and hasLine(ui, "PayLapsed") and btn(ui, "renew")
+check(P.lapsed(me, ext) and ui.chip == "lapsed" and hasLine(ui, "PayLapsed") and btn(ui, "renew")
     and btn(ui, "renew")[2]:find("PayBtnRenew|7|", 1, true), "租約到期的空槽：lapsed、續租（含價格）")
 -- 也接受解鎖卡：沒開的槽位多一顆「使用解鎖卡」（沒卡＝停用）；用卡開過＝有效、不再顯示付費
 SB.SlotExtCard = true
@@ -710,6 +787,7 @@ local extCard = F.item("MinidoracatWatch.UnlockCard_Ext")
 me.inv:AddItem(extCard)
 check(btn(P.ui(me, nil, ext), "card")[3] == true, "背包有卡：使用解鎖卡可按")
 W.clientUnlocks.alice = { ext = true }
+SB.SlotExtCard = false
 ui = P.ui(me, nil, ext)
 check(W.slotValid(me, ext) and ui.chip == "active" and hasLine(ui, "Desc_CardOpened") and btn(ui, "install")
     and not btn(ui, "renew") and not btn(ui, "card"), "用卡開過：有效、說明綁帳號、可安裝、沒有付費按鈕")
@@ -720,7 +798,9 @@ CE.states.w_gone = env("w_gone", ent(0, { rental("frozen", F.now + 2 * HOUR) }))
 fresh()
 ui = P.ui(me, nil, W.orphanSlot("gone"))
 check(ui and hasLine(ui, "PayFrozen|IGUI_MinidoracatWatch_PayHours|2"), "第三方 MOD 被移除：租約凍結、剩 2 小時")
--- Economy 不是 READY：經濟系統改用解鎖卡並說明
+F.fire("OnServerCommand", W.MODULE, W.CMD_PAY, { to = "alice", econ = "UNSUPPORTED", slots = {} })
+ui = P.ui(me, nil, ext)
+check(W.slotMode(ext) == "off" and hasLine(ui, "PayPaused") and not btn(ui, "card"), "版本不相容不顯示收卡選項")
 F.fire("OnServerCommand", W.MODULE, W.CMD_PAY, { to = "alice", econ = "ABSENT", slots = {} })
 fresh()
 ui = P.ui(me, nil, ext)

@@ -30,7 +30,7 @@ Wear a Map Watch and install modules to unlock navigation and zombie detection. 
 [*] [b]Carry and Power-Saver Cores[/b]: army zombies sometimes carry Carry Cores that let you carry more, and the Power-Saver Core saves power and endurance
 [*] [b]Battery and charging[/b]: drains in real time, and admins can allow charging in vehicles or powered buildings
 [*] [b]Status at a glance[/b]: the title bar shows the battery, and important events like a low battery pop up
-[*] [b]Paid slots[/b]: use unlock cards or buy or rent slots with Economy. If rental terms change, you confirm again before paying
+[*] [b]Paid slots[/b]: use unlock cards or buy or rent slots with Economy. In multiplayer, slots are tied to your server login name
 [*] [b]Admin settings[/b]: review changes, including the order of zombie drop rules, before applying them
 [/list]
 📖 [b]Getting watches, modules, battery and server settings:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816991145]Map Watch Guide[/url]

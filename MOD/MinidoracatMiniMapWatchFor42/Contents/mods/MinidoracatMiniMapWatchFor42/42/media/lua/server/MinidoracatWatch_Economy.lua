@@ -1,7 +1,6 @@
 -- MinidoracatWatch_Economy.lua：Economy 付費槽位的伺服器端（Phase 6；Economy 選用整合，不 require=、不 require Economy）。
 -- 規格：主 MOD docs/plan-minimap-watch-economy.md；範本：車輛管理 MinidoracatVehicleManager_Economy.lua／_PaidSlots.lua。
---   - 開服偵測一次（OnServerStarted）：OFF（單機）／ABSENT（沒裝）／UNSUPPORTED（缺 API rev 2 的 entitlements、rentals、
---     setPlan 能力）／FAILED（註冊失敗）／READY。不是 READY 時「經濟系統」的槽位改用解鎖卡（W.slotMode）。
+--   - 單機 OFF 或未裝 ABSENT 才改用解鎖卡。混版 UNSUPPORTED、註冊失敗 FAILED 都暫停經濟槽。
 --   - 一個付費槽位一個 instant 產品（W.productOf）。第三方槽位帶 freezeWhenAbsent（Economy API rev 4＋CAPABILITIES.freeze）：
 --     提供槽位的 MOD 被移除時租約凍結、不扣租金，裝回來接著算。舊版 Economy 沒有凍結：開服時把「認得、這次沒人登記」
 --     的第三方產品照樣註冊，方案全關（不賣、不允許自動續租＝不扣款）；租約照絕對時間走（已知界線）。
@@ -37,12 +36,13 @@ Econ.DEFAULTS = {
 
 -- Economy server facade；回 api, 能不能凍結。舊版、缺能力回 nil
 function Econ.api()
-    local api = MinidoracatEconomy and MinidoracatEconomy.v1
-    local caps = api and api.CAPABILITIES
-    if api and api.API_MAJOR == 1 and (api.API_REVISION or 0) >= 2 and type(caps) == "table"
-        and caps.entitlements == true and caps.rentals == true and caps.setPlan == true
-        and type(api.registerSource) == "function" then
-        return api, (api.API_REVISION or 0) >= 4 and caps.freeze == true
+    local api = type(MinidoracatEconomy) == "table" and MinidoracatEconomy.v1
+    if type(api) ~= "table" then return nil end
+    local caps = api.CAPABILITIES
+    if api.API_MAJOR == 1 and type(api.API_REVISION) == "number" and api.API_REVISION >= 2 and type(caps) == "table"
+        and caps.entitlements == true and caps.rentals == true and caps.setPlan == true and caps.loginNameOnly == true
+        and type(api.registerSource) == "function" and type(api.principalOf) == "function" then
+        return api, api.API_REVISION >= 4 and caps.freeze == true
     end
     return nil
 end
@@ -63,7 +63,7 @@ end
 local function failed(err)
     Econ.src, Econ.error = nil, tostring(err)
     setStatus("FAILED")
-    W.log("Economy paid slots unavailable: " .. Econ.error .. ". Economy slots use unlock cards.")
+    W.log("Economy paid slots unavailable: " .. Econ.error)
 end
 
 local function intIn(v, lo, hi, default)
@@ -111,7 +111,7 @@ local TERMS = { rentalPrice = true, rentalCurrency = true, rentalDays = true }
 -- 其他錯誤 log 一次、下輪照樣重試。改了租金、幣別或天數：已同意的自動續租暫停、要玩家重新同意（Economy 的設計，D3），
 -- log 並提醒在線管理員（開服後第一次推送不提醒：那時沒有管理員在線上改設定）；世界第一次從 defaults 換成沙盒值不算。
 function Econ.pushPlans()
-    if Econ.status ~= "READY" then return end
+    if Econ.status ~= "READY" or not Econ.api() then return end
     for pid, slot in pairs(Econ.slotByProduct) do
         local values = Econ.planValues(slot, Econ.absent[pid])
         local sig = planSig(values)
@@ -141,8 +141,8 @@ function Econ.pushPlans()
     end
 end
 
--- 權益快取的一筆：讀取失敗時沿用上次的有效值到它原本的到期時間，沒有就無效；10 秒後再讀
-local function entryOf(env, now, old, name, pid)
+-- 明確讀取失敗就停用，10 秒後重讀，不能沿用上一次的買斷結果。
+local function entryOf(env, now, name, pid)
     local v, untilMs = nil, nil
     if type(env) == "table" and env.ok == true then v, untilMs = W.payEval(env.entitlement, now) end
     if v == nil then
@@ -150,9 +150,6 @@ local function entryOf(env, now, old, name, pid)
             readErrAt[pid] = now
             W.log("Economy getEntitlement failed product=" .. pid .. " owner=" .. tostring(name) .. ": "
                 .. tostring(type(env) == "table" and env.error or env))
-        end
-        if old and old.v and old.untilMs and old.untilMs > now then
-            return { v = true, untilMs = old.untilMs, exp = math.min(old.untilMs, now + Econ.RETRY_MS) }
         end
         return { v = false, exp = now + Econ.RETRY_MS }
     end
@@ -168,56 +165,78 @@ local function byAccount(name)
     return t
 end
 
--- W.payValid 的伺服器端：這位玩家（帳號）的這個槽位現在有沒有效
-function Econ.valid(player, slot)
+-- principalOf 只驗這次連線；Economy 的名額按登入名記，不隨錢包合併。
+local function paidOwner(player)
+    local name = W.account(player)
+    if not name then return nil end
+    local api = Econ.api()
+    if not api then return nil end
+    local ok, principal = pcall(api.principalOf, player)
+    if ok and type(principal) == "string" and principal:find("%S") then return name end
+    return nil
+end
+
+-- 不能把讀取失敗當作「尚未購買」吃掉玩家的卡；付款權益另由 Economy 依連線核身。
+function Econ.canUseCard(player, slot)
     if Econ.status ~= "READY" then return false end
+    local name = paidOwner(player)
     local pid = Econ.productBySlot[slot.id]
-    local name = pid and W.account(player)
-    if not name then return false end
-    local now = getTimestampMs()
+    if not name or not pid then return false end
+    local ok, env = pcall(Econ.src.getEntitlement, name, pid)
+    if not ok or type(env) ~= "table" or env.ok ~= true then return false end
+    local valid = W.payEval(env.entitlement, getTimestampMs())
+    if valid then
+        Econ.onChanged(name, pid, env)
+        return false, W.FAIL_UNLOCKED
+    end
+    return valid == false
+end
+
+-- W.payValid 的伺服器端：這位玩家（帳號）的這個槽位現在有沒有效
+local function validFor(name, pid, now)
+    if not name or not pid then return false end
     local t = byAccount(name)
     local e = t[pid]
     if not e or now >= e.exp then
         local ok, env = pcall(Econ.src.getEntitlement, name, pid)
-        e = entryOf(ok and env or tostring(env), now, e, name, pid)
+        e = entryOf(ok and env or tostring(env), now, name, pid)
         t[pid] = e
     end
     return e.v
+end
+function Econ.valid(player, slot)
+    if Econ.status ~= "READY" then return false end
+    return validFor(paidOwner(player), Econ.productBySlot[slot.id], getTimestampMs())
 end
 
 -- Economy 的變更通知（同一來源所有產品共用一個監聽）：帶的快照就是提交後的權益
 function Econ.onChanged(username, productId, env)
     if type(username) ~= "string" or not Econ.slotByProduct[productId] then return end
     local t = byAccount(username)
-    t[productId] = entryOf(env, getTimestampMs(), t[productId], username, productId)
+    t[productId] = entryOf(env, getTimestampMs(), username, productId)
     W.invalidate()
-end
-
--- 這個帳號用解鎖卡開過這個槽位（任一驗證鍵；Economy 只給登入名，W.account 要玩家物件）
--- ponytail: 不分驗證鍵，同名的 no-steam／Steam 紀錄都算；要分時改由 validatePurchase 帶玩家物件
-local function cardUnlocked(username, slotId)
-    local byKey = ModData.getOrCreate(W.UNLOCK_TABLE)[username]
-    if type(byKey) ~= "table" then return false end
-    for _, slots in pairs(byKey) do
-        if type(slots) == "table" and slots[slotId] == true then return true end
-    end
-    return false
 end
 
 -- 購買驗證（Economy 付款與自動續租扣款前呼叫）：回 true 或 false, 原因碼（客戶端 IGUI_MinidoracatWatch_PayReason_<碼>）。
 -- D5：已買斷不能租；租約開著自動續租時不能買斷（請先關閉，免得買斷後還被續租扣款）。不以「已經有效」拒絕（續租本來就要能付）。
--- 已經用解鎖卡開過（也接受解鎖卡）：永久有效，任何付款（含自動續租）都拒絕，免得付了沒有用的錢。
+-- 已經用解鎖卡開過：永久有效，任何付款（含自動續租）都拒絕，免得付了沒有用的錢。
 function Econ.validatePurchase(username, productId, kind, quantity, projected)
+    if Econ.status ~= "READY" or not Econ.api() or type(username) ~= "string" or not username:find("%S") then
+        return false, "READ_FAILED"
+    end
     local slot = Econ.slotByProduct[productId]
     if not slot or Econ.absent[productId] then return false, "UNKNOWN_SLOT" end
     if W.slotModeValue(slot) ~= 3 then return false, "MODE_NOT_ECONOMY" end
-    if W.slotCardAlso(slot) and cardUnlocked(username, slot.id) then return false, "CARD_UNLOCKED" end
+    local cards = W.cardSlots(username, "n")
+    if cards == false then return false, "READ_FAILED" end
+    if cards and cards[slot.id] == true then return false, "CARD_UNLOCKED" end
+    if cards and cards[slot.id] ~= nil then return false, "READ_FAILED" end
     if kind == "rental" and type(projected) == "table" and (tonumber(projected.permanent) or 0) >= 1 then
         return false, "HAVE_PERMANENT"
     end
     if kind == "permanent" then
         local ok, env = pcall(Econ.src.getEntitlement, username, productId)
-        local ent = ok and type(env) == "table" and env.entitlement
+        local ent = ok and type(env) == "table" and env.ok == true and env.entitlement
         if type(ent) ~= "table" or type(ent.rentals) ~= "table" then return false, "READ_FAILED" end
         for _, r in ipairs(ent.rentals) do
             if type(r) == "table" and r.autoRenew == true then return false, "RENTING_AUTO_ON" end
@@ -254,10 +273,16 @@ function Econ.init()
     Econ.slotByProduct, Econ.productBySlot, Econ.absent = {}, {}, {}
     cache, pushed, planErr, lastSig = {}, {}, {}, {}
     if not isServer() then return setStatus("OFF") end
-    if MinidoracatEconomy == nil then return setStatus("ABSENT") end
+    W.migrateCards() -- 包含不在線的自動續租帳號；即使沒裝 Economy 也要遷移。
+    if MinidoracatEconomy == nil then
+        local mods = getActivatedMods()
+        if not mods:contains("MinidoracatEconomyFor42") and not mods:contains("\\MinidoracatEconomyFor42") then
+            return setStatus("ABSENT")
+        end
+    end
     local api, freeze = Econ.api()
     if api == nil then
-        W.log("Economy found without entitlement API rev 2 (rentals, setPlan): Economy slots use unlock cards")
+        W.log("Economy integration unavailable: requires v1 rev 2, entitlements, rentals, setPlan, loginNameOnly and principalOf")
         return setStatus("UNSUPPORTED")
     end
     Econ.freeze = freeze
@@ -310,10 +335,11 @@ function Econ.init()
 end
 
 -- 推給這位玩家的摘要：Economy 狀態＋目前有效的「經濟系統」槽位
-local function summary(player)
+local function summary(player, now)
     local slots, parts = {}, { Econ.status }
+    local name = Econ.status == "READY" and paidOwner(player)
     for _, slot in ipairs(W.slotList) do
-        if W.slotMode(slot) == "econ" and Econ.valid(player, slot) then
+        if name and W.slotMode(slot) == "econ" and validFor(name, Econ.productBySlot[slot.id], now) then
             slots[slot.id] = true
             parts[#parts + 1] = slot.id
         end
@@ -335,9 +361,13 @@ function Econ.tick()
     local nextSig = {}
     for i = 0, players:size() - 1 do
         local p = players:get(i)
-        local slots, sig = summary(p)
+        local slots, sig = summary(p, now)
+        local access = W.account(p) and "+" or "-"
+        sig = access .. sig
+        if access == "-" then sig = sig .. ":" .. tostring(p:getUsername()) end
         nextSig[p] = sig
         if lastSig[p] ~= sig then
+            if access == "-" or not lastSig[p] or lastSig[p]:sub(1, 1) == "-" then W.pushUnlocks(p) end
             W.invalidate()
             sendServerCommand(p, W.MODULE, W.CMD_PAY, { to = p:getUsername(), econ = Econ.status, slots = slots })
         end

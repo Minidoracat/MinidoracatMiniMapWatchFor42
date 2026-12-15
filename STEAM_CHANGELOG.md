@@ -1,28 +1,19 @@
-[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.11.1[/h1]
-[i]2026-12-15[/i]
+[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.12.0[/h1]
+[i]2026-12-16[/i]
 
 [b]English summary[/b]
 [list]
-[*] Requires Project Zomboid 42.23.0. Existing server settings files keep working without moving them.
-[*] If the rental period or renewal retry window changes, you must confirm again before paying, even if the price and currency stay the same.
-[*] Admins can close Map Watch Settings right after pressing "Apply Changes" without losing the changes. Reopen the window to check the server's settings.
-[*] "Review & Apply" now shows the old and new positions of zombie drop rules even when only their order changes.
-[*] After upgrading, the admin change log continues the old one. If two logs exist and can't be matched, applying stops; see the guide's "Server settings file" section.
+[*] Use your original server login name, including capitalization, to keep slots unlocked with cards across Steam accounts on that server.
+[*] You won't be charged for renewals on slots you've unlocked with cards, even if the server stops accepting new cards.
+[*] Update Economy to a version that supports login names, or Economy slots will pause and rentals may still expire.
+[*] Before upgrading, stop the server and back up your save, private data and settings.
+[*] Don't give a previous player's login name to someone else, as they may inherit that player's slots.
 [/list]
 
 [h3]🔄 變更[/h3]
 [list]
-[*] [b]需要 PZ 42.23.0 正式版[/b]：本版起只支援 42.23.0，還在 42.22.2 的玩家與伺服器請先更新遊戲。原本的伺服器設定檔會自動沿用，不必手動搬。
-[/list]
-
-[h3]🔧 修正[/h3]
-[list]
-[*] [b]套用後立即關窗，設定不再漏掉[/b]：管理員送出後就能關閉視窗。重新開啟時會讀取伺服器的設定，未確認套用前不會顯示成功。
-[*] [b]租期或重試期限改變時不再沿用舊確認[/b]：付款前或等待報價時若有人調整地圖手錶的租用方案，即使金額與幣別相同，也會要求重新確認，不會按舊條件扣款。
-[*] [b]掉落順位有變動也看得見[/b]：管理員只調整殭屍掉落規則的順序時，「檢查並套用」會列出每條移動的規則原本和現在的順位。
-[*] [b]升級後修改紀錄會接續原有的[/b]：管理員第一次修改地圖手錶設定時，原有的修改紀錄會一起接到新位置。若無法確認舊紀錄完整，會停止套用，避免新紀錄蓋掉舊的。
-[list]
-[*] 在 42.23 用過前一版設定視窗的伺服器，新舊兩份紀錄並存時也會停止套用：請停服、把舊的那份移到別處保存後重開，照指南「伺服器設定檔」一節處理。
-[/list]
-[*] [b]設定檔損毀時不再被覆寫[/b]：設定視窗遇到損毀或無法辨識的設定時不會寫入檔案。寫入未確認時，請先查看伺服器紀錄再重試。
+[*] [b]多人槽位改綁登入名[/b]：請用原本的登入名進入伺服器，大小寫要相同。以前用同一登入名和不同 Steam 帳號解鎖的槽位會自動合併。單人遊戲的槽位仍分開計算。
+[*] [b]用卡開過的槽位不用再付費[/b]：即使伺服器不再接受新卡，原本用卡開啟的槽位也不用重買，不會再自動續租扣款。設為「不開放」的槽位仍不能用。
+[*] [b]使用 Economy 的伺服器請一併更新[/b]：買斷與租用需要支援登入名的 Economy。已安裝但版本不相容或啟動失敗時，經濟槽位會暫停，不會改收解鎖卡。暫停期間租約仍可能到期。
+[*] [b]舊伺服器更新前請先停服備份[/b]：請備份存檔、私有資料和設定。別把用過的登入名交給其他人，刪帳後重用同一個名字也可能接手原本的槽位。
 [/list]

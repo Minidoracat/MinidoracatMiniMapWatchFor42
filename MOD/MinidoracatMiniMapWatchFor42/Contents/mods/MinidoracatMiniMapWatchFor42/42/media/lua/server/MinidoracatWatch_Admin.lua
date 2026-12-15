@@ -2,7 +2,7 @@
 -- 使用者裁定（規劃書 §0「管理」）：數值存沙盒、清單存伺服器設定檔。本檔管清單那一半與權限、版本、審計：
 --   - 設定檔區段 moduleDrains（第三方模組耗電）與 addonSlots（第三方槽位逐槽設定），讀取端在 shared W.listValue。
 --   - 管理員視窗的讀取（adminGet → adminState）與寫回（adminSet → adminResult）：
---     權限＝原版沙盒介面同一個（W.isSettingsAdmin，伺服器這裡再查一次，不信客戶端）；
+--     權限＝原版沙盒權限（W.isSettingsAdmin，伺服器這裡再查一次，不信客戶端）；
 --     版本＝Cfg.revision（設定檔內容換了就 +1，含手改檔與視窗寫回），請求帶 expected，不同就拒絕（兩位管理員同時改，
 --     後送出的不會蓋掉先送出的；照車輛管理 PaidSlots 管理員 SET 的 expectedRevision）；
 --     清單逐區段驗證（Cfg.save：任一區段不合格整筆不動），寫檔讀回比對成功才換值；
@@ -252,7 +252,7 @@ local LIST_SECTIONS = { zombieDrops = true, moduleDrains = true, addonSlots = tr
 function A.apply(player, args)
     local name = player and tostring(player:getUsername()) or "?"
     if not W.isSettingsAdmin(player) then
-        W.log("admin settings refused for " .. name .. ": no SandboxOptions permission")
+        W.log("admin settings refused for " .. name .. ": role not authorized")
         return { ok = false, code = "denied" }
     end
     if type(args) ~= "table" or not W.isFiniteInt(args.expected) or type(args.changes) ~= "table"
@@ -322,7 +322,7 @@ function A.onClientCommand(module, command, player, args)
     if command == A.CMD_GET then
         if limited then return end
         if not W.isSettingsAdmin(player) then
-            W.log("admin settings refused for " .. tostring(to) .. ": no SandboxOptions permission")
+            W.log("admin settings refused for " .. tostring(to) .. ": role not authorized")
             sendServerCommand(player, W.MODULE, A.CMD_RESULT, { to = to, ok = false, code = "denied" })
             return
         end

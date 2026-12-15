@@ -179,6 +179,7 @@ end
 local base = M.readBase({ rev = 1, zombieDrops = W.defaultDrops(), moduleDrains = {}, addonSlots = {} })
 do
     check(base.sb.FullHours == 72 and base.sb.ChargeCar == false, "base reads the sandbox, charge fields included")
+    W.econStatus = "ABSENT"
     local s = M.summary(base, false)
     check(has(s, "小地圖：戴錶就能用"), "summary: minimap rule")
     local ids, shape = {}, #s > 20
@@ -195,6 +196,9 @@ do
     check(has(s, "導航：需要定位模組") and not has(s, "方向箭頭"), "summary: module rule names the module; the arrow has no rule of its own")
     check(has(s, "照明：需要照明模組"), "summary: light rule")
     check(has(s, "擴充槽：目前沒有經濟系統，暫時改用解鎖卡"), "summary: economy tier without Economy falls back to cards")
+    W.econStatus = "UNSUPPORTED"
+    check(has(M.summary(base, false), "擴充槽：經濟系統：暫停"), "版本不合：摘要不能當作沒裝")
+    W.econStatus = "ABSENT"
     check(has(s, "電池：滿電約 72 小時（現實時間），離線時不耗電，暫停時不耗電"), "summary: battery line")
     check(has(s, "模組耗電：建議值，開燈時 +100%"), "summary: drains at defaults")
     check(has(s, "戰利品：7 款地圖手錶都會出現"), "summary: all seven styles in loot")

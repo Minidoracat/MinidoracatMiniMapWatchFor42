@@ -81,8 +81,6 @@ function isClient() return F.mode == "client" end
 function isServer() return F.mode == "server" end
 function isGamePaused() return F.paused end
 function isAdmin() return F.admin == true end
-F.steam = false
-function getSteamModeActive() return F.steam end -- LuaManager.java:9359-9364
 function getItemNameFromFullType(t) return "item:" .. t end
 function getText(key, ...)
     local out = key
@@ -200,6 +198,8 @@ ModData = { getOrCreate = function(tag)
     F.globalModData[tag] = F.globalModData[tag] or {}
     return F.globalModData[tag]
 end, exists = function(tag) return F.globalModData[tag] ~= nil end }
+function ModData.get(tag) return F.globalModData[tag] end
+
 F.RIGHT = "MinidoracatWatch.MapWatch_ValuTech_Right"
 F.LEFT = "MinidoracatWatch.MapWatch_ValuTech_Left"
 function instanceItem(fullType)
@@ -300,8 +300,6 @@ function Player:getModData() return self.md end
 function Player:getPlayerNum() return self.pn end
 function Player:getUsername() return self.name end
 function Player:getOnlineID() return self.onlineId end
--- SteamID 來自連線（GameServer.java:2843-2844）：改名帶不走；no-steam 是 0
-function Player:getSteamID() return self.sid or 0 end
 function Player:removeFromHands() end
 function Player:isTimedActionInstant() return false end
 function Player:getX() return self.x or 0 end

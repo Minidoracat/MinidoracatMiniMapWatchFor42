@@ -191,6 +191,7 @@ function AU.onState(args)
     if type(args.to) ~= "string" then return end
     local player = localPlayer(args.to)
     if not player then return end
+    if type(args.econ) == "string" then W.econStatus = args.econ end
     if AU.state and AU.state.player == player and AU.state.reloading then
         AU.state.reloading = false
         return AU.reload(args)
@@ -459,7 +460,10 @@ local CTRL_W = { check = 40, field = 96, dropdown = 220 }
 local function buildSlots(S, p)
     local w = p.width
     local y = para(p, T("Slots_desc"), 0, 0, w) + 2
-    if W.econStatus ~= "READY" then y = para(p, T("NoEcon_hint"), 0, y, w, "errorText") + 2 end
+    if W.econStatus ~= "READY" then
+        local hint = W.econAbsent() and T("NoEcon_hint") or getText("IGUI_MinidoracatWatch_PayPaused")
+        y = para(p, hint, 0, y, w, "errorText") + 2
+    end
     y = y + 4
     local fit = UI.Text and UI.Text.fit
     local fx = AU.SLOT_W + GAP * 2
@@ -1211,7 +1215,7 @@ function AU.build(pn, player, st)
         tabsRight = S.tabs:getRight()
         for _, id in ipairs(AU.TABS) do S.tabs:setItemLabel(id, T("Tab_" .. id)) end
     end
-    local econ = W.econStatus == "READY" and T("EconOn") or T("EconOff")
+    local econ = W.econStatus == "READY" and T("EconOn") or (W.econAbsent() and T("EconOff") or T("EconPaused"))
     local head = newPane(S, tabsRight + GAP, top, w - tabsRight - GAP - PAD, S.tabs.height)
     -- 七個分頁在德文等語言下剩給狀態的寬度不多：截短，不壓到頁籤
     if UI.Text and UI.Text.fit then econ = UI.Text.fit(econ, head.width, FONT) end

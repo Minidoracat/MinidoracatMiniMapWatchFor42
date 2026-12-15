@@ -17,7 +17,7 @@ do
             and ui.CAPABILITIES and ui.CAPABILITIES.whatsNew and ui.WhatsNew then
         ui.WhatsNew.register({
             modId = "MinidoracatMiniMapWatchFor42",
-            since = "0.11.1",
+            since = "0.12.0",
             name = "IGUI_MinidoracatWatch_DockLabel",
             text = "IGUI_MinidoracatWatch_WhatsNew",
         })
@@ -332,6 +332,7 @@ end
 
 -- 解鎖卡不經計時動作（不需要工具、沒有物品移進錶裡）：MP 送純量、單機直接套用
 function C.requestUnlock(player, slotId)
+    if isClient() and player and player:getPlayerNum() ~= 0 then return W.notify(player, W.FAIL_UNLOCK_ACCOUNT) end
     local slot = player and W.slotById[slotId]
     local list = slot and C.cards(player, slot)
     if not list or list:size() == 0 then
@@ -352,6 +353,7 @@ end
 -- 伺服器照舊驗證。框架沒有 Dialog 就照舊直接用。danger 只在框架 rev 31（dialogFit）起給：那版起手把的預設焦點在取消，
 -- 連按 A 不會直接用掉卡；更舊的框架只會把確認鈕變紅
 function C.confirmUnlock(player, slotId)
+    if isClient() and player and player:getPlayerNum() ~= 0 then return W.notify(player, W.FAIL_UNLOCK_ACCOUNT) end
     local slot = player and W.slotById[slotId]
     local list = slot and C.cards(player, slot)
     if not list or list:size() == 0 then return end
@@ -426,7 +428,13 @@ Events.OnServerCommand.Add(function(module, command, args)
         for k, v in pairs(args.slots) do
             if type(k) == "string" and v == true then slots[k] = true end
         end
+        if args.revoked == true then
+            -- 改名後就算又改回來，也不能再命中先前名稱的卡片或付費快取。
+            W.clientUnlocks, W.clientPay = {}, {}
+            if C.Pay then C.Pay.views, C.Pay.sheet = {}, nil end
+        end
         W.clientUnlocks[args.to] = slots
+        if C.Pay and C.Pay.sheet and slots[C.Pay.sheet.slot.id] then C.Pay.sheet = nil end
         W.invalidate()
     elseif command == W.CMD_MODULE then
         -- 伺服器確認裝卸成功（MinidoracatWatch_Server.lua）：只播音效
@@ -878,6 +886,7 @@ local function moduleMenu(context, player, pn, item, def)
 end
 
 local function cardMenu(context, player, pn, item)
+    if isClient() and player and player:getPlayerNum() ~= 0 then return end
     local any = false
     local sub, opt = subMenu(context, getText("IGUI_MinidoracatWatch_UseCard"))
     for _, slot in ipairs(W.slotList) do

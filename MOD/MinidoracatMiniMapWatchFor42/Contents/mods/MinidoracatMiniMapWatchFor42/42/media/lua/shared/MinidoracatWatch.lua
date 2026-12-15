@@ -496,6 +496,12 @@ local activeMs, lastTickMs, lastPollMs, lastSyncMs = 0, nil, nil, nil
 local state = {} -- [IsoPlayer] = { mark = 上次入帳時的 activeMs, watch = 那時戴著的錶或 false, dirty = 有沒同步的變動, screen = 上次套用的螢幕鍵 }
 
 function W.seenKey(player)
+    -- 副座位只有自己原本的耗電時間戳，不取得任何帳號名額。
+    if isServer() and player:getPlayerNum() == 0 then
+        local name = W.account(player)
+        if name then return name .. "|0" end
+        return nil
+    end
     return tostring(player:getUsername()) .. "|" .. tostring(player:getPlayerNum())
 end
 
@@ -651,7 +657,7 @@ local function visit(player, now, doSync, seen, drainOffline, fullHours, enabled
     if not s then
         -- 第一次看到（登入、讀檔、重生）：只有「離線也耗電」開啟時補扣離線時間；MP 順便送這位玩家自己的解鎖狀態
         s = { mark = activeMs, watch = w, dirty = false }
-        if w and enabled and drainWatch(player, w, W.offlineMs(now, seen[key], drainOffline), fullHours) then
+        if key and w and enabled and drainWatch(player, w, W.offlineMs(now, seen[key], drainOffline), fullHours) then
             s.dirty = true
         end
         W.pushUnlocks(player)
@@ -678,7 +684,7 @@ local function visit(player, now, doSync, seen, drainOffline, fullHours, enabled
     W.weightPush(player, s)
     W.weightCheck(player, s)
     W.enduranceCheck(player, s)
-    seen[key] = now
+    if key then seen[key] = now end
     -- 第三方模組的 onStateChanged：MP 伺服器在這裡比對；客戶端與單機在客戶端迴圈（MinidoracatWatch_Client.lua）
     if isServer() then W.pollStateCallbacks(player, player) end
     return s

@@ -6,6 +6,7 @@ local check, near = F.check, F.near
 F.mode = "server"
 require "MinidoracatWatch"
 local W = MinidoracatWatchCore
+W.econStatus = "ABSENT"
 local API = MinidoracatWatchAPI
 local SB = SandboxVars.MinidoracatWatch
 local H = 3600000
@@ -267,7 +268,7 @@ check(W.applyUnlock(alice, "ext", card:getID()) == true, "用擴充槽解鎖卡"
 check(card.container == nil and F.removed[1] == card, "卡用掉（移除封包）")
 check(W.slotValid(alice, ext) == true, "擴充槽有效")
 check(F.globalModData[W.UNLOCK_TABLE].alice and F.globalModData[W.UNLOCK_TABLE].alice.n.ext == true,
-    "紀錄在伺服器全域 ModData，鍵＝登入名、no-steam 的驗證鍵 n")
+    "紀錄在伺服器全域 ModData，鍵＝登入名、多人鍵 n")
 local push = F.serverCmds[1]
 check(push and push.player == alice and push.command == W.CMD_UNLOCKS and push.args.to == "alice"
     and push.args.slots.ext == true, "變更時把自己的解鎖狀態送給客戶端")
@@ -286,7 +287,7 @@ check(W.applyUnlock(alice, "adv", card2:getID() + 0.5) == false, "非整數 card
 SB.SlotAddon = 2
 check(W.applyUnlock(alice, "forecast", card2:getID()) == true, "其他 MOD 的槽位用擴充槽解鎖卡")
 SB.SlotAddon = 1
--- 帳號身分（W.account）：MP 伺服器上分割畫面第 2～4 位不能用；Steam 伺服器以 SteamID 指紋驗證，改名冒用讀不到
+-- 多人名額只認主玩家的原登入名。
 local alice1 = F.player("alice", 1)
 alice1.inv:AddItem(F.item("MinidoracatWatch.UnlockCard_Adv"))
 check(W.slotValid(alice1, ext) == false and W.account(alice1) == nil, "分割畫面第 2 位玩家取名 alice：讀不到 alice 的名額")
@@ -297,33 +298,60 @@ F.reset()
 W.pushUnlocks(alice1)
 check(F.serverCmds[1] and next(F.serverCmds[1].args.slots) == nil, "身分無法驗證：推播空表")
 check(W.account(F.player("", 0)) == nil, "空名字：無法驗證")
--- Steam 伺服器：alice（SteamID A）用卡；mallory（SteamID B）在同一座位重生、改名 alice（ConnectCoopPacket.java:72-97）
-F.steam = true
-local sa, sb = 76561198000000000, 76561198012345680
-local steamAlice = F.player("salice", 0)
-steamAlice.sid = sa
-local sCard = F.item("MinidoracatWatch.UnlockCard_Ext")
-steamAlice.inv:AddItem(sCard)
-check(W.applyUnlock(steamAlice, "ext", sCard:getID()) == true and W.slotValid(steamAlice, ext), "Steam：alice 用卡開擴充槽")
-local impostor = F.player("salice", 0)
-impostor.sid = sb
-check(W.slotValid(impostor, ext) == false, "Steam：同座位重生改名成 alice（SteamID 不同）讀不到 alice 的名額")
-local iCard = F.item("MinidoracatWatch.UnlockCard_Ext")
-impostor.inv:AddItem(iCard)
-check(W.applyUnlock(impostor, "ext", iCard:getID()) == true and W.slotValid(impostor, ext), "冒名者用自己的卡只開自己那份")
-local back = F.player("salice", 0)
-back.sid = sa
-check(W.slotValid(back, ext) and F.globalModData[W.UNLOCK_TABLE].salice ~= nil, "alice 回來：自己的名額還在、沒被蓋掉")
-local stored = false
-for _, v in pairs(F.globalModData[W.UNLOCK_TABLE].salice) do if v == sa then stored = true end end
-for k in pairs(F.globalModData[W.UNLOCK_TABLE].salice) do if k:find(string.format("%.0f", sa), 1, true) then stored = true end end
-check(not stored, "全域 ModData 只存指紋、不存 SteamID")
-local noSid = F.player("salice", 0)
-check(W.slotValid(noSid, ext) == false and W.account(noSid) == nil, "Steam 伺服器上讀不到 SteamID：無法驗證")
-F.steam = false
-check(W.account(steamAlice) == "salice", "no-steam：沒有驗證因子，回登入名（已知殘餘風險）")
+do
+    check(not W.account(F.player(" \t ", 0)), "空白登入名無效")
+    local animal = F.player("alice", 0)
+    animal._class = "IsoAnimal"
+    check(not W.account(animal), "動物不能當玩家帳號")
+    local first = F.player("Alice", 0)
+    check(W.account(first) == "Alice" and not W.slotValid(first, ext), "大小寫不同不是同帳號")
+    first.name = "alice"
+    local unused = give(first, "MinidoracatWatch.UnlockCard_Adv")
+    check(not W.slotValid(first, ext) and not W.applyUnlock(first, "adv", unused:getID()) and unused.container == first.inv,
+        "同一玩家物件改名：不讀取新名額也不收卡")
+    first.name = "Alice"
+    check(not W.account(first), "改回原名也需新物件")
+    first.dead = true
+    W.pruneStateCallbacks({})
+    check(not W.account(first), "死亡但仍已登記的物件跨過耗電清理後仍拒絕")
+    local id = first.onlineId
+    first.onlineId = -1
+    local back = F.player("alice", 0)
+    back.onlineId = id
+    check(W.slotValid(back, ext), "新物件沿用同座位與 online ID：只看這次登入名")
+    check(W.account(F.player(" Alice ", 0)) == " Alice ", "非空白原名不裁切")
+    check(W.seenKey(alice1) == "alice|1", "多人副座位保留獨立的離線耗電時鐘")
+end
+do
+    local players = F.players
+    F.players = {}
+    local real, entering = F.player("Bob", 0), F.player("Bob", 0)
+    real.onlineId, entering.onlineId = 1, 1
+    F.globalModData[W.UNLOCK_TABLE].Bob = { n = { ext = true } }
+    local w = give(entering, F.RIGHT)
+    F.wear(entering, w)
+    w:getModData()[W.KEY] = 1
+    w:getModData()[W.SLOTS_KEY] = { ext = { id = "gps", item = MOD("GPS"), md = {} } }
+    check(W.slotValid(real, ext) and API.getWatchModuleState(entering, "gps") ~= "active"
+        and not W.account(entering), "真 Bob 可用，建角中的同名同 ID 物件不能取得名額")
+    entering.name, entering.onlineId = "alice", 2
+    check(W.account(entering) == "alice" and API.getWatchModuleState(entering, "gps") == "active",
+        "正式登記後採用原登入名，同一 tick 清除暫時物件快取")
+    entering.name = "Bob"
+    check(API.getWatchModuleState(entering, "gps") ~= "active", "已登記後再改名即使同一 tick 也不沿用快取")
+    F.players = players
+end
 F.mode = "sp"
 check(W.account(alice1) == W.seenKey(alice1), "單機：帳號＝帳號|本機座位（分割畫面各自一份）")
+local single = give(alice1, "MinidoracatWatch.UnlockCard_Ext")
+check(W.applyUnlock(alice1, "ext", single:getID()) and W.isUnlocked(alice1, "ext"), "單機副座位可開卡")
+F.mode = "server"
+local sameLabel = F.player("alice|1", 0)
+check(not W.isUnlocked(sameLabel, "ext"), "多人同名鍵不讀 sp")
+local multiplayer = give(sameLabel, "MinidoracatWatch.UnlockCard_Adv")
+check(W.applyUnlock(sameLabel, "adv", multiplayer:getID()), "同名鍵可另存多人卡")
+F.mode = "sp"
+check(not W.isUnlocked(alice1, "adv") and W.isUnlocked(alice1, "ext"), "單機仍只讀 sp")
 F.mode = "server"
 -- 換戴別支錶也能用
 local watch2 = give(alice, F.LEFT)
@@ -345,6 +373,8 @@ check(F.globalModData[W.UNLOCK_TABLE].alice.n.adv == nil, "伺服器紀錄沒有
 W.econStatus = "READY"
 local savedPay, savedCfg = W.payValid, W.addonSlotCfg
 W.payValid = function() return false end -- 付費這半邊在 test_watch_economy.lua
+local savedEcon = W.Econ
+W.Econ = { canUseCard = function() return true end }
 SB.SlotCore = 3
 local core = W.slotById.core
 local coreCard = give(alice, "MinidoracatWatch.UnlockCard_Core")
@@ -355,7 +385,7 @@ check(W.acceptsCard(core) == true and W.slotValid(alice, core) == false, "也接
 check(W.applyUnlock(alice, "core", coreCard:getID()) == true and coreCard.container == nil, "也接受解鎖卡：用卡開啟")
 check(W.slotValid(alice, core) == true, "用卡開過：經濟系統槽位有效（不看付費）")
 SB.SlotCoreCard = nil
-check(W.slotValid(alice, core) == false, "管理員關掉「也接受解鎖卡」：卡的紀錄不再算數（只看付費）")
+check(W.slotValid(alice, core) == true, "關閉收新卡不取消原有永久名額")
 SB.SlotCoreCard = true
 local paidCard = give(alice, "MinidoracatWatch.UnlockCard_Core")
 local r5, r6 = W.applyUnlock(alice, "core", paidCard:getID())
@@ -364,8 +394,9 @@ W.addonSlotCfg = (function(orig) return function(id) if id == "forecast" then re
     return orig(id) end end)(W.addonSlotCfg)
 SB.SlotAddonCard = true
 check(W.slotCardAlso(W.slotById.forecast) == false, "第三方槽位：逐槽設定的 card 優先於 SlotAddonCard")
-SB.SlotAddonCard, SB.SlotCoreCard, SB.SlotCore, W.econStatus = nil, nil, nil, nil
+SB.SlotAddonCard, SB.SlotCoreCard, SB.SlotCore, W.econStatus = nil, nil, nil, "ABSENT"
 W.payValid, W.addonSlotCfg = savedPay, savedCfg
+W.Econ = savedEcon
 
 -- ===== 耗電倍率 =====
 local w3 = give(alice, F.RIGHT)
@@ -615,9 +646,10 @@ for _, l in ipairs(F.logs) do if l:find("onStateChanged", 1, true) then errLogs 
 check(errLogs == 1, "callback 拋錯：只 log 一次、不中斷扣電")
 
 -- ===== 負重槽與負重核心（2026-10-14）：一階一格、只收同一階；解鎖卡照階級；耗電照階、節能減半、整個關閉時不耗電 =====
-F.mode = "server"
-F.reset()
-local wp = F.player("wendy", 0) -- 座位 0：解鎖卡要能驗證帳號（W.account）
+ F.mode = "server"
+ F.reset()
+ F.players = {} -- 前一段只留下 onlineId 1 的玩家，不能和新場景共用登記表。
+ local wp = F.player("wendy", 0) -- 座位 0：解鎖卡要能驗證帳號（W.account）
 local ww = give(wp, F.RIGHT)
 F.wear(wp, ww)
 give(wp, "Base.Screwdriver")

@@ -5,7 +5,7 @@
 --   錶的 modData[SLOTS_KEY] = { [slotId] = { id = 模組 id, item = 模組物品完整類型, md = 模組物品 modData 的複本或 nil } }
 --     模組跟著錶走（交易、換手時 ISClothingExtraAction 整份複製 modData）；安裝＝物品離開背包、紀錄進錶，
 --     拆下＝紀錄離開錶、以同類型建回物品並還原 modData（物品數量守恆）。
---   解鎖紀錄：伺服器全域 ModData[UNLOCK_TABLE][帳號][驗證鍵] = { [slotId] = true }，帳號與驗證鍵由 W.account 決定
+--   解鎖紀錄：伺服器全域 ModData[UNLOCK_TABLE][帳號][模式鍵] = { [slotId] = true }，帳號與模式鍵由 W.account 決定
 --     （讀取、用卡寫入、推播都經過它）。綁帳號，換戴別支錶也能用；玩家 modData 會被客戶端整表覆蓋
 --     （ObjectModDataPacket.java:50-71），全域 ModData 客戶端改不到（GlobalModDataPacket.java:45-56）。
 --     MP 客戶端只拿到自己的那份（登入與變更時由伺服器送，W.clientUnlocks）。
@@ -34,8 +34,9 @@ W.FAIL_CLASS = "IGUI_MinidoracatWatch_SlotWrongClass"
 W.FAIL_UNLOCK = "IGUI_MinidoracatWatch_UnlockFailed"
 W.FAIL_UNLOCKED = "IGUI_MinidoracatWatch_AlreadyUnlocked"
 W.FAIL_UNLOCK_ACCOUNT = "IGUI_MinidoracatWatch_UnlockNoAccount"
+W.FAIL_READ = "IGUI_MinidoracatWatch_PayReason_READ_FAILED"
 for _, k in ipairs({ W.FAIL_MODULE, W.FAIL_SCREWDRIVER, W.FAIL_SLOT_INVALID, W.FAIL_SLOT_FULL, W.FAIL_SLOT_EMPTY,
-        W.FAIL_CLASS, W.FAIL_UNLOCK, W.FAIL_UNLOCKED, W.FAIL_UNLOCK_ACCOUNT }) do
+        W.FAIL_CLASS, W.FAIL_UNLOCK, W.FAIL_UNLOCKED, W.FAIL_UNLOCK_ACCOUNT, W.FAIL_READ }) do
     W.FAIL_KEYS[k] = true
 end
 
@@ -93,7 +94,7 @@ function W.addonSlotCfg(slotId)
 end
 
 -- 槽位開啟方式：1 免費開放、2 解鎖卡、3 經濟系統、4 不開放。經濟系統要伺服器的 Economy 整合是 READY
--- （W.econStatus，MinidoracatWatch_Pay.lua）；Economy 缺席、版本不足、單機時改用解鎖卡。
+-- （W.econStatus，MinidoracatWatch_Pay.lua）；只有單機或確定未裝 Economy 時才改用解鎖卡。
 -- 預設照設計稿 DEFAULT_ADMIN：擴充／進階／核心＝經濟系統，其他 MOD 的槽位＝免費（沙盒 SlotAddon；設定檔有逐槽設定時以它為準）。
 W.SLOT_MODE_KEY = { ext = "SlotExt", adv = "SlotAdv", core = "SlotCore", addon = "SlotAddon",
     wt1 = "SlotWt1", wt2 = "SlotWt2", wt3 = "SlotWt3" }
@@ -106,11 +107,17 @@ function W.slotModeValue(slot) -- 沙盒原始值（第三方槽位先看設定�
     end
     return W.sandbox(key, slot.tier == "addon" and 1 or 3)
 end
+function W.econAbsent()
+    return (not isServer() and not isClient()) or W.econStatus == "ABSENT"
+end
 function W.slotMode(slot)
     local v = W.slotModeValue(slot)
     if v == 1 then return "free" end
     if v == 4 then return "off" end
-    if v == 3 and W.econStatus == "READY" then return "econ" end
+    if v == 3 then
+        if W.econStatus == "READY" then return "econ" end
+        if not W.econAbsent() then return "off" end
+    end
     return "card"
 end
 
@@ -301,8 +308,7 @@ function W.moduleDrain(def)
 end
 
 -- ===== 管理員設定的權限（Phase 4）=====
--- 和原版沙盒介面同一個權限：SandboxOptions（admin、moderator 有，gm 沒有；Roles.java、封包要求見
--- PacketTypes.java:421 與 :301-311）。單機玩家就是管理員。客戶端拿來決定齒輪分類看不看得到，伺服器收到修改時再查一次。
+-- 原版沙盒權限（Roles.java、PacketTypes.java:421、301-311）；角色可在線上改變，兩端都要即時查。
 function W.isSettingsAdmin(player)
     if not isClient() and not isServer() then return true end
     if not player or Capability == nil then return false end
@@ -312,43 +318,77 @@ end
 
 -- ===== 解鎖紀錄與帳號身分 =====
 W.clientUnlocks = {} -- MP 客戶端：[username] = { [slotId] = true }（伺服器送來的）
-
--- 解鎖名額的帳號（伺服器唯一的身分函式；照家族 conventions.md「玩家身分」與 Economy 權益：帳號鍵＝登入名，
--- SteamID 只當驗證因子）。回 帳號, 驗證鍵；無法驗證回 nil（不能讀、不能用卡）。
--- 伺服器上的 getUsername() 是客戶端送來的：重生與分割畫面加入走 ConnectCoopPacket，只擋空字串與在線重名
--- （ConnectCoopPacket.java:72-97），再直接設成 player.username（GameServer.java:2848），所以改名成離線玩家就能冒名。
--- 連線的登入名在 Lua 拿不到（LuaManager 只在 checkPermissions 內部用 getConnectionFromPlayer，:3056）；
--- SteamID 則來自連線（GameServer.java:2843-2844 setSteamID(connection.getSteamId())），改名帶不走。
---   1. 單機：沒有冒名問題，帳號＝W.seenKey（帳號|本機座位，分割畫面各自一份）、驗證鍵 "sp"。
---   2. MP 的第 2～4 位本機玩家（getPlayerNum ~= 0）：和主玩家共用 SteamID，無從驗證 → nil。
---   3. 名字不是非空字串 → nil。
---   4. no-steam 伺服器（getSteamModeActive() 為 false，LuaManager.java:9359-9364）：沒有驗證因子 → 名字、驗證鍵 "n"。
---      已知殘餘風險：改名成離線玩家仍讀得到對方的名額（README 有寫）。
---   5. Steam 伺服器：驗證鍵＝SteamID 的指紋（IsoPlayer.getSteamID＝IsoPlayer.java:6412；進 Lua 是 double，
---      floor(sid/16) 對 999983 取餘）。冒名者的 SteamID 不同，指紋對不上就讀不到也寫不進別人的名額；
---      同一指紋約 4.8e9 個 SteamID，全域 ModData 任何客戶端都能整表索取（GlobalModData.java:171-196），
---      所以只存指紋、不存 SteamID。SteamID 讀不到或是 0 → nil。
-local FP_MOD = 999983
-function W.steamMode() return getSteamModeActive() == true end -- 測試與 E2E 可覆寫
+local logins = {} -- 每個玩家物件獨立判定；false 表示該物件曾改名或沒有有效登入名。
 function W.account(player)
-    if not player then return nil end
+    if not player or isClient() then return nil end
     if not isServer() then return W.seenKey(player), "sp" end
-    if instanceof(player, "IsoAnimal") or player:getPlayerNum() ~= 0 then return nil end
+    if not instanceof(player, "IsoPlayer") or instanceof(player, "IsoAnimal") or player:getPlayerNum() ~= 0 then return nil end
+    -- 建角期間可能已有預設名字和 ID；必須等伺服器登記這個物件再記首次名稱。
+    if getPlayerByOnlineID(player:getOnlineID()) ~= player then return nil end
+    local first = logins[player]
+    if first == false then return nil end
     local name = player:getUsername()
-    if type(name) ~= "string" or name == "" then return nil end
-    if not W.steamMode() then return name, "n" end
-    local sid = player:getSteamID()
-    if type(sid) ~= "number" or sid ~= sid or sid <= 0 or sid == math.huge then return nil end
-    local f = math.floor(sid / 16)
-    return name, string.format("s%d", f - math.floor(f / FP_MOD) * FP_MOD)
+    if first == nil then
+        if type(name) ~= "string" or not name:find("%S") then logins[player] = false; return nil end
+        logins[player] = name
+    elseif name ~= first then
+        logins[player] = false
+        return nil
+    end
+    return name, "n"
+end
+
+-- 舊鍵是未補零的十進位餘數。保留舊桶，只聯集永久卡，不以本次載入的槽位清單過濾。
+local function legacyKey(k)
+    return k == "s0" or (type(k) == "string" and #k <= 7 and k:match("^s[1-9][0-9]*$") and tonumber(k:sub(2)) < 999983)
+end
+local merged = {}
+local function mergeCards(row)
+    if type(row) ~= "table" or merged[row] or (row.n ~= nil and type(row.n) ~= "table") then return end
+    local cards = row.n
+    for k, old in pairs(row) do
+        if legacyKey(k) and type(old) == "table" then
+            for id, value in pairs(old) do
+                if value == true and validId(id) then
+                    if not cards then cards = {} end
+                    if cards[id] == nil then cards[id] = true end
+                end
+            end
+        end
+    end
+    if cards and not row.n then row.n = cards end
+    merged[row] = true
+end
+function W.migrateCards()
+    merged = {}
+    local all = ModData.get(W.UNLOCK_TABLE)
+    if type(all) ~= "table" then return end
+    for name, row in pairs(all) do
+        if type(name) == "string" and name:find("%S") then mergeCards(row) end
+    end
+end
+
+-- nil＝沒有紀錄；false＝紀錄損壞，不能覆寫或當成未購買。
+function W.cardSlots(name, key)
+    local all = ModData.get(W.UNLOCK_TABLE)
+    if all == nil then return nil end
+    if type(all) ~= "table" then return false end
+    local row = all[name]
+    if row == nil then return nil end
+    if type(row) ~= "table" then return false end
+    if key == "n" then mergeCards(row) end
+    if row[key] ~= nil and type(row[key]) ~= "table" then return false end
+    return row[key]
 end
 
 function W.unlocksOf(player)
-    if isClient() then return W.clientUnlocks[player:getUsername()] end
+    if isClient() then
+        if player:getPlayerNum() ~= 0 then return nil end
+        return W.clientUnlocks[player:getUsername()]
+    end
     local name, key = W.account(player)
     if not name then return nil end
-    local t = ModData.getOrCreate(W.UNLOCK_TABLE)[name] -- ModData.java:20
-    return type(t) == "table" and t[key] or nil
+    return W.cardSlots(name, key)
 end
 
 function W.isUnlocked(player, slotId)
@@ -361,8 +401,8 @@ function W.slotValid(player, slot)
     local mode = W.slotMode(slot)
     if mode == "free" then return true end
     if mode == "off" then return false end
-    if mode == "econ" then return W.payValid(player, slot) or (W.slotCardAlso(slot) and W.isUnlocked(player, slot.id)) end
-    return W.isUnlocked(player, slot.id)
+    -- 「也接受解鎖卡」只管新卡，不能取消已開通的名額。
+    return W.isUnlocked(player, slot.id) or (mode == "econ" and W.payValid(player, slot))
 end
 
 -- ===== 錶上的模組 =====
@@ -470,11 +510,13 @@ local function effectiveWatch(player)
 end
 
 function W.status(player)
+    local account = isServer() and W.account(player)
     local now = getTimestampMs()
     local e = statusCache[player]
+    if e and e.account ~= account then e = nil end -- 登記完成或同物件改名，連暫留的穿戴快取都不能沿用
     if e and e.gen == statusGen and now >= e.at and now - e.at < STATUS_TTL_MS then return e end
     if not e then
-        e = { ids = {}, states = {}, mds = {}, n = 0, watch = false, count = 0 }
+        e = { account = account, ids = {}, states = {}, mds = {}, n = 0, watch = false, count = 0 }
         statusCache[player] = e
     end
     if W.wornDetached(player) then
@@ -674,6 +716,10 @@ function W.pollStateCallbacks(player, key)
 end
 function W.pruneStateCallbacks(keep) -- keep[key]=true 以外的玩家掉出去
     for k in pairs(lastStates) do if not keep[k] then lastStates[k] = nil end end
+    -- 死亡物件不在耗電清單，但只要仍登記在線，改名失效標記就不能丟。
+    for p in pairs(logins) do
+        if not keep[p] and getPlayerByOnlineID(p:getOnlineID()) ~= p then logins[p] = nil end
+    end
 end
 
 -- ===== 對外 API（shared；契約見 README「給其他 MOD 的 API」）=====
@@ -836,11 +882,17 @@ function W.salvage(player, watch)
 end
 
 -- ===== 解鎖卡（伺服器／單機）=====
--- 只在開啟方式是「解鎖卡」（含 Economy 不是 READY 時的經濟系統）、而且還沒開啟時收卡：免費、不開放、經濟系統、已開啟一律拒絕，卡不會被吃。
--- 帳號無法驗證（W.account 回 nil）也拒絕。推播只送給本人、內容是本人帳號的名額（未驗證＝空表）。
 function W.pushUnlocks(player)
     if not isServer() then return end
-    sendServerCommand(player, W.MODULE, W.CMD_UNLOCKS, { to = player:getUsername(), slots = W.unlocksOf(player) or {} })
+    local slots = W.unlocksOf(player)
+    local out = {}
+    if slots then
+        for id, value in pairs(slots) do
+            if value == true and validId(id) then out[id] = true end
+        end
+    end
+    sendServerCommand(player, W.MODULE, W.CMD_UNLOCKS, { to = player:getUsername(), slots = out,
+        revoked = logins[player] == false or nil })
 end
 
 function W.applyUnlock(player, slotId, cardId)
@@ -851,8 +903,14 @@ function W.applyUnlock(player, slotId, cardId)
     if not want or not player or player:isDead() then return false, W.FAIL_UNLOCK end
     local name, key = W.account(player)
     if not name then return false, W.FAIL_UNLOCK_ACCOUNT end
+    local slots = W.cardSlots(name, key)
+    if slots == false or (slots and slots[slotId] ~= nil and slots[slotId] ~= true) then return false, W.FAIL_READ end
     if not W.acceptsCard(slot) then return false, W.FAIL_UNLOCK end
     if W.slotValid(player, slot) then return false, W.FAIL_UNLOCKED end -- 已經開著（解鎖過、買斷、租用中）：不浪費卡
+    if W.slotMode(slot) == "econ" then
+        local ok, reason = W.Econ.canUseCard(player, slot)
+        if not ok then return false, reason or W.FAIL_READ end
+    end
     local inv = player:getInventory()
     local card = inv and inv:getItemWithIDRecursiv(cardId)
     if not card or card:getFullType() ~= want then return false, W.FAIL_UNLOCK end
@@ -861,9 +919,9 @@ function W.applyUnlock(player, slotId, cardId)
     -- 以下不再有失敗點
     takeItem(player, card, container)
     local all = ModData.getOrCreate(W.UNLOCK_TABLE)
-    if type(all[name]) ~= "table" then all[name] = {} end
-    if type(all[name][key]) ~= "table" then all[name][key] = {} end
-    all[name][key][slotId] = true
+    if not all[name] then all[name] = {} end
+    if not slots then slots = {}; all[name][key] = slots end
+    slots[slotId] = true
     W.invalidate()
     W.pushUnlocks(player)
     return true

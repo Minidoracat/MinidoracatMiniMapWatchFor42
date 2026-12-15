@@ -169,8 +169,11 @@ function P.canPay(v)
 end
 
 -- 「經濟系統」槽位的租約到期而且槽位空著（面板 lapsed）
-function P.lapsed(slot)
-    if W.slotMode(slot) ~= "econ" then return false end
+function P.canView(player, slot)
+    return (not isClient() or player:getPlayerNum() == 0) and W.slotMode(slot) == "econ" and not W.isUnlocked(player, slot.id)
+end
+function P.lapsed(player, slot)
+    if not P.canView(player, slot) then return false end
     local v = P.view(slot)
     return v.rental ~= nil and not v.perm
 end
@@ -292,26 +295,33 @@ local function offerUi(ui, v, slot, rec)
 end
 
 function P.ui(player, watch, slot)
-    if slot.orphan then
+    local mode = W.slotMode(slot)
+    local message
+    if isClient() and player:getPlayerNum() ~= 0 and (slot.orphan or mode == "econ" or mode == "card") then
+        message = T("PayPrimaryOnly")
+    elseif slot.orphan then
         local v = P.view(slot)
         if v.state ~= "frozen" then return nil end
+        message = T("PayFrozen", P.leftText(v.left))
+    elseif mode == "off" and W.slotModeValue(slot) == 3 then
+        message = W.econStatus and T("PayPaused") or T("PayLoading")
+    end
+    if message then
         local ui = { lines = {}, buttons = {} }
-        line(ui, T("PayFrozen", P.leftText(v.left)), DIM)
-        if watch and W.slotRecord(watch, slot.id) then button(ui, "remove", T("RemoveModule"), true) end
+        line(ui, message, mode == "off" and not slot.orphan and RED or DIM)
+        if watch and W.slotRecord(watch, slot.id) then button(ui, "remove", T("RemoveModule"), true, nil) end
         return ui
     end
     if W.slotModeValue(slot) ~= 3 then return nil end
     local ui = { lines = {}, buttons = {} }
-    if W.slotMode(slot) ~= "econ" then
+    if mode ~= "econ" then
         ui.keep = true
         line(ui, T("PayNoEcon"), DIM)
         return ui
     end
     local rec = watch and W.slotRecord(watch, slot.id)
     local valid = W.slotValid(player, slot)
-    -- 經濟系統也接受解鎖卡：用卡開過＝永久有效（綁帳號），不再顯示付費
-    local cardAlso = W.slotCardAlso(slot)
-    if cardAlso and W.isUnlocked(player, slot.id) then
+    if W.isUnlocked(player, slot.id) then
         ui.chip = "active"
         line(ui, T("Desc_CardOpened"))
         button(ui, rec and "remove" or "install", T(rec and "RemoveModule" or "InstallModule"), true)
@@ -338,7 +348,7 @@ function P.ui(player, watch, slot)
     local m = P.msg[v.pid]
     if m and getTimestampMs() - m[3] < P.MSG_MS then line(ui, m[1], m[2] and RED or WHITE) end
     if ui.sheet then return ui end -- 確認頁只有付款與取消：不接解鎖卡、安裝、拆下
-    if cardAlso and not valid then
+    if W.slotCardAlso(slot) and not valid then
         local list, name = C.cards(player, slot), C.cardName(slot)
         local n = list and list:size() or 0
         line(ui, T("PayCardAlso", name), DIM)
@@ -357,7 +367,7 @@ end
 function P.bannerText(player, watch)
     for _, slot in ipairs(W.slotList) do
         local rec = W.slotRecord(watch, slot.id)
-        if rec and W.slotMode(slot) == "econ" and not W.slotValid(player, slot) then
+        if rec and P.canView(player, slot) and not W.slotValid(player, slot) then
             local v = P.view(slot)
             if v.state == "grace" and v.autoOn and not v.autoPaused then
                 return T("BannerRetry", C.slotName(slot), C.moduleName(rec.id), P.leftText(v.graceLeft))
@@ -548,6 +558,7 @@ end
 
 -- 面板按鈕（id 由 P.ui 給）
 function P.press(id, player, slot)
+    if not P.canView(player, slot) then return end
     local v = P.view(slot)
     local pid = v.pid
     if id == "rent" or id == "buy" then

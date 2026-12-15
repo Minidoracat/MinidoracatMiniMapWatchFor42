@@ -181,7 +181,7 @@ function C.slotStatus(player, watch, slot)
     if not rec then
         if valid then return "empty", nil end
         if W.slotMode(slot) == "off" then return "off", nil end
-        return C.Pay.lapsed(slot) and "lapsed" or "locked", nil
+        return C.Pay.lapsed(player, slot) and "lapsed" or "locked", nil
     end
     local c = W.power(watch)
     if c == nil or c <= 0 then return "dead", rec end
@@ -195,7 +195,10 @@ function C.dropCheck(player, watch, slot, def)
     local name = C.slotName(slot)
     if st == "locked" then return false, getText("IGUI_MinidoracatWatch_Drop_Locked", name) end
     if st == "lapsed" then return false, getText("IGUI_MinidoracatWatch_Drop_Lapsed", name) end
-    if st == "off" then return false, getText("IGUI_MinidoracatWatch_Drop_Off", name) end
+    if st == "off" then
+        if W.slotModeValue(slot) == 3 then return false, getText("IGUI_MinidoracatWatch_PayPaused") end
+        return false, getText("IGUI_MinidoracatWatch_Drop_Off", name)
+    end
     if rec then return false, getText("IGUI_MinidoracatWatch_Drop_Full", name, C.moduleName(rec.id)) end
     if not slot.accepts[def.class] then
         return false, getText("IGUI_MinidoracatWatch_Drop_Class", C.moduleName(def.id), className(def.class), name,
@@ -1479,6 +1482,7 @@ function M:drawInspector(UI, player, watch, slot)
         text(self, getText("IGUI_MinidoracatWatch_SlotTitle_" .. st, name), x, y, colors.text, UIFont.Medium)
         y = y + mh + 6
         if st == "off" then
+            if ui then self.textBottom = payLines(y); return end
             para(self, getText("IGUI_MinidoracatWatch_Desc_Off", name), x, y, width, colors.text)
             return
         end
@@ -1529,7 +1533,7 @@ function M:drawInspector(UI, player, watch, slot)
     local tier = def and W.WEIGHT_CLASSES[def.class]
     local cells, n = self.kvCells, 0 -- 每幀重填同一個表（build 建的），不建 closure
     if tier then
-        local v = W.slotMode(slot) == "econ" and C.Pay.view(slot) or nil
+        local v = C.Pay.canView(player, slot) and C.Pay.view(slot) or nil
         local word = (v and v.rental and not v.perm and st == "active") and getText("IGUI_MinidoracatWatch_RentLeft",
             C.Pay.leftText(v.left)) or getText("IGUI_MinidoracatWatch_St_" .. st)
         cells[1] = getText("IGUI_MinidoracatWatch_KV_Tier", C.ROMAN[tier])

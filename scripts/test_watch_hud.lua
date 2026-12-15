@@ -592,30 +592,33 @@ t = toasts[n0 + 3]
 check(#toasts == n0 + 3 and t.message == "IGUI_MinidoracatWatch_Toast_Dead_msg|IGUI_MinidoracatWatch_DeadMap_free" and t.holdMs == nil,
     "沒有負重加成時沒電：照舊")
 -- 經濟系統租用的負重槽到期：照現有的到期那一則（槽位名＋核心停用），停 8 秒；不另報暫停
-local bw3 = wear(bob, 0.8)
 SB.SlotWt2 = 3
-put(bw3, "wt2", "weight2", "Weight2")
 W.clientPay.bob = { wt2 = true }
+check(not W.slotValid(bob, W.slotById.wt2), "副座位即使有同名快取也沒有租約名額")
+W.clientPay.bob = nil
+local bw3 = wear(alice, 0.8)
+put(bw3, "wt2", "weight2", "Weight2")
+W.clientPay.alice = { wt2 = true }
 states.watch_wt2 = { ok = true, available = true, balances = { survivor = { available = 0 } },
     plan = { rentalEnabled = true, rentalPrice = 150, rentalCurrency = "survivor", rentalDays = 7, autoRenewAllowed = true },
     entitlement = { permanent = 0, rentals = { rental("w9", F.now + 5000) } } }
 step()
-H.check(1, bob, F.now)
+H.check(0, alice, F.now)
 step()
-H.check(1, bob, F.now)
-check(#toasts == n0 + 3 and H.state[1].wt == 2, "租用中的負重槽 II：加成 2 格，只記基準")
-W.clientPay.bob = {}
+H.check(0, alice, F.now)
+check(#toasts == n0 + 3 and H.state[0].wt == 2, "租用中的負重槽 II：加成 2 格，只記基準")
+W.clientPay.alice = {}
 states.watch_wt2.entitlement.rentals = { rental("w9", F.now - 1000, { state = "grace" }) }
 step(6000)
-H.check(1, bob, F.now)
+H.check(0, alice, F.now)
 t = toasts[n0 + 4]
 check(#toasts == n0 + 4 and t.title == "IGUI_MinidoracatWatch_Toast_Lapsed|IGUI_MinidoracatWatch_Slot_wt2"
     and t.message == "IGUI_MinidoracatWatch_Toast_Lapsed_msg|IGUI_MinidoracatWatch_Module_weight2" and t.holdMs == 8000,
     "負重槽租約到期：一則（負重槽 II：租約到期了／負重核心 II 已停用、續租後恢復），停 8 秒")
 step()
-H.check(1, bob, F.now)
+H.check(0, alice, F.now)
 check(#toasts == n0 + 4, "到期只報一次")
-SB.SlotWt1, SB.SlotWt2, states.watch_wt2, W.clientPay.bob = nil, nil, nil, nil
+SB.SlotWt1, SB.SlotWt2, states.watch_wt2, W.clientPay.alice = nil, nil, nil, nil
 
 -- ===== 管理員視窗：到經濟中心上架（Economy 客戶端 rev 4＋shopAdd）=====
 F.load("client/MinidoracatWatch_AdminUI.lua")

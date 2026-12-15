@@ -47,6 +47,7 @@ F.mode = "server"
 require "MinidoracatWatch"
 F.load("server/MinidoracatWatch_Server.lua")
 local W = MinidoracatWatchCore
+W.econStatus = "ABSENT"
 local H = 3600000
 
 local function tick(ms, step)
@@ -365,11 +366,25 @@ local econSrc = {
     onEntitlementChanged = function(fn) listener = fn; return { ok = true } end,
 }
 MinidoracatEconomy = { CURRENCIES = { survivor = {} }, v1 = { API_MAJOR = 1, API_REVISION = 4,
-    CAPABILITIES = { entitlements = true, rentals = true, setPlan = true, freeze = true },
+    CAPABILITIES = { entitlements = true, rentals = true, setPlan = true, freeze = true, loginNameOnly = true },
+    principalOf = function(p) return p:getUsername() end,
     registerSource = function() return econSrc end } }
 F.load("shared/MinidoracatWatch_Pay.lua")
 F.load("server/MinidoracatWatch_Economy.lua")
+local oldCards = { n = { adv = true }, s0 = { adv = true, ext = true }, s999982 = { missing_addon = true },
+    sp = { core = true }, s999983 = { core = true }, s01 = { wt1 = true }, ["s-1"] = { wt2 = true },
+    s4 = { wt3 = 1, ["bad-id"] = true }, other = { wt3 = true } }
+ModData.getOrCreate(W.UNLOCK_TABLE).offline = oldCards
 F.fire("OnServerStarted")
+check(oldCards.n.adv and oldCards.n.ext and oldCards.n.missing_addon and oldCards.s0.ext and oldCards.s999982.missing_addon and oldCards.sp.core,
+    "離線同名永久卡在開服時聯集，保留未載入的第三方槽位及舊桶")
+local saved = oldCards.n
+W.migrateCards()
+local count = 0
+for _ in pairs(oldCards.n) do count = count + 1 end
+check(saved == oldCards.n and count == 3 and not oldCards.n.core and not oldCards.n.wt3, "重啟不重複，不帶入單機、無效記號或非布林卡")
+check(select(2, W.Econ.validatePurchase("offline", "watch_ext", "rental", 1, {})) == "CARD_UNLOCKED",
+    "無須登入即可阻止重複續租扣款")
 check(W.econStatus == "READY" and plans.watch_ext and plans.watch_ext.rentalPrice == 60 and plans.watch_ext.rentalEnabled,
     "開服：READY、擴充槽（經濟系統）方案推給 Economy")
 local dave = F.player("dave", 0)

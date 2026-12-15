@@ -247,7 +247,7 @@ end
 -- 一個付費槽位的開啟方式（白話）；e＝M.tierEntry／M.slotEntry（幣別、天數是這個槽位自己的）
 function M.tierText(e, econReady)
     if e.mode ~= "econ" then return T("Mode_" .. e.mode) end
-    if not econReady then return T("Mode_noEcon") end
+    if not econReady then return W.econAbsent() and T("Mode_noEcon") or T("EconPaused") end
     local cur, days = M.currencyName(e.currency), tostring(e.rentDays)
     local txt
     if e.rent and e.buy then txt = T("Mode_rentBuy", days, M.num(e.rentPrice), cur, M.num(e.buyPrice))

@@ -691,6 +691,14 @@ F.mode = "client"
 -- ===== 解鎖卡請求與伺服器送來的解鎖狀態 =====
 SB.SlotExt = 2
 local card = give("MinidoracatWatch.UnlockCard_Ext")
+do
+    F.reset()
+    local secondary = F.player("secondary", 1)
+    secondary.inv:AddItem(F.item("MinidoracatWatch.UnlockCard_Ext"))
+    C.confirmUnlock(secondary, "ext")
+    check(#F.clientCmds == 0 and F.halos[1] and F.halos[1].text == W.FAIL_UNLOCK_ACCOUNT, "副座位按使用卡有原因提示且不送指令")
+    table.remove(F.players)
+end
 F.reset()
 C.requestUnlock(p, "ext")
 cmd = F.clientCmds[1]
@@ -701,11 +709,16 @@ C.requestUnlock(p, "core")
 check(#F.clientCmds == 0, "身上沒有對應的卡：不送")
 tick()
 check(W.slotValid(p, W.slotById.ext) == false, "還沒收到伺服器回覆：擴充槽無效")
+C.Pay.sheet = { slot = W.slotById.ext }
 F.fire("OnServerCommand", W.MODULE, W.CMD_UNLOCKS, { to = "alice", slots = { ext = true, adv = "yes", [1] = true } })
+check(C.Pay.sheet == nil, "伺服器確認卡已開啟，移除同槽未付款的確認頁")
 check(W.slotValid(p, W.slotById.ext) == true and W.clientUnlocks.alice.adv == nil and W.clientUnlocks.alice[1] == nil,
     "收到解鎖狀態：只收「槽位 id＝true」，快取立刻失效")
 F.fire("OnServerCommand", W.MODULE, W.CMD_UNLOCKS, { to = "alice", slots = "junk" })
 check(W.slotValid(p, W.slotById.ext) == true, "壞掉的回覆忽略")
+W.clientPay.alice = { adv = true }
+F.fire("OnServerCommand", W.MODULE, W.CMD_UNLOCKS, { to = "other", revoked = true, slots = {} })
+check(not W.isUnlocked(p, "ext") and not W.payValid(p, W.slotById.adv), "伺服器撤回同物件舊名的卡片與付費快取")
 -- 每位本機玩家在第一個客戶端 tick 補要一次解鎖狀態
 F.reset()
 tick(); C.poll()
@@ -1507,6 +1520,7 @@ targets = {}
 for _, o in ipairs(opts[1].sub and opts[1].sub.options or {}) do targets[#targets + 1] = o.b end
 check(#targets == 0 and opts[1].notAvailable, "進階模組沒有能裝的槽位（進階、核心槽都不開放）：選項停用")
 SB.SlotCore = 1
+W.econStatus = "ABSENT"
 opts = context({ card })
 check(opts[1].name == "IGUI_MinidoracatWatch_UseCard" and opts[1].sub and #opts[1].sub.options == 2
     and opts[1].sub.options[1].name == "IGUI_MinidoracatWatch_OpenSlot|IGUI_MinidoracatWatch_Slot_ext"
@@ -1627,6 +1641,7 @@ local oldExt = SB.SlotExt
 SB.SlotExt = 3
 W.econStatus = "READY"
 W.clientPay.alice = {}
+W.clientUnlocks.alice = {}
 local econEnv = { ok = true, available = true, entitlement = { permanent = 0, rentals = {}, revision = 1 },
     balances = { survivor = { available = 1000 } },
     plan = { permanentEnabled = true, permanentPrice = 400, permanentCurrency = "survivor", rentalEnabled = true,
@@ -1636,6 +1651,15 @@ MinidoracatEconomy = { v1 = { Client = { API_MAJOR = 1, API_REVISION = 2, CAPABI
     Entitlements = { getState = function() return econEnv end, requestState = function() return 1 end,
         quote = function(_, pid, kind) econQuote = { pid = pid, kind = kind }; return 1 end,
         currencyName = function(id) return id end, errorText = function(c) return c end } } } }
+W.econStatus = "UNSUPPORTED"
+C.openPanel(0, watch)
+panel = F.lastPanel
+selectSlot("ext")
+F.texts = {}
+panel:prerender()
+check(table.concat(F.texts, " "):find("PayPaused", 1, true) ~= nil, "空的經濟槽位顯示版本或啟動問題而非管理員關閉")
+panel:close()
+W.econStatus = "READY"
 C.Pay.views = {}
 C.openPanel(0, watch)
 panel = F.lastPanel

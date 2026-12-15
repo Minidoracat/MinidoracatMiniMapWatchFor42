@@ -14,7 +14,7 @@ local function T(key, ...) return getText("IGUI_MinidoracatWatch_" .. key, ...) 
 local function lapsedWithModule(player, watch)
     for _, slot in ipairs(W.slotList) do
         if W.slotMode(slot) == "econ" and W.slotRecord(watch, slot.id) and not W.slotValid(player, slot)
-                and C.Pay.lapsed(slot) then
+                and C.Pay.lapsed(player, slot) then
             return true
         end
     end
@@ -90,7 +90,7 @@ local function watchLines(player, watch)
     for _, slot in ipairs(W.slotList) do
         local st, rec = C.slotStatus(player, watch, slot)
         local mode = W.slotMode(slot)
-        local v = mode == "econ" and C.Pay.view(slot) or nil
+        local v = C.Pay.canView(player, slot) and C.Pay.view(slot) or nil
         local rented = v and v.rental and not v.perm and W.slotValid(player, slot)
         local name = rec and C.moduleName(rec.id)
         if rec then
@@ -116,7 +116,7 @@ local function watchLines(player, watch)
             if W.slotValid(player, slot) then
                 word = rented and T("St_rent") or (v and v.perm and T("Tip_Bought")) or T("Tip_Opened")
             else
-                word = T(C.Pay.lapsed(slot) and "St_lapsed" or "St_locked")
+                word = T(C.Pay.lapsed(player, slot) and "St_lapsed" or "St_locked")
             end
             paid[#paid + 1] = T("Tip_PaidSlot", C.slotName(slot), word)
         end
@@ -371,7 +371,7 @@ function H.check(pn, player, now)
     s.c, s.kind, s.wt = c, kind, W.weightBonus(player)
     for _, slot in ipairs(W.slotList) do
         local valid = W.slotValid(player, slot)
-        local handled = W.slotMode(slot) == "econ" and leaseEvents(s, player, watch, slot, now, valid)
+        local handled = C.Pay.canView(player, slot) and leaseEvents(s, player, watch, slot, now, valid)
         if not handled and s.valid[slot.id] and not valid then
             local rec = W.slotRecord(watch, slot.id)
             if rec then

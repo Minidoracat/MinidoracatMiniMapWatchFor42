@@ -296,7 +296,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] [b]Which slots[/b]: Expansion, Advanced, Core, Carry Slots I–III and add-on slots.
 [*] [b]Four access types[/b] (set per slot type): Free, Unlock Card, Economy, Disabled.
 [*] [b]Defaults[/b]: Economy for Expansion, Advanced, Core and the three Carry Slots; Free for add-on slots. In single player, all of them start Free.
-[*] [b]Tied to your account[/b]: all access (card, purchase, rental) works on any watch.
+[*] [b]Switching watches[/b]: slots you unlock, buy or rent work on any watch. In multiplayer they follow your exact, case-sensitive server login name, not your Steam account or display name.
 [/list]
 [h3]Unlock cards[/h3]
 [list]
@@ -307,7 +307,7 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [h3]Economy: buy or rent[/h3]
 [list]
-[*] On multiplayer servers with Minidoracat Economy, buy or rent in the panel.
+[*] On multiplayer servers running a version of Minidoracat Economy that supports login names, buy or rent in the panel. Sharing a wallet doesn't mean you share slots.
 [*] [b]Confirm before paying[/b]: after pressing Buy or Rent, the right side of the panel shows the amount and your wallet balance (and how much you're short); money is only taken when you press "Pay", and "Cancel" backs out. Modules can't be installed or removed while this page is open.
 [*] [b]Auto-renew[/b]: when the server allows it, the rental page has a "Renew automatically when it expires" checkbox; ticking it shows the renewal terms, and the rental is charged again when it ends. You can cancel any time.
 [*] [b]Terms changed[/b]: if the price, currency, rental period or renewal retry window changes while you review the terms or wait for a quote, you won't be charged. Review the new terms and press "Pay" again, even if the price is the same.
@@ -325,7 +325,8 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [h3]When Economy isn't available[/h3]
 [list]
-[*] [b]No Economy, an outdated one, or single player[/b]: Economy slots use unlock cards instead; the panel explains. Single player starts with them Free.
+[*] [b]Without Economy or in single player[/b]: Economy slots use unlock cards. Single player starts with them Free.
+[*] [b]Economy installed but incompatible or not ready in multiplayer[/b]: Economy slots pause instead of switching to cards. Rentals may still expire. Ask the admin to update Economy, check the server log and restart the server.
 [*] [b]Split-screen players 2–4[/b] (multiplayer): no paid access and no unlock cards.
 [/list]
 === ⚙️ Player settings
@@ -558,11 +559,12 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [*] Minidoracat MiniMap 42.21.0-0.37.0 or later: with an older one the watch has no effect, the minimap stays open, and you're told to update.
 [*] Minidoracat UI 42.21.0-0.8.0 or later: needed for the panel and settings window.
 [*] Minidoracat UI 42.21.0-0.9.0 or later: the Where to Get window and button (including the missing-module items in the feature list), and the volume button in the panel's title bar; older versions have none of these, and the volume is set in player settings.
-[*] Minidoracat Economy 42.21.0-0.8.0 or later: buying and renting slots, on a multiplayer server.
-[*] Economy 42.21.0-0.11.0 or later: "Sell in Economy Center" and freezing rentals while an add-on mod is removed. Older versions only stop auto-renew charges while that mod is gone; the rental still ends on time.
+[*] Buying and renting slots requires a multiplayer server and a version of Minidoracat Economy that supports login names.
+[*] "Sell in Economy Center" requires Economy 42.21.0-0.11.0 or later. To preserve the remaining time on add-on rentals while the add-on is removed, Economy must support both login names and rental freezing.
 [/list]
 [*] [b]Economy removed and re-added[/b]: rentals aren't compensated (they keep counting).
-[*] [b]No-steam servers[/b]: no identity check, so a player renamed to an offline player may use that player's opened slots.
+[*] [b]Upgrading an existing server[/b]: stop the server and back up the save, private data and settings first. On startup, permanent card unlocks under the same login name are combined without deleting the originals. Reusing a deleted login may give the new account its unlocks. Single-player unlocks stay separate.
+[*] [b]Slots unlocked with cards[/b]: even if the server stops accepting new cards, you won't have to buy those slots again or pay to renew them. Disabled slots stay disabled.
 [*] [b]Changed drop or loot settings[/b]: already-searched corpses and already-spawned container loot aren't affected.
 [*] [b]Other mods that change carry capacity[/b]: if they add or subtract, both bonuses are kept; if they set a fixed value, theirs wins.
 [/list]
