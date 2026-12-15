@@ -1,6 +1,6 @@
 {
     "IGUI_MinidoracatWatch_DockLabel": "地图手表",
-    "IGUI_MinidoracatWatch_WhatsNew": "多人游戏请用原登录名，大小写要相同。以前用卡开启的槽位会自动合并。",
+    "IGUI_MinidoracatWatch_WhatsNew": "沿用原服务器用户名，A 和 a 不同。用卡激活的槽位会自动合并。",
     "IGUI_MinidoracatWatch_Open": "打开地图手表",
     "IGUI_MinidoracatWatch_InsertBattery": "装入电池",
     "IGUI_MinidoracatWatch_ReplaceBattery": "更换电池",
