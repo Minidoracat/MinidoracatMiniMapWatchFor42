@@ -62,7 +62,7 @@ Project Zomboid Build 42 MOD，[Minidoracat MiniMap](https://steamcommunity.com/
 
 - 位置：`Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/<伺服器名>/server-settings.json`。單人遊戲用 `sp_<存檔名>`，英數字、`-`、`_` 以外的字元換成底線。首次使用沒有檔案時自動寫預設（13 條）。
 - 從 42.22.2 升級後先看伺服器 log 的 `server settings loaded` 或 `saved` 路徑，**只改那一份**。新位置沒有設定檔時仍讀舊的 `Zomboid/Lua/MinidoracatWatch/<伺服器名>/server-settings.json`，第一次從視窗儲存清單才完整寫入新位置，前一份內容放在 `server-settings.prev.json`。只改沙盒不搬清單。新舊都有時以新檔為準；新檔損毀不會改讀舊檔。
-- `admin-audit.log` 獨立接續：只有舊檔時會先在新位置保全為 `admin-audit.legacy.log`，核對後複製到新日誌再追加。日誌空白或破損、寫到一半中斷、`admin-audit.legacy.log` 還在但 `admin-audit.log.state.txt` 不見、設定有不明欄位或錯誤時，視窗會停止寫入。不要直接重送。
+- `admin-audit.log` 獨立接續：只有舊檔時會先在新位置保全為 `admin-audit.legacy.log`，核對後複製到新日誌再追加。日誌空白或破損、寫到一半中斷、設定有不明欄位或錯誤時，視窗會停止寫入。舊位置還有 `admin-audit.log`、`admin-audit.legacy.log` 也在、`admin-audit.log.state.txt` 卻不見時也會停，log 寫 `check existing history backup`：先核對備份，不要直接搬走舊檔。不要直接重送。
 - 新舊兩處都有 `admin-audit.log`（更新前在 42.23 用過舊版的設定視窗）時不必搬檔：直接接著寫新位置那份，舊的留在原處，不讀、不改、不刪，也不合併。log 記一次 `admin audit: kept the older history at …`。退回 42.22 改過設定再升級的話，那幾筆只在舊的那份。
 - log 寫 `admin audit blocked: both … exist without a migration record` 時才要搬檔：原本只有新位置那份在用，舊位置又出現一份 `admin-audit.log`（例如還原備份或退版）。停服（單人先離開遊戲），把舊的那份移到這兩個資料夾以外保存，再重開，之後的紀錄接在新位置那份後面。舊的那份在（以 log 寫的路徑為準）：
   - 伺服器：`Zomboid/Lua/MinidoracatWatch/<伺服器名>/admin-audit.log`
