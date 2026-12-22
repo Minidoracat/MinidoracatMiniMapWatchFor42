@@ -342,7 +342,6 @@ local function inspect(path, audit)
         if not root or marked ~= root or not state then return nil, "unconfirmed" end
         if not audit and state ~= "ready " .. root then return nil, "unconfirmed" end
     end
-    if audit and both and not marked then return nil, "unverified histories" end
     local text
     if root then
         text = readText(path, audit)
@@ -385,8 +384,12 @@ local function appendAudit(path, entry)
         size = auditSize(path)
         if not size then return false, "missing final newline" end
         migrated = f.state == "migrated " .. f.root .. size
-        if not migrated and (f.both or (f.state and f.state ~= "ready " .. f.root .. size)) then
-            return false, "unverified history or length"
+        -- 2026-12-22 使用者裁定（取代 12-14 裁定 A）：兩份並存時接著寫新檔，舊檔不讀、不改、不刪、不合併，狀態記 dual。
+        -- 第一次只認「沒有狀態檔、也沒有搬移備份」：本版動手前一定先寫 pending，所以這時的新檔只可能是舊版寫的。
+        local dual = f.state == "dual " .. f.root .. size or (f.both and not f.state and locate(backup) == false)
+        local ready = not f.state or f.state == "ready " .. f.root .. size
+        if not migrated and not dual and (f.both or not ready) then
+            return false, ready and "unverified histories" or "unverified history or length"
         end
         if migrated then
             local original = locate(backup) == ROOT and readText(backup, true)
@@ -406,8 +409,13 @@ local function appendAudit(path, entry)
     end
     if not writeText(path, entry, f.text or "") then return false, "append failed" end
     local length = auditSize(path)
-    local status = migrated and "migrated " or "ready "
+    -- 舊檔移走後回到 ready：之後又冒出來就照舊擋下
+    local status = migrated and "migrated " or f.both and "dual " or "ready "
     if not length or not writeText(f.marker, status .. ROOT .. length) then return false, "unconfirmed append" end
+    if f.both and not f.state then
+        W.log("admin audit: kept the older history at Zomboid/" .. OLD .. path
+            .. " untouched; new requests continue in Zomboid/" .. ROOT .. path)
+    end
     return true
 end
 
@@ -420,7 +428,7 @@ function Cfg.appendAudit(entry)
     end
     why = tostring(why or saved)
     if why == "unverified histories" then
-        -- 2026-12-14 使用者裁定 A：不自動合併兩份歷史，請管理員停服、把舊檔移到兩根之外保存後續寫新根。
+        -- 接續之後舊檔又冒出來，或搬移備份還在、狀態檔卻不見：分不出來源，請管理員停服、把舊檔移到兩根之外後續寫新根。
         W.log("admin audit blocked: both Zomboid/" .. OLD .. path .. " and Zomboid/" .. ROOT .. path
             .. " exist without a migration record. Stop the server, move Zomboid/" .. OLD .. path
             .. " outside both folders to keep it, then restart; new requests continue in Zomboid/" .. ROOT .. path)

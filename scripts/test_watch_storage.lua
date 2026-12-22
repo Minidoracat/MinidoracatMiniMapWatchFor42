@@ -80,30 +80,86 @@ for _, bad in ipairs({ "", "bad\n", history:sub(1, -2), "  - no header\n", "[a] 
     blocked("unusable audit is not replaced or appended")
     check(disk.files[audit] == bad and not next(disk.writes), "no writes on damaged history")
 end
-boot()
-disk.old[config], disk.files[config], disk.old[audit], disk.files[audit] = json(2), json(3), history, "[private] host (revision 6): C\n"
-check(weather() == 3, "both settings: new wins")
-blocked("unwitnessed dual histories: admin must reconcile")
-check(not next(disk.writes), "no automatic merge or deletion")
-local told = false
-for _, line in ipairs(F.logs) do
-    told = told or (line:find("Stop the server, move Zomboid/Lua/" .. audit, 1, true) ~= nil)
+-- 使用者 2026-12-22 裁定：0.11.0 在 42.23 寫過新根（兩份並存、沒有狀態檔與搬移備份）時，舊檔不動、接著寫新檔。
+local private, backup, marker = "[private] host (revision 6): C\n", dir .. "admin-audit.legacy.log", audit .. ".state.txt"
+local function dual()
+    boot()
+    disk.old[config], disk.files[config], disk.old[audit], disk.files[audit] = json(2), json(3), history, private
+    A.state()
 end
-check(told, "dual histories: log names the old file to move out")
--- 裁定 A：管理員停服、把舊稽核移到兩根之外，重開後在新根續寫，不碰移出的舊檔。
-local private = disk.files[audit]
+local function continues(n, word, label)
+    local prior = disk.files[audit]
+    local reason = "continue " .. n
+    check(A.apply(boss, request(n, reason)).ok and weather() == n and disk.files[audit]:sub(1, #prior) == prior
+        and select(2, disk.files[audit]:gsub(reason, "")) == 1, label .. ": append once to the new log")
+    check(not disk.files[backup] and disk.files[marker]
+        == word .. " mod_storage/minidoracatminimapwatchfor42/" .. #disk.files[audit] .. "\n", label .. ": " .. word .. " marker with the new length")
+end
+local function logged(text)
+    local n = 0
+    for _, line in ipairs(F.logs) do if line:find(text, 1, true) then n = n + 1 end end
+    return n
+end
+local kept, moveOut = "kept the older history at Zomboid/Lua/" .. audit, "Stop the server, move Zomboid/Lua/" .. audit
+dual()
+check(weather() == 3, "both settings: new wins")
+continues(8, "dual", "dual histories")
+continues(9, "dual", "dual histories, same session")
+check(logged(kept) == 1 and logged("blocked") == 0, "dual histories: log names the old file once")
+boot(disk)
+A.state()
+continues(10, "dual", "dual histories after restart")
+check(logged(kept) == 0 and disk.old[audit] == history and disk.old[config] == json(2), "restart: no repeated notice, old roots untouched")
 disk.old[audit] = nil
 boot(disk)
 A.state()
-check(A.apply(boss, request(8, "after manual move")).ok and disk.files[audit]:sub(1, #private) == private
-    and disk.files[audit]:find("after manual move", 1, true), "after moving the old log out: continue the new log")
-check(not disk.files[dir .. "admin-audit.legacy.log"] and disk.files[audit .. ".state.txt"]
-    == "ready mod_storage/minidoracatminimapwatchfor42/" .. #disk.files[audit] .. "\n", "after moving out: no legacy copy, ready marker with the new length")
-local continued = disk.files[audit]
+continues(11, "ready", "old log moved out later")
 boot(disk)
 A.state()
-check(A.apply(boss, request(9, "after restart")).ok and disk.files[audit]:sub(1, #continued) == continued
-    and disk.files[audit]:find("after restart", 1, true), "after moving out: restart keeps appending to the new log")
+continues(12, "ready", "old log moved out, after restart")
+disk.old[audit] = history
+boot(disk)
+A.state()
+blocked("ready marker, then an old log turns up")
+check(not next(disk.writes) and logged(moveOut) == 1, "late old log: nothing written, log names the file to move out")
+-- 前一版照 log 移走舊檔、還沒有狀態檔的伺服器：照舊從新檔接著寫。
+boot()
+disk.files[config], disk.files[audit] = json(3), private
+A.state()
+continues(8, "ready", "old log moved out before updating")
+-- 其餘都照舊擋下，而且什麼都不寫。
+for label, spoil in pairs({
+    ["migration backup without its marker"] = function() disk.files[backup] = history end,
+    ["migration backup in the old root"] = function() disk.old[backup] = history end,
+    ["pending marker"] = function() disk.files[marker] = "pending\n" end,
+    ["empty marker"] = function() disk.files[marker] = "" end,
+    ["marker only in the old root"] = function() disk.old[marker] = "dual Lua/" .. #private .. "\n" end,
+    ["dual marker with another length"] = function()
+        disk.files[marker] = "dual mod_storage/minidoracatminimapwatchfor42/" .. #private + 1 .. "\n"
+    end,
+    ["new log cut at the tail"] = function() disk.files[audit] = private:sub(1, -2) end,
+    ["new log with a foreign line"] = function() disk.files[audit] = private .. "bad\n" end,
+    ["empty new log"] = function() disk.files[audit] = "" end,
+}) do
+    dual()
+    spoil()
+    blocked("dual histories, " .. label)
+    check(not next(disk.writes) and disk.old[audit] == history, "dual histories, nothing written: " .. label)
+end
+dual()
+disk.truncate = audit
+check(not A.apply(boss, request(8)).ok and disk.files[marker] == "pending\n", "dual histories: interrupted first append stays pending")
+boot(disk)
+A.state()
+blocked("dual histories: restart after an interrupted append")
+check(not next(disk.writes), "dual histories: interrupted append preserved for recovery")
+dual()
+continues(8, "dual", "dual histories before losing the new log")
+disk.files[audit] = nil
+boot(disk)
+A.state()
+blocked("dual marker without its new log does not fall back to the old one")
+check(not next(disk.writes), "lost new log: nothing written")
 boot()
 disk.unknown = true
 A.state()

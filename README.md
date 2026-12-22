@@ -62,8 +62,11 @@ Project Zomboid Build 42 MOD，[Minidoracat MiniMap](https://steamcommunity.com/
 
 - 位置：`Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/<伺服器名>/server-settings.json`。單人遊戲用 `sp_<存檔名>`，非英數字換成底線。首次使用沒有檔案時自動寫預設（13 條）。
 - 從 42.22.2 升級後先看伺服器 log 的 `server settings loaded` 或 `saved` 路徑，**只改那一份**。新位置沒有設定檔時仍讀舊的 `Zomboid/Lua/MinidoracatWatch/<伺服器名>/server-settings.json`，第一次從視窗儲存清單才完整寫入新位置，前一份內容放在 `server-settings.prev.json`。只改沙盒不搬清單。新舊都有時以新檔為準；新檔損毀不會改讀舊檔。
-- `admin-audit.log` 獨立接續：只有舊檔時會先在新位置保全為 `admin-audit.legacy.log`，核對後複製到新日誌再追加。雙份歷史未確認接續、日誌空白或破損、設定有不明欄位或錯誤時，視窗會停止寫入。不要直接重送。
-- 伺服器 log 寫 `admin audit blocked: both … exist without a migration record`：在 42.23 用過前一版的設定視窗，新舊兩處都有 `admin-audit.log`。停服，把 `Zomboid/Lua/MinidoracatWatch/<伺服器名>/admin-audit.log` 移到這兩個資料夾以外保存，再重開；之後的紀錄寫在新位置，不會自動合併兩份。
+- `admin-audit.log` 獨立接續：只有舊檔時會先在新位置保全為 `admin-audit.legacy.log`，核對後複製到新日誌再追加。日誌空白或破損、寫到一半中斷、設定有不明欄位或錯誤時，視窗會停止寫入。不要直接重送。
+- 新舊兩處都有 `admin-audit.log`（更新前在 42.23 用過舊版的設定視窗）時不必搬檔：直接接著寫新位置那份，舊的留在原處，不讀、不改、不刪，也不合併。log 記一次 `admin audit: kept the older history at …`。退回 42.22 改過設定再升級的話，那幾筆只在舊的那份。
+- log 寫 `admin audit blocked: both … exist without a migration record` 時才要搬檔：新位置接著寫了之後，舊位置又出現一份 `admin-audit.log`（例如還原備份或退版），或 `admin-audit.legacy.log` 還在、`admin-audit.log.state.txt` 卻不見了。停服（單人先離開遊戲），把舊的那份移到這兩個資料夾以外保存，再重開，之後的紀錄接在新位置那份後面。舊的那份在：
+  - 伺服器：`Zomboid/Lua/MinidoracatWatch/<伺服器名>/admin-audit.log`
+  - 單人：`Zomboid/Lua/MinidoracatWatch/sp_<存檔名>/admin-audit.log`（非英數字換成底線）
 - **復原或降版前**：停服，分別備份兩個資料夾（含 `.state.txt`）。比對設定、上一份內容、稽核及伺服器 log，確認最後生效值及每筆申請，不要直接拼接兩份日誌。確認後將唯一有效的一套放到目標版本位置，另存衝突副本及不相符的狀態檔到兩個位置之外；保留其他備份。重開核對載入路徑、面板與沙盒。切勿直接刪除新檔讓舊檔復活，也不要同步寫兩份。
 - 改檔後 10 秒內生效，不必重開伺服器。檔案不是合法 JSON、或任何一條規則不合法時，整份規則不採用、保留上一份有效的，伺服器 log 會寫出是第幾條、哪裡不對。
 - 屍體第一次被翻找時，依規則順序擲機率，掉到「每隻最多幾件」就停；已經翻找過的屍體不受影響。
