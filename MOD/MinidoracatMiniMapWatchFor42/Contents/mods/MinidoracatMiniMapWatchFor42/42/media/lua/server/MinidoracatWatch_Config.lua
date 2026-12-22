@@ -379,14 +379,16 @@ local function appendAudit(path, entry)
     local f, why = inspect(path, true)
     if not f then return false, why end
     local backup = Cfg.folder() .. "admin-audit.legacy.log"
+    -- 2026-12-22 使用者裁定（取代 12-14 裁定 A）：兩份並存時接著寫新檔，舊檔不讀、不改、不刪、不合併，狀態記 dual。
+    -- 第一次只認「沒有狀態檔、也沒有搬移備份」：本版動手前一定先寫 pending，所以這時的新檔只可能是舊版寫的。
+    local first = f.both and not f.state
+    if first and locate(backup) ~= false then return false, "check existing history backup" end
     local size, migrated = nil, false
     if f.root then
         size = auditSize(path)
         if not size then return false, "missing final newline" end
         migrated = f.state == "migrated " .. f.root .. size
-        -- 2026-12-22 使用者裁定（取代 12-14 裁定 A）：兩份並存時接著寫新檔，舊檔不讀、不改、不刪、不合併，狀態記 dual。
-        -- 第一次只認「沒有狀態檔、也沒有搬移備份」：本版動手前一定先寫 pending，所以這時的新檔只可能是舊版寫的。
-        local dual = f.state == "dual " .. f.root .. size or (f.both and not f.state and locate(backup) == false)
+        local dual = first or f.root == ROOT and f.state == "dual " .. ROOT .. size
         local ready = not f.state or f.state == "ready " .. f.root .. size
         if not migrated and not dual and (f.both or not ready) then
             return false, ready and "unverified histories" or "unverified history or length"
@@ -412,7 +414,7 @@ local function appendAudit(path, entry)
     -- 舊檔移走後回到 ready：之後又冒出來就照舊擋下
     local status = migrated and "migrated " or f.both and "dual " or "ready "
     if not length or not writeText(f.marker, status .. ROOT .. length) then return false, "unconfirmed append" end
-    if f.both and not f.state then
+    if first then
         W.log("admin audit: kept the older history at Zomboid/" .. OLD .. path
             .. " untouched; new requests continue in Zomboid/" .. ROOT .. path)
     end
@@ -428,7 +430,7 @@ function Cfg.appendAudit(entry)
     end
     why = tostring(why or saved)
     if why == "unverified histories" then
-        -- 接續之後舊檔又冒出來，或搬移備份還在、狀態檔卻不見：分不出來源，請管理員停服、把舊檔移到兩根之外後續寫新根。
+        -- 只剩新檔（ready）之後舊檔又冒出來：分不出來源，請管理員停服、把舊檔移到兩根之外後續寫新根。
         W.log("admin audit blocked: both Zomboid/" .. OLD .. path .. " and Zomboid/" .. ROOT .. path
             .. " exist without a migration record. Stop the server, move Zomboid/" .. OLD .. path
             .. " outside both folders to keep it, then restart; new requests continue in Zomboid/" .. ROOT .. path)

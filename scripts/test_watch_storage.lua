@@ -127,6 +127,17 @@ boot()
 disk.files[config], disk.files[audit] = json(3), private
 A.state()
 continues(8, "ready", "old log moved out before updating")
+-- 備份還在、狀態檔不見：不能叫管理員移走舊檔，照做會跳過備份核對。
+dual()
+disk.files[backup] = history
+blocked("dual histories, backup without its marker")
+check(logged(moveOut) == 0 and logged("(check existing history backup)") == 1, "backup without its marker: log asks to check the backup, not to move the old log")
+-- dual 只有新檔才會有：舊檔旁邊的 dual 不能讓它走進搬移。
+boot()
+disk.old[config], disk.old[audit], disk.old[marker] = json(2), history, "dual Lua/" .. #history .. "\n"
+A.state()
+blocked("dual marker beside the old log")
+check(not next(disk.writes) and disk.old[audit] == history, "dual marker beside the old log: nothing migrated")
 -- 其餘都照舊擋下，而且什麼都不寫。
 for label, spoil in pairs({
     ["migration backup without its marker"] = function() disk.files[backup] = history end,

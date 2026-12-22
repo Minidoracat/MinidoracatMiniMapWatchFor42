@@ -379,7 +379,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [*] [b]位置[/b]：Zomboid/mod_storage/minidoracatminimapwatchfor42/MinidoracatWatch/伺服器名稱/server-settings.json（單人用 sp_存檔名稱）
 [*] [b]從 42.22.2 升級後[/b]：只改伺服器 log 顯示的檔案。新位置沒有設定檔時，照讀舊的 Zomboid/Lua/MinidoracatWatch/伺服器名稱/server-settings.json；從視窗儲存清單後改用新檔。只改沙盒不會搬清單。稽核會先核對並接續舊紀錄再追加。
 [*] [b]新舊兩處都有 admin-audit.log[/b]：更新前在 42.23 用過舊版設定視窗就會這樣，不必搬檔。之後的紀錄接著寫在新位置，舊的那份留在原處，不會合併。退回 42.22 改過設定再升級的話，那幾筆只在舊的那份。
-[*] [b]log 寫 admin audit blocked: both … exist without a migration record[/b]：新位置接著寫了之後，舊位置又出現一份 admin-audit.log（例如還原備份），視窗會停止套用。停服（單人先離開遊戲），把 Zomboid/Lua/MinidoracatWatch/伺服器名稱/admin-audit.log 移到這兩個資料夾以外保存，再重開。單人的檔案在 Zomboid/Lua/MinidoracatWatch/sp_存檔名稱/admin-audit.log，存檔名稱裡的非英數字會換成底線。
+[*] [b]log 寫 admin audit blocked: both … exist without a migration record[/b]：原本只有新位置那份在用，舊位置又出現一份 admin-audit.log（例如還原備份），視窗會停止套用。停服（單人先離開遊戲），把 Zomboid/Lua/MinidoracatWatch/伺服器名稱/admin-audit.log 移到這兩個資料夾以外保存，再重開。單人的檔案在 Zomboid/Lua/MinidoracatWatch/sp_存檔名稱/admin-audit.log；存檔名稱裡英數字、-、_ 以外的字元會換成底線，以 log 寫的路徑為準。
 [*] [b]無法確認寫入或要降版時[/b]：不要重送或刪新檔。停服並分開備份兩處（含 .state.txt），核對設定、server-settings.prev.json 和兩邊的稽核紀錄。只將確認過的一套放在目標版本位置，衝突副本另存；重開後確認路徑和設定。
 [*] [b]沒有檔案時[/b]：自動寫一份預設（13 條掉落規則）。
 [*] [b]生效時間[/b]：改檔後 10 秒內生效，不必重開伺服器。
