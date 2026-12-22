@@ -1,54 +1,48 @@
-[h1]⌚ Minidoracat ミニマップ - マップウォッチ[/h1]
-[h3]By Minidoracat[/h3]
+[b]腕に着けるとミニマップが使え、モジュールを付ければナビもゾンビ探知もできます。[/b]
+ウォッチは店やゾンビから手に入り、自作もできます。
 
-[hr][/hr]
+[img]https://images.steamusercontent.com/ugc/9638434891356009005/D98445D0F8708B649779B7018D151A4F18E1D817/[/img]
+[i]ウォッチを着けるとミニマップが出ます。測位モジュールがあればルートも表示されます。[/i]
 
-マップウォッチにモジュールを装着すると、ナビやゾンビ探知が使えます。シングルプレイの初期設定ではミニマップにウォッチは不要で、有料スロットは無料になり、アンロックカードは出ません。マルチプレイではサーバーの設定に従います。
+必須：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3763913359]Minidoracat MiniMap[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI Library[/url]｜シングル・マルチ両対応｜途中からでも追加できます
+⚠️ [b]この MOD を外すと、マップウォッチと本 MOD のモジュール、アンロックカードが消えます。先に電池と他の MOD のモジュールを取り外してください。[/b]
 
-[h2]📦 前提 MOD[/h2]
-[list]
-[*] [b]必須：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3763913359]Minidoracat MiniMap[/url]
-[*] [b]必須：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI[/url]
-[*] [b]任意：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3801482125]Minidoracat Economy[/url]（マルチプレイサーバーでゲーム内通貨を使い、有料スロットを買い切り・レンタル）
-[*] [b]途中追加・削除：[/b]追加は可能ですが、マップウォッチはまだ探していないコンテナと死体にしか出ません（バニラのデジタル腕時計から自作もできます）。削除するとウォッチとモジュールは消えます
-[*] [b]対応言語：[/b]繁體中文、简体中文、English、日本語、한국어、Русский、Español、Português、Türkçe、Français、Polski、Deutsch（翻訳の問題はお知らせください）
-[/list]
+[h2]✨ 3つのポイント[/h2]
+[h3]電池の入ったウォッチを着けるとミニマップが使える[/h3]
+マルチプレイの初期設定です。ルールはサーバー管理者が変えられます。シングルプレイの初期設定ではウォッチは不要です。
 
-[h2]🚀 クイックスタート[/h2]
+[h3]欲しい機能のモジュールを付ける[/h3]
+[img]https://images.steamusercontent.com/ugc/12465735101776626886/F9310474C8D62237F9CD43F33B7FC6FC3F43E348/[/img]
+探知モジュールは近くのゾンビを表示、測位モジュールは道路沿いにナビ、ディレクトリモジュールは銃砲店や薬局を表示、ライトモジュールはウォッチを光らせます。
+
+[h3]ウォッチは 7 種類[/h3]
+よく見つかるデジタルウォッチから宝石店の金時計まで、見た目は違っても機能は同じです。長袖の上からでも見えます。
+
+[h2]🚀 はじめ方[/h2]
 [olist]
-[*] 物資あさりやゾンビからマップウォッチを手に入れるか、バニラのデジタル腕時計から ValuTech を自作し、身に着けるとミニマップが使えます（シングルプレイは初期設定でウォッチ不要）
-[*] ファミリーツールバーの「マップウォッチ」ボタンでパネルを開きます。ウォッチを右クリックして「マップウォッチを開く」でも開けます
-[*] モジュールをパネルのスロットにドラッグして装着し、機能を増やします
-[*] 電池が切れたらパネルの「電池を入れる」または「電池を交換」を押します
+[*] [b]手に入れる：[/b]電器店、住宅、ガソリンスタンドのカウンターを探しましょう。スクリュードライバーを持ってテーブルのそばで「ValuTech マップウォッチを作る」を選べば自作もできます（初期設定では電気工学 3 が必要）
+[*] [b]パネルを開く：[/b]ウォッチを着けて、ツールバーの「マップウォッチ」を押すか、ウォッチを右クリック →「マップウォッチを開く」
+[*] [b]モジュールを付ける：[/b]パネルの空きスロットをクリック → モジュールを選ぶ →「モジュールを装着」（スクリュードライバーが必要、約 3 秒、歩くと中断）
 [/olist]
 
-[h2]✨ 主な機能[/h2]
-[list]
-[*] [b]ミニマップ[/b]：ウォッチの装着中のみ、またはウォッチを見ている間だけ表示できます
-[*] [b]7 種類のウォッチ[/b]：見た目が違うだけで機能は同じ、同時に着けられるのは 1 つです。長袖の上からでも見えます
-[*] [b]モジュールとスロット[/b]：モジュールを装着するとナビ、資源ポイント、ゾンビ探知、ライトなどが使えます
-[*] [b]積載コアと省電力コア[/b]：軍人ゾンビがまれに持っている積載コアで多く持てるようになり、省電力コアは電力と持久力を節約します
-[*] [b]電池と充電[/b]：現実時間で減り、管理者は車内や電気の来ている建物での充電を許可できます
-[*] [b]状態がひと目でわかる[/b]：タイトルバーに残量を表示し、残量低下などの重要なできごとをお知らせします
-[*] [b]有料スロット[/b]：アンロックカードで開放するか、Economy で購入・レンタルできます。マルチプレイではサーバーのログイン名に紐づきます
-[*] [b]管理者設定[/b]：ゾンビのドロップルールの順序を含め、変更内容を適用前に確認できます
-[/list]
-📖 [b]入手方法、モジュール、電池、サーバー設定：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816991145]Map Watch Guide（英語）[/url]
+[h2]❓ よくある質問[/h2]
+[b]電器店のコンテナにモジュールは出る？[/b]出ます。一般モジュール 6 種類すべてに可能性があります。MOD 追加前に中身が決まったコンテナには出ないので、まだ行っていない店を探してください。
+[b]シングルではウォッチなしでもミニマップが出る？[/b]シングルプレイの初期設定です。有料スロットも無料になります。「マップ表示設定」→「マップウォッチ管理」で変えられます。
+[b]ミニマップに「信号なし」と出る？[/b]下に出る理由を確認し、ウォッチを着けるか、電池を交換してください。サーバー側でオフなら管理者に聞いてください。初期設定では、ミニマップだけなら満充電で約 72 時間（現実時間）使えます。
+[b]モジュールが付かない？[/b]スクリュードライバー、ウォッチ、モジュールがすべて手元に必要です。スロットが開いていて、その種類に対応しているかも確認してください。
+[b]探知モジュールを付けてもゾンビが見えない？[/b]ミニマップの歯車ボタンを押し、「ゾンビ」をオンにしてください。サーバー側でオフになっていることもあります。
 
-[h2]🔗 Minidoracat の MOD 一覧[/h2]
-すべての MOD を[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat 全シリーズ コレクション[/url]にまとめています。必要なものを選んでサブスクライブしてください。
-作者のサーバー：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Minidoracat B42 PVE サーバー MOD コレクション[/url]（台湾ホスト・PVE 専用）。
+[h2]➕ ほかにもあります[/h2]
+腕のウォッチを見ている間だけミニマップを出す設定もあります／軍人ゾンビがまれに持つ積載コアで重量上限が上がります／省電力コアは電池と持久力の消耗を抑えます／アンロックカードやゲーム内通貨でスロットを増やせます／サーバーが許可すれば、電池の入ったウォッチを着けて、エンジンのかかった車内や電気の来ている屋内にいると充電できます／「入手方法」ウィンドウで探し場所がわかります。
+📖 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816991145]詳しい説明：探し場所、製作材料、全モジュール、電池、サーバー設定[/url]（英語）
 
-[h2]💬 フィードバック[/h2]
-[list]
-[*] [url=https://discord.gg/Gur2V67]Discord[/url]
-[/list]
+[h2]📦 任意MODと対応言語[/h2]
+任意：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3801482125]Minidoracat Economy[/url]（マルチプレイのサーバーで、ゲーム内通貨を使って有料スロットを購入・レンタル）
+対応言語：繁體中文、简体中文、English、日本語、한국어、Русский、Español、Português、Türkçe、Français、Polski、Deutsch（翻訳の問題はお知らせください）
 
-[h2]☕ 作者を応援[/h2]
-常に無料、ソースはGitHubで公開。ご支援はサーバーとMOD開発に使います。
-[url=https://ko-fi.com/minidoracat][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_kofi.png[/img][/url] [url=https://github.com/Minidoracat/MinidoracatMiniMapWatchFor42][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_github.png[/img][/url]
-
-[b]#Minidoracat[/b]
+🔗 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat 全シリーズ[/url]｜[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]作者のサーバーのMODコレクション[/url]（台湾ホスト・PVE 専用）
+💬 [url=https://github.com/Minidoracat/MinidoracatMiniMapWatchFor42/issues]不具合の報告（GitHub）[/url]｜[url=https://discord.gg/Gur2V67]Discord[/url]
+☕ 役に立ったら、このページで 👍 をお願いします。MODはずっと無料です。[url=https://ko-fi.com/minidoracat]コーヒーをおごる[/url]こともできます。
 
 Workshop ID: 3816406671
 Mod ID: MinidoracatMiniMapWatchFor42

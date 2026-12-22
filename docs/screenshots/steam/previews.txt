@@ -1,0 +1,8 @@
+gif/wear-watch.gif
+gif/seven-watches-en.gif
+gif/zombie-dots.gif
+gif/watch-light.gif
+en/01-panel-en.jpg
+en/10-carry-en.jpg
+en/11-guide-en.jpg
+en/08-admin-en.jpg

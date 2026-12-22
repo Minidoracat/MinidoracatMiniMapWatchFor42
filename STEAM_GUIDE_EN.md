@@ -11,7 +11,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [*] [b]Get a watch[/b]: loot a map watch or take one from a zombie. New watches come with a full battery.
 [*] [b]Wear it[/b]: a worn, charged watch lets you use the minimap.
 [*] [b]Open the panel[/b]: click [b]Map Watch[/b] in the family toolbar, or right-click the watch → "Open Map Watch".
-[*] [b]Install modules[/b]: drag modules onto the panel's slots, or click an empty slot, pick one in the module list and press "Install Module", to unlock navigation, resource points and more (screwdriver, about 3 seconds).
+[*] [b]Install modules[/b]: drag modules onto the panel's slots to unlock navigation, resource points and more. For other ways, see "Modules and slots".
 [*] [b]Replace the battery[/b]: when it's dead, use "Insert Battery" or "Replace Battery" in the panel or the watch's right-click menu.
 [/olist]
 [b]The server sets the rules[/b]. Admins can change them in two places:
@@ -20,22 +20,21 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [*] "Map Watch Admin" in Map Display Settings (the gear on the mini-map), visible to admins only.
 [/list]
 === 🧰 Wear it to use the minimap
-{{img:03-minimap-en.jpg}}
+{{img:wear-watch.gif}}
+[i]Put the watch on and the minimap appears. With a Positioning Module it draws your route too.[/i]
 [list]
 [*] [b]Default rule[/b]: the minimap needs a worn, charged map watch.
-[*] [b]Single player[/b]: the first time a save loads with Map Watch, it switches to single-player settings: the minimap needs no watch, paid slots are free and unlock cards don't appear; other features still need their modules.
-[*] [b]Feature modules[/b]: features like resource points and navigation also need their module.
+[*] [b]Single player[/b]: no watch needed by default; see "FAQ".
 [*] [b]Never restricted[/b]: the world map, search and your own coordinates; category search for resource points needs no module.
-[*] [b]Fully open[/b]: without this mod, or with "Enable map watch" off, the minimap stays fully open and watches don't drain.
 [/list]
-Admins can change every one of these rules.
 === 🧰 Seven watches
-{{img:02-seven-watches-en.jpg}}
+{{img:seven-watches-en.gif}}
+[i]The panel matches your watch. In order: Aurora, ValuTech, Cat Paw, Spiffo, Ranger, Luthex, BB-3000.[/i]
 [table]
 [tr][th]Watch[/th][th]Rarity[/th][th]Where to loot[/th][/tr]
-[tr][td]ValuTech Map Watch[/td][td]Common[/td][td]Electronics stores, homes, gas station counters; can also be crafted (see "Crafting")[/td][/tr]
+[tr][td]ValuTech Map Watch[/td][td]Common[/td][td]Electronics stores, homes, gas station counters, display cases in clothing stores and gift shops; can also be crafted (see "Crafting")[/td][/tr]
 [tr][td]Cat Paw Map Watch[/td][td]Uncommon[/td][td]Toy stores, gift shops, kids' rooms[/td][/tr]
-[tr][td]Aurora Map Watch[/td][td]Uncommon[/td][td]Electronics store watch cases, department stores[/td][/tr]
+[tr][td]Aurora Map Watch[/td][td]Uncommon[/td][td]Display cases in electronics stores, clothing stores, gift shops and pawnshops[/td][/tr]
 [tr][td]Spiffo Kids' Watch[/td][td]Uncommon[/td][td]Spiffo's, kids' rooms[/td][/tr]
 [tr][td]Ranger Tactical Watch[/td][td]Rare[/td][td]Military sites, police armories[/td][/tr]
 [tr][td]BB-3000 Wrist Computer[/td][td]Rare[/td][td]Military sites, bunkers, survival gear lockers[/td][/tr]
@@ -56,8 +55,7 @@ Admins can change every one of these rules.
 [*] press a "Requires ..." item in the feature list to jump straight to that module
 [*] without a watch: "Where to get items" at the bottom of the panel, or Map Display Settings → "Map Watch" → "Where to get items"
 [/list]
-[*] [b]What it shows[/b]: all 24 items on the left. On the right: the name and a summary at the top (tier, drain and purpose for modules), then this server's limits (such as how many items a zombie carries at most, or that odds are hidden), then which containers have it, which zombies carry it and whether it can be crafted.
-[*] [b]Follows this server[/b]: when admins change loot or drop rules, the window changes too.
+[*] [b]What it shows[/b]: all 24 items, using this server's settings. When admins change loot or drop rules, the window changes too.
 [*] [b]The server decides how much it shows[/b]:
 [list]
 [*] Where to get (default): places, zombie types and crafting
@@ -73,9 +71,9 @@ The rest of this chapter shows the defaults. Where to loot each watch is under "
 [*] [b]Carry Cores[/b]: by default only army zombies carry them, and higher tiers are rarer (see "Zombie drops" below). They can't be crafted and don't spawn in containers by default. Admins can change the drop rules, make them appear as loot, or sell them in the Economy Center. As loot, Carry Core I spawns in military sites and pawnshops (Very rare) and II and III in military bunkers (Extremely rare); all three tiers also spawn, even more rarely, in electronics stores, gyms, sporting goods stores, and storage crates of electronics, survival gear or fitness equipment (Extremely rare).
 [*] [b]Unlock cards[/b] (rare):
 [list]
-[*] Expansion Slot Unlock Card: electronics stores
-[*] Advanced Slot Unlock Card: military/police sites
-[*] Core Slot Unlock Card: military bunkers
+[*] Expansion Slot Unlock Card: electronics stores, electronics crates
+[*] Advanced Slot Unlock Card: military/police sites, pawnshops
+[*] Core Slot Unlock Card: military bunkers, military sites, pawnshops
 [/list]
 [/list]
 [h3]Crafting[/h3]
@@ -124,27 +122,14 @@ Default rules:
 [/table]
 === 🧰 Panel and status
 {{img:01-panel-en.jpg}}
-[h3]The panel[/h3]
 [list]
-[*] [b]Open it[/b]: [b]Map Watch[/b] in the family toolbar, or right-click the watch → "Open Map Watch".
-[*] [b]It shows[/b]:
-[list]
-[*] slots on the watch face, each with the installed module written below it
-[*] the feature list: which features work, are stopped or aren't enabled on the server. Items missing a module are buttons: hover one to see where to find it, which zombies carry it and whether you can craft it; press it to open the Where to Get window on that module
-[*] the [b]Where to get[/b] button (see "Getting them")
-[*] a battery bar at the bottom with the time left; it also says so when there's no battery in your inventory
-[*] buttons for the battery, the light and the BB-3000 screen
-[*] an adjust button in the title bar: press it to show the sound volume, press again to hide it
-[/list]
-[*] [b]Without a watch[/b]: the panel lists the map watches in your inventory (up to 6) with their charge; press [b]Wear[/b] next to one to put it on. "Where to get items" is at the bottom.
+[*] [b]Without a watch[/b]: the panel lists the map watches in your inventory (up to 6); press [b]Wear[/b] next to one to put it on.
 [*] [b]Watch right-click menu[/b]: open the panel, insert/replace/remove the battery, remove modules.
 [/list]
-[h3]Other status displays[/h3]
+[h3]Charge and item tooltips[/h3]
 [list]
 [*] [b]Minimap title bar[/b]: watch charge %, in a warning color when low or a rental ended.
-[*] [b]Family toolbar[/b]: the Map Watch button icon shows charge too.
-[*] [b]Hover a watch[/b]: charge, time left (or charging / no battery needed), installed modules (rented / disabled), Carry Cores and paid slots.
-[*] [b]Hover a module[/b]: class, drain, feature and range, using this server's settings; it also says when the feature is off or works without a module.
+[*] [b]Hover a watch or module[/b]: the tooltip uses this server's settings.
 [/list]
 {{img:07-item-tooltip-en.jpg}}
 [h3]Pop-ups and sounds[/h3]
@@ -187,14 +172,16 @@ Default rules:
 [tr][td]Power-Saver Core[/td][td]Core[/td][td]Halves the whole watch's drain; while running, less endurance used and faster recovery, and the minimap stays on a dead battery; see "Carry Cores and the Power-Saver Core"[/td][/tr]
 [tr][td]Carry Core I/II/III[/td][td]Carry I/II/III[/td][td]Raises carry capacity; see "Carry Cores and the Power-Saver Core"[/td][/tr]
 [/table]
+{{img:zombie-dots.gif}}
+[i]With a Detector Module, a zombie walks up and its dot moves on the minimap. Dots are orange by default; they were set to red here.[/i]
 [list]
-[*] Core modules fit the Core Slot only; each Carry Core fits only the Carry Slot of its tier.
-[*] An AutoDrive GPS on you or in your vehicle also counts as a Positioning Module.
+[*] [b]Zombies, animals and vehicles are hidden by default[/b]: once the module is installed, turn on these three categories in Map Display Settings (the gear on the minimap).
+[*] A charged AutoDrive GPS on you also lets you navigate, and so does riding in a vehicle with a GPS installed and power in its battery. No Positioning Module needed.
 [*] [b]Faction sharing[/b]:
 [list]
-[*] Sharer and recipient both need a comms module.
-[*] Range is the larger of the two.
-[*] No limit if either has a Relay Core.
+[*] By default, both players need a powered watch on with a Comms Module, Long-Range Comms Module or Relay Core in it.
+[*] The longer of the two ranges applies.
+[*] No distance limit if either has a Relay Core.
 [/list]
 [/list]
 [h3]Installing and removing[/h3]
@@ -205,8 +192,6 @@ Default rules:
 [*] Click an empty slot in the panel, pick a module in the module list, then press "Install Module"
 [*] Right-click the module → "Install to Map Watch"
 [/list]
-[*] [b]Module list[/b]: the modules in your inventory that fit that slot, sorted Core, Advanced, General; each row has a stripe in the tier color (matching the slot frame), the name and the drain. Below the list, the selected module's purpose, range and drain are described (using this server's settings).
-[*] [b]Filter[/b]: slots that take several tiers get a tier filter.
 [*] [b]Time[/b]: about 3 seconds, screwdriver by default; walking cancels it and the module stays where it was.
 [*] [b]Keep them on you[/b]: watch and module must be on you. Modules stay on the watch and only work while it's worn.
 [/list]
@@ -214,6 +199,7 @@ Default rules:
 [list]
 [*] [b]Dead battery[/b]: modules show "No power" with a battery icon; a charged battery brings them back.
 [*] [b]Invalid slot[/b] (not opened, disabled, rental ended): its module shows "Disabled" and uses no power; remove it anytime and use another slot.
+[*] [b]Feature turned off by the admin[/b]: its module does nothing while installed.
 [*] [b]Slot from a removed mod[/b]:
 [list]
 [*] The module stops, uses no power and can be removed.
@@ -234,14 +220,12 @@ Default rules:
 [*] [b]Modules[/b]: all modules stop, and so do the features that need them; insert a charged battery to restore them.
 [*] [b]Minimap[/b]: depends on the server's minimap rule:
 [list]
-[*] Watch required (default): the minimap shows "No Signal"
+[*] Watch required (default): the minimap shows "NO SIGNAL"
 [*] Checking the watch: looking at the watch won't show the minimap
 [*] No watch needed: the minimap is unaffected
 [*] Minimap off: there's no minimap anyway
 [/list]
 [*] [b]Keeping the minimap[/b]: if admins set "When the battery is dead" to keep the minimap, or a Power-Saver Core is in the Core Slot (admins can turn this off), the minimap still works on a dead battery; under the watch-checking rule it still shows while you look at the watch.
-[*] The panel's dead-battery message follows this server's settings, e.g. The minimap shows "No Signal" and all modules have stopped.
-[*] Admins can also turn off "Needs a battery" so watches never run out.
 [*] A removed battery is never fuller than when it went in: charge gained in the watch stays there, so you can't charge batteries with it.
 [/list]
 [h3]Charging[/h3]
@@ -258,7 +242,8 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 {{img:09-toast-en.jpg}}
 === 🧰 Light Module
-{{img:05-night-light-en.jpg}}
+{{img:watch-light.gif}}
+[i]With the light off it gets dark around you; turn it back on and you can see again.[/i]
 [list]
 [*] [b]Range[/b]: lights about 4 tiles around you (adjustable).
 [*] [b]Others see it[/b]: nearby players who can see you see it too, like a vanilla flashlight.
@@ -276,40 +261,37 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 {{img:10-carry-en.jpg}}
 [h3]Carry Cores[/h3]
 [list]
-[*] [b]What they do[/b]: raise your carry capacity while you wear a charged map watch.
-[*] [b]Three tiers[/b]: Carry Core I, II and III, each fitting only the Carry Slot of its tier (the three cells in the panel's "Carry Cores" row).
+[*] [b]What they do[/b]: raise your carry capacity while you wear a charged map watch. I, II and III each go in the Carry Slot of the same tier.
 [*] [b]Bonus[/b]: +1/+2/+3 units by default; one unit is about 12.5% of your carry capacity. All three give +6 units (about +75%).
 [*] [b]Drain[/b]: more than other modules, +100%/+200%/+300% each by default; pair them with a Power-Saver Core to last longer.
 [*] [b]When the bonus stops[/b]: a dead battery, taking the watch off, an invalid Carry Slot (e.g. the rental ended), or admins turning Carry Cores off. Capacity goes back to normal and a pop-up tells you how to restore it.
-[*] [b]Panel[/b]: the "Carry Cores" row shows the watch's total bonus, followed by your character's current carry capacity while the watch is worn and charged, e.g. "+1 units · capacity 20".
-[*] [b]Getting them[/b]: by default only army zombies carry them, higher tiers are rarer, and they can't be crafted; see "Getting them".
 [/list]
 [h3]Power-Saver Core[/h3]
 [list]
 [*] [b]Saves power[/b]: halves the whole watch's drain.
 [*] [b]Endurance[/b]: while it's running (worn, charged, in an open Core Slot), running, sprinting, swinging weapons and other actions use 25% less endurance, and resting recovers 30% more (eating and waking up count too).
-[*] [b]Keeps the minimap on a dead battery[/b]: with a Power-Saver Core in the Core Slot, the minimap keeps working even with a dead or missing battery; other features and modules still stop.
-[*] Admins can change all these numbers; item tooltips show this server's current values.
+[*] [b]Keeps the minimap on a dead battery[/b]: see "Battery and charging".
+[*] Admins can change all these numbers.
 [/list]
 === 🧰 Paid slots
 [list]
 [*] [b]Which slots[/b]: Expansion, Advanced, Core, Carry Slots I–III and add-on slots.
 [*] [b]Four access types[/b] (set per slot type): Free, Unlock Card, Economy, Disabled.
 [*] [b]Defaults[/b]: Economy for Expansion, Advanced, Core and the three Carry Slots; Free for add-on slots. In single player, all of them start Free.
-[*] [b]Switching watches[/b]: slots you unlock, buy or rent work on any watch. In multiplayer they follow your exact, case-sensitive server login name, not your Steam account or display name.
+[*] [b]Switching watches[/b]: slots you unlock, buy or rent work on any watch. Modules stay on the old watch, so move them over. In multiplayer they follow your exact, case-sensitive server login name, not your Steam account or display name.
 [/list]
 [h3]Unlock cards[/h3]
 [list]
 [*] One card opens a slot for good; Carry Slots I, II and III use Expansion, Advanced and Core cards, and add-on slots use Expansion cards.
 [*] A card isn't used up if the slot is already open.
 [*] [b]How to use[/b]: the panel button on a locked slot, or right-click the card → "Use Unlock Card".
-[*] [b]You confirm first[/b]: both ways ask once which card is used and which slot it opens; the card is only used when you press "Use Unlock Card", and it can't be recovered. With a controller the dialog starts on Cancel.
+[*] [b]You confirm first[/b]: the card is only used when you press "Use Unlock Card" in the confirmation window, and it can't be recovered.
 [/list]
 [h3]Economy: buy or rent[/h3]
 [list]
 [*] On multiplayer servers running a version of Minidoracat Economy that supports login names, buy or rent in the panel. Sharing a wallet doesn't mean you share slots.
-[*] [b]Confirm before paying[/b]: after pressing Buy or Rent, the right side of the panel shows the amount and your wallet balance (and how much you're short); money is only taken when you press "Pay", and "Cancel" backs out. Modules can't be installed or removed while this page is open.
-[*] [b]Auto-renew[/b]: when the server allows it, the rental page has a "Renew automatically when it expires" checkbox; ticking it shows the renewal terms, and the rental is charged again when it ends. You can cancel any time.
+[*] [b]Confirm before paying[/b]: money is only taken when you press "Pay". Modules can't be installed or removed while this page is open.
+[*] [b]Auto-renew[/b]: when the server allows it, tick "Renew automatically when it expires" on the rental page; the rental is charged again when it ends. You can cancel any time.
 [*] [b]Terms changed[/b]: if the price, currency, rental period or renewal retry window changes while you review the terms or wait for a quote, you won't be charged. Review the new terms and press "Pay" again, even if the price is the same.
 [*] Bought slots can't be rented.
 [*] To buy a rented slot, turn off its auto-renew first.
@@ -325,13 +307,14 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [h3]When Economy isn't available[/h3]
 [list]
-[*] [b]Without Economy or in single player[/b]: Economy slots use unlock cards. Single player starts with them Free.
+[*] [b]Without Economy or in single player[/b]: Economy slots use unlock cards. Single player starts with them Free; if you switch them back to Economy, also turn on "Unlock cards appear as loot".
 [*] [b]Economy installed but incompatible or not ready in multiplayer[/b]: Economy slots pause instead of switching to cards. Rentals may still expire. Ask the admin to update Economy, check the server log and restart the server.
 [*] [b]Split-screen players 2–4[/b] (multiplayer): no paid access and no unlock cards.
 [/list]
 === ⚙️ Player settings
 [list]
-[*] [b]Where[/b]: Map Display Settings (the gear on the mini-map, or the paw-print button on the world map) → "Add-ons" group → "Map Watch". The same page is in the game's Options → Mods.
+[*] [b]Where[/b]: Map Display Settings (the gear on the mini-map, or the paw-print button on the world map) → "Add-ons" group → "Map Watch". Changes take effect right away, and you can open "Where to get items" there.
+[*] [b]Also in the game's options[/b]: Options → Mods → "Minidoracat Map Watch". Press Apply to save changes. The "Where to get items" button isn't on that page.
 [*] [b]Who sees it[/b]: every player.
 [*] [b]Saved[/b]: on your own computer, not in the save.
 [/list]
@@ -340,7 +323,6 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] [b]Map watch sound volume[/b]: 0–100% (default 70%), on top of the game's master volume; 0% plays nothing.
 [list]
 [*] You can also set it in the watch panel: press the adjust button in the title bar to show it.
-[*] When you adjust it in the panel or this category, your watch's install sound plays once at the new volume after you stop, so you can compare (the Options → Mods page doesn't preview).
 [/list]
 [*] [b]Ping on scheduled scan updates[/b] (off by default): a short ping when zombie dots or vehicles and animals are rescanned; once if both update together.
 [list]
@@ -349,12 +331,11 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [*] [b]Show Map Watch button[/b] (on by default): the Map Watch button in the family toolbar.
 [list]
-[*] Untick it to hide it right away (in Options → Mods, press Apply).
 [*] You can still open the panel by right-clicking the map watch in your inventory and choosing "Open Map Watch".
 [/list]
 [*] [b]Show map watches over long sleeves[/b] (on by default): with jackets, sweaters and other long sleeves on, the map watch sits over the sleeve and stays visible.
 [list]
-[*] Untick it to have long sleeves cover it like vanilla watches (in Options → Mods, press Apply). No need to put the watch back on.
+[*] Untick it to have long sleeves cover it like vanilla watches.
 [*] Only changes your own screen, for every map watch you see. The watch works the same.
 [/list]
 [*] [b]Show the minimap only while looking at the watch[/b] (off by default): play by the "Only while looking at the watch" rule yourself, even when the server doesn't ask for it.
@@ -365,25 +346,14 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [*] You can walk and drive while looking. Running, aiming, starting another action or taking the watch off stops it; after you click a door or window to open or close it, your character goes back to looking by itself.
 [*] It does nothing when the server turns the minimap off or already requires looking.
 [/list]
-[*] [b]Where to get items[/b] (Map Display Settings only): opens the Where to Get window, even without a watch. Disabled when the server hides it.
 [/list]
 === ⚙️ Admin settings window
 {{img:08-admin-en.jpg}}
 [list]
 [*] [b]Where[/b]: Map Display Settings → "Admin" group → "Map Watch Admin", then press "Open Map Watch Settings".
-[*] [b]Who sees it[/b]: admins and moderators (not gm or players); always in single player.
-[*] [b]Seven pages[/b]:
-[list]
-[*] Overview: presets Relaxed / Standard (recommended) / Hardcore, plus Single-player (listed first) in single player, and the current settings in two columns, "Item" and "Current"
-[*] Features, Slots & Prices, Battery, Obtaining, Zombie Drops
-[*] Cores: Carry Cores on/off, each tier's bonus, drain and whether it appears as loot; the Power-Saver Core's endurance bonuses and keeping the minimap on a dead battery
-[/list]
-[*] [b]Changes not applied yet[/b]: pages with changes get a "·" after their tab name; changed values in the Overview list and the slot list get a dot next to them.
-[/list]
-[h3]Slots & Prices page[/h3]
-[list]
-[*] Pick a slot in the list on the left (each shows its current access type) and set it up on the right.
-[*] The access type is at the top; when it isn't Economy, the buy, rent, currency, period and renewal fields are hidden.
+[*] [b]Who sees it[/b]: anyone with permission to change sandbox options (SandboxOptions), which is admins and moderators by default; always in single player.
+[*] [b]Presets[/b]: the Overview page has Relaxed / Standard (recommended) / Hardcore, plus Single-player in single player.
+[*] [b]Changes not applied yet[/b]: the tab name has a "·" after it.
 [/list]
 [h3]Zombie Drops page[/h3]
 [list]
@@ -392,18 +362,14 @@ Off by default (swap batteries instead). Admins can allow two ways to charge, bo
 [/list]
 [h3]Obtaining page[/h3]
 [list]
-[*] [b]What players see about obtaining items[/b]: Hidden, Where to get (default), Where to get and odds.
 [*] [b]Loot multiplier per item[/b]: one row per item: None, Very Low ×0.25, Low ×0.5, Normal ×1, High ×2, Very High ×4, Extreme ×10, applied on top of the amounts above.
-[*] [b]Result[/b]: how rare the item is in its most common place, and in how many places.
 [*] Rows whose loot switch is off can't be changed.
 [/list]
 [h3]Applying changes[/h3]
 [list]
-[*] [b]Review & Apply[/b] opens a separate window listing every change, grouped by page (old → new), scrolling when there are many, and warns about rent, currency or period changes. "Back to Editing" returns to the settings window.
-[*] If you only reorder zombie drop rules, the review shows their old and new positions.
-[*] [b]A reason is required[/b]: a blank reason is marked on the reason field. The server logs the request and records the reason and proposed changes in admin-audit.log next to the server settings file. This records the request, not proof that the settings took effect.
+[*] [b]Review & Apply[/b]: lists every change first (old → new); then press "Apply Changes".
+[*] [b]A reason is required[/b]: the server logs the request and records the reason and proposed changes in admin-audit.log next to the server settings file. This records the request, not proof that the settings took effect.
 [*] You can close the window immediately after pressing "Apply Changes". Reopening it loads the server's settings. If you don't get confirmation, check the current values before submitting again.
-[*] The server re-checks permission.
 [*] [b]Two admins at once[/b]: the later one is blocked and reloads the current settings, so the first change isn't overwritten. Editing the file directly also counts as a change.
 [/list]
 [h3]Where settings live[/h3]
@@ -486,7 +452,7 @@ The sandbox options are on the five "Minidoracat Map Watch" pages.
 [tr][td]Comm range[/td][td]2000 tiles[/td][/tr]
 [tr][td]Long-range comm range[/td][td]8000 tiles[/td][/tr]
 [/table]
-Ranges never go beyond the minimap view distance.
+Scan and detection are also limited by the minimap's icon display distances. Comm range isn't.
 [h3]Paid slots[/h3]
 [table]
 [tr][th]Option[/th][th]Default[/th][/tr]
@@ -554,6 +520,7 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [/list]
 === ⚠️ Known limitations
 [list]
+[*] [b]Removing this mod[/b]: its map watches, modules and unlock cards are deleted. Batteries and modules from other mods that are still in a watch go with it, so take them out first.
 [*] [b]Required versions[/b]:
 [list]
 [*] Minidoracat MiniMap 42.21.0-0.37.0 or later: with an older one the watch has no effect, the minimap stays open, and you're told to update.
@@ -571,14 +538,13 @@ Each tier has its own currency, period and renewal, all defaulting to:
 === ❓ FAQ
 [h3]The minimap works without a watch?[/h3]
 [list]
-[*] The admin may have turned off "Enable map watch" or set the minimap rule to "No watch needed".
+[*] The admin may have turned off "Enable map watch" (watches don't drain then either) or set the minimap rule to "No watch needed".
 [*] An outdated MiniMap also leaves it open, with a notice.
 [/list]
-[h3]The minimap says "No Signal"?[/h3]
+[h3]The minimap says "NO SIGNAL"?[/h3]
 [list]
-[*] The watch is dead or has no battery.
-[*] Insert or replace one.
-[*] Under the "Checking the watch" minimap rule, a dead watch won't show the minimap even when you look at it; the panel's dead-battery message describes this server.
+[*] Check the reason below it: put a map watch on, or insert or replace the battery.
+[*] If it says the server turned off the minimap, ask an admin.
 [/list]
 [h3]The minimap is gone, or says "Look at your watch to see the minimap"?[/h3]
 [list]
@@ -586,25 +552,14 @@ Each tier has its own currency, period and renewal, all defaulting to:
 [*] Wear a powered map watch and press the look key (default 0). The minimap shows while you look.
 [*] While looking, the Cancel Action key (Esc by default) stops looking; press it again to open the menu.
 [/list]
-[h3]The battery is dead, but the minimap still works?[/h3]
-[list]
-[*] With a Power-Saver Core in the Core Slot, the minimap stays on a dead battery; other features and modules still stop.
-[*] Admins can turn this off on the settings window's Cores page.
-[/list]
-[h3]A module shows as disabled?[/h3]
-[list]
-[*] Its slot isn't open or the rental ended; a dead watch shows "No power" instead.
-[*] It also won't work if the admin turned its feature off.
-[*] Move it to a working slot.
-[/list]
 [h3]Carry Core installed, but my carry capacity didn't change?[/h3]
 Check that:
 [list]
 [*] The watch is on your wrist and charged
 [*] The Carry Core is in an open Carry Slot of the same tier
 [*] The admin hasn't turned Carry Cores off or set that tier's bonus to 0
+[*] No other mod sets carry capacity to a fixed value (see "Known limitations")
 [/list]
-If another mod sets carry capacity to a fixed value, its value wins.
 [h3]Carry capacity went up, but carrying feels the same?[/h3]
 [list]
 [*] The heavy-load level depends on how many times your capacity you carry: at 1.75 times it's already the worst level, so a few more units won't change it when you're far overloaded.
@@ -612,13 +567,8 @@ If another mod sets carry capacity to a fixed value, its value wins.
 [/list]
 [h3]Detector or Scanner installed, but nothing shows on the minimap?[/h3]
 [list]
-[*] The server's minimap settings may have zombie positions and heat, or vehicle and animal icons, turned off; the modules can't show them then.
-[*] Ask the admin to turn them on in the minimap settings.
-[/list]
-[h3]No "Where to get" button in the panel?[/h3]
-[list]
-[*] The admin set "What players see about obtaining items" to Hidden.
-[*] Minidoracat UI is too old (before 42.21.0-0.9.0).
+[*] First turn on "Zombies", "Animals" or "Vehicles" in Map Display Settings; all three are off by default.
+[*] Still nothing? The server's minimap settings may have zombie positions and heat, or vehicle and animal icons, turned off. Ask the admin to turn them on.
 [/list]
 [h3]Can't install a module?[/h3]
 Check that:
@@ -630,13 +580,7 @@ Check that:
 [/list]
 [h3]Battery dropped a lot after logging back in?[/h3]
 [list]
-[*] Offline drain is off by default; only with "Drain while offline" is it deducted, up to 30 days.
-[*] Single-player pause doesn't drain by default either.
-[/list]
-[h3]Do paid slots carry over to another watch?[/h3]
-[list]
-[*] Yes, they're tied to your account.
-[*] The modules stay on the old watch, so move them over.
+[*] The server may have "Drain while offline" on; see "Battery and charging".
 [/list]
 [h3]Why does the minimap work without a watch in single player?[/h3]
 [list]
@@ -645,19 +589,9 @@ Check that:
 [*] Saves that already had Map Watch aren't changed; to switch, press "Single-player" on the Overview page of the Map Watch settings window.
 [*] To play by the multiplayer rules: turn off "Single-player defaults" in the sandbox when creating the world, or change the settings back later.
 [/list]
-[h3]Paid slots in single player?[/h3]
-[list]
-[*] They're free by default in single player.
-[*] If you switch them back to Economy, there's no Economy payment in single player, so they use unlock cards; also turn on "Unlock cards appear as loot".
-[/list]
-[h3]Can I charge batteries with the watch?[/h3]
-[list]
-[*] No. A removed battery is never fuller than when it went in.
-[/list]
 [h3]I can't see my map watch under a jacket?[/h3]
 [list]
-[*] Map watches sit over the sleeve, so jackets, sweaters and hoodies don't hide them.
-[*] If you still can't see it, check that "Show map watches over long sleeves" is ticked in the player settings.
+[*] Check that "Show map watches over long sleeves" is ticked in the player settings.
 [*] The character in the character info window doesn't switch to the over-sleeve look, so the sleeve may cover part of the watch there.
 [/list]
 [h3]Putting on the watch takes off the arm guard on that arm?[/h3]
