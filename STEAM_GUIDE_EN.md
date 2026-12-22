@@ -186,7 +186,7 @@ Default rules:
 [/list]
 [h3]Installing and removing[/h3]
 {{img:fit-module-en.gif}}
-[i]Click an empty slot, pick a module, press "Install Module": the matching feature gets a check mark.[/i]
+[i]Click an empty slot, pick a module, press "Install Module". This is the Detector Module; the check mark next to "Zombie positions" means it's ready to use.[/i]
 [list]
 [*] [b]Two other ways[/b]: drag a module from your inventory onto a slot, or right-click it → "Install to Map Watch".
 [*] [b]Time[/b]: about 3 seconds, screwdriver by default; walking cancels it and the module stays where it was.
