@@ -1,19 +1,17 @@
-[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.12.0[/h1]
-[i]2026-12-16[/i]
+[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.12.1[/h1]
+[i]2026-12-22[/i]
 
 [b]English summary[/b]
 [list]
-[*] Use your original server login name, including capitalization, to keep slots unlocked with cards across Steam accounts on that server.
-[*] You won't be charged for renewals on slots you've unlocked with cards, even if the server stops accepting new cards.
-[*] Update Economy to a version that supports login names, or Economy slots will pause and rentals may still expire.
-[*] Before upgrading, stop the server and back up your save, private data and settings.
-[*] Don't give a previous player's login name to someone else, as they may inherit that player's slots.
+[*] The Map Watch Settings window can apply changes again instead of showing "Save not confirmed" every time.
+[*] This affected servers and single-player saves where the older settings window was used on 42.23. You no longer need to stop the server and move files.
+[*] In affected single-player saves, the minimap no longer stays on "NO SIGNAL" because the single-player defaults failed to apply.
 [/list]
 
-[h3]🔄 變更[/h3]
+[h3]🔧 修正[/h3]
 [list]
-[*] [b]多人槽位改綁登入名[/b]：請用原本的登入名進入伺服器，大小寫要相同。以前用同一登入名和不同 Steam 帳號解鎖的槽位會自動合併。單人遊戲的槽位仍分開計算。
-[*] [b]用卡開過的槽位不用再付費[/b]：即使伺服器不再接受新卡，原本用卡開啟的槽位也不用重買，不會再自動續租扣款。設為「不開放」的槽位仍不能用。
-[*] [b]使用 Economy 的伺服器請一併更新[/b]：買斷與租用需要支援登入名的 Economy。已安裝但版本不相容或啟動失敗時，經濟槽位會暫停，不會改收解鎖卡。暫停期間租約仍可能到期。
-[*] [b]舊伺服器更新前請先停服備份[/b]：請備份存檔、私有資料和設定。別把用過的登入名交給其他人，刪帳後重用同一個名字也可能接手原本的槽位。
+[*] [b]設定視窗每次套用都說「無法確認寫入」[/b]：更新後可以直接套用，不必再停服搬檔。在 42.23 用過舊版設定視窗的伺服器與單人存檔會遇到，原本的設定沒有受影響。
+[list]
+[*] 單人遊戲遇到時，連「不需要手錶」這類單人預設也套不上，小地圖一直顯示「無訊號」，這版一起修好。
+[/list]
 [/list]
