@@ -185,13 +185,10 @@ Default rules:
 [/list]
 [/list]
 [h3]Installing and removing[/h3]
+{{img:fit-module-en.gif}}
+[i]Click an empty slot, pick a module, press "Install Module": the matching feature gets a check mark.[/i]
 [list]
-[*] [b]Three ways to install[/b]:
-[list]
-[*] Drag a module from your inventory onto a slot
-[*] Click an empty slot in the panel, pick a module in the module list, then press "Install Module"
-[*] Right-click the module → "Install to Map Watch"
-[/list]
+[*] [b]Two other ways[/b]: drag a module from your inventory onto a slot, or right-click it → "Install to Map Watch".
 [*] [b]Time[/b]: about 3 seconds, screwdriver by default; walking cancels it and the module stays where it was.
 [*] [b]Keep them on you[/b]: watch and module must be on you. Modules stay on the watch and only work while it's worn.
 [/list]
