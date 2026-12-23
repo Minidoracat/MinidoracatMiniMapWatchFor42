@@ -32,12 +32,12 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 [i]The panel matches your watch. In order: Aurora, ValuTech, Cat Paw, Spiffo, Ranger, Luthex, BB-3000.[/i]
 [table]
 [tr][th]Watch[/th][th]Rarity[/th][th]Where to loot[/th][/tr]
-[tr][td]ValuTech Map Watch[/td][td]Common[/td][td]Electronics stores, homes, gas station counters, display cases in clothing stores and gift shops; can also be crafted (see "Crafting")[/td][/tr]
-[tr][td]Cat Paw Map Watch[/td][td]Uncommon[/td][td]Toy stores, gift shops, kids' rooms[/td][/tr]
-[tr][td]Aurora Map Watch[/td][td]Uncommon[/td][td]Display cases in electronics stores, clothing stores, gift shops and pawnshops[/td][/tr]
+[tr][td]ValuTech Map Watch[/td][td]Common[/td][td]Electronics stores, homes, gas station and liquor store counters, display cases in clothing stores and gift stores; can also be crafted (see "Crafting")[/td][/tr]
+[tr][td]Cat Paw Map Watch[/td][td]Uncommon[/td][td]Toy stores, gift stores, kids' rooms[/td][/tr]
+[tr][td]Aurora Map Watch[/td][td]Uncommon[/td][td]Display cases in electronics stores, clothing stores, gift stores and pawnshops[/td][/tr]
 [tr][td]Spiffo Kids' Watch[/td][td]Uncommon[/td][td]Spiffo's, kids' rooms[/td][/tr]
 [tr][td]Ranger Tactical Watch[/td][td]Rare[/td][td]Military sites, police armories[/td][/tr]
-[tr][td]BB-3000 Wrist Computer[/td][td]Rare[/td][td]Military sites, bunkers, survival gear lockers[/td][/tr]
+[tr][td]BB-3000 Wrist Computer[/td][td]Rare[/td][td]Military sites, bunkers, survival gear storage in homes and garages[/td][/tr]
 [tr][td]Luthex Gold Watch[/td][td]Very rare[/td][td]Jewelry stores, upscale bedrooms[/td][/tr]
 [/table]
 [list]
@@ -67,11 +67,11 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671
 The rest of this chapter shows the defaults. Where to loot each watch is under "Seven watches".
 [h3]Modules and unlock cards[/h3]
 [list]
-[*] [b]Modules[/b]: electronics stores and crates, military and police sites, survival gear lockers. General modules are more common; Advanced and Core are rare.
-[*] [b]Carry Cores[/b]: by default only army zombies carry them, and higher tiers are rarer (see "Zombie drops" below). They can't be crafted and don't spawn in containers by default. Admins can change the drop rules, make them appear as loot, or sell them in the Economy Center. As loot, Carry Core I spawns in military sites and pawnshops (Very rare) and II and III in military bunkers (Extremely rare); all three tiers also spawn, even more rarely, in electronics stores, gyms, sporting goods stores, and storage crates of electronics, survival gear or fitness equipment (Extremely rare).
+[*] [b]Modules[/b]: electronics stores, military and police sites, and electronics or survival gear storage in homes and garages. General modules are more common; Advanced and Core are rare.
+[*] [b]Carry Cores[/b]: by default only army zombies carry them, and higher tiers are rarer (see "Zombie drops" below). They can't be crafted and don't spawn in containers by default. Admins can change the drop rules, make them appear as loot, or sell them in the Economy Center. As loot, Carry Core I spawns in military sites and pawnshops (Very rare) and II and III in military bunkers (Extremely rare); all three tiers also spawn, even more rarely, in electronics stores, gyms, sporting goods stores, and electronics, survival gear or fitness equipment storage in homes and garages (Extremely rare).
 [*] [b]Unlock cards[/b] (rare):
 [list]
-[*] Expansion Slot Unlock Card: electronics stores, electronics crates
+[*] Expansion Slot Unlock Card: electronics stores, electronics storage in homes and garages
 [*] Advanced Slot Unlock Card: military/police sites, pawnshops
 [*] Core Slot Unlock Card: military bunkers, military sites, pawnshops
 [/list]
