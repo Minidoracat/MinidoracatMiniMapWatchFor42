@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "通信モジュールを作る",
     "CraftMinidoracatWatchLight": "ライトモジュールを作る",
     "CraftMinidoracatWatchValuTech": "ValuTech マップウォッチを作る",
-    "DismantleMinidoracatWatch": "マップウォッチを分解"
+    "DismantleMinidoracatWatch": "マップウォッチを分解",
+    "DismantleMinidoracatWatchLedger": "ディレクトリモジュールを分解",
+    "DismantleMinidoracatWatchGPS": "測位モジュールを分解",
+    "DismantleMinidoracatWatchComm": "通信モジュールを分解",
+    "DismantleMinidoracatWatchScan": "スキャナーモジュールを分解",
+    "DismantleMinidoracatWatchDetect": "探知モジュールを分解",
+    "DismantleMinidoracatWatchLight": "ライトモジュールを分解"
 }

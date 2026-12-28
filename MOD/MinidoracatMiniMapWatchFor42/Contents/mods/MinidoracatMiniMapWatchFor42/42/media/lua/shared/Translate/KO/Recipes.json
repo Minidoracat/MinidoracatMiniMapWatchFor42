@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "통신 모듈 만들기",
     "CraftMinidoracatWatchLight": "조명 모듈 만들기",
     "CraftMinidoracatWatchValuTech": "ValuTech 지도 시계 만들기",
-    "DismantleMinidoracatWatch": "지도 시계 분해하기"
+    "DismantleMinidoracatWatch": "지도 시계 분해하기",
+    "DismantleMinidoracatWatchLedger": "디렉터리 모듈 분해하기",
+    "DismantleMinidoracatWatchGPS": "측위 모듈 분해하기",
+    "DismantleMinidoracatWatchComm": "통신 모듈 분해하기",
+    "DismantleMinidoracatWatchScan": "스캐너 모듈 분해하기",
+    "DismantleMinidoracatWatchDetect": "탐지 모듈 분해하기",
+    "DismantleMinidoracatWatchLight": "조명 모듈 분해하기"
 }

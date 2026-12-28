@@ -145,4 +145,132 @@ module Base
             item 2 Base.ElectronicsScrap,
         }
     }
+
+    /*
+        拆解一般模組（2026-12-29 使用者裁定，issue #2）：六種各一條，通訊 → 無線電接收器 1，其他五種 → 電子零件 1。
+        - 不合成一條六選一：做完一次合成視窗會清掉選過的種類再自動補料（BaseCraftingLogic.java:631-648），可能換成別種，
+          而定位、掃描、偵測沒有製作配方，拆錯做不回來。分開之後只剩原版視窗的通用行為：這條做不了時改選清單第一條
+          （ISHandCraftPanel.lua:292-302），再按一次就是那一條；指南有提醒。
+        - 產出少於製作時的材料（做了再拆一定賠）。只收一般模組；進階、核心與別的 MOD 登記的模組、解鎖卡不收。
+        - 規則與條件函式同拆解地圖手錶（canDismantle 對不是錶的物品只看總開關）；沒有額外的東西要退回，不寫 OnCreate。
+    */
+    craftRecipe DismantleMinidoracatWatchLedger
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_Ledger] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.ElectronicsScrap,
+        }
+    }
+
+    craftRecipe DismantleMinidoracatWatchGPS
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_GPS] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.ElectronicsScrap,
+        }
+    }
+
+    craftRecipe DismantleMinidoracatWatchComm
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_Comm] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.RadioReceiver,
+        }
+    }
+
+    craftRecipe DismantleMinidoracatWatchScan
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_Scan] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.ElectronicsScrap,
+        }
+    }
+
+    craftRecipe DismantleMinidoracatWatchDetect
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_Detect] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.ElectronicsScrap,
+        }
+    }
+
+    craftRecipe DismantleMinidoracatWatchLight
+    {
+        timedAction = DismantleElectrical,
+        time = 60,
+        OnTest = MinidoracatWatch_Recipe.canDismantle,
+        OnAddToMenu = MinidoracatWatch_dismantleShown,
+        Tags = InHandCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:2,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],
+            item 1 [MinidoracatWatch.Module_Light] mode:destroy flags[IsNotWorn;ItemCount],
+        }
+        outputs
+        {
+            item 1 Base.ElectronicsScrap,
+        }
+    }
 }

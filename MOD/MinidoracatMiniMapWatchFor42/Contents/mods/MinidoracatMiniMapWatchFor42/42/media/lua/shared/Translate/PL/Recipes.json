@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "Wytwórz Moduł łączności",
     "CraftMinidoracatWatchLight": "Wytwórz Moduł oświetlenia",
     "CraftMinidoracatWatchValuTech": "Wytwórz Zegarek z mapą ValuTech",
-    "DismantleMinidoracatWatch": "Rozmontuj Zegarek z mapą"
+    "DismantleMinidoracatWatch": "Rozmontuj Zegarek z mapą",
+    "DismantleMinidoracatWatchLedger": "Rozmontuj Moduł katalogu",
+    "DismantleMinidoracatWatchGPS": "Rozmontuj Moduł pozycjonowania",
+    "DismantleMinidoracatWatchComm": "Rozmontuj Moduł łączności",
+    "DismantleMinidoracatWatchScan": "Rozmontuj Moduł skanera",
+    "DismantleMinidoracatWatchDetect": "Rozmontuj Moduł detektora",
+    "DismantleMinidoracatWatchLight": "Rozmontuj Moduł oświetlenia"
 }

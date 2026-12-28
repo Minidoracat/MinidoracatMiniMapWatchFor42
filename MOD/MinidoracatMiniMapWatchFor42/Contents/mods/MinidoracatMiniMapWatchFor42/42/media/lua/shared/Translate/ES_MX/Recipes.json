@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "Fabricar módulo de comunicaciones",
     "CraftMinidoracatWatchLight": "Fabricar módulo de luz",
     "CraftMinidoracatWatchValuTech": "Fabricar reloj de mapa ValuTech",
-    "DismantleMinidoracatWatch": "Desmontar reloj de mapa"
+    "DismantleMinidoracatWatch": "Desmontar reloj de mapa",
+    "DismantleMinidoracatWatchLedger": "Desmontar módulo de directorio",
+    "DismantleMinidoracatWatchGPS": "Desmontar módulo de posicionamiento",
+    "DismantleMinidoracatWatchComm": "Desmontar módulo de comunicaciones",
+    "DismantleMinidoracatWatchScan": "Desmontar módulo escáner",
+    "DismantleMinidoracatWatchDetect": "Desmontar módulo detector",
+    "DismantleMinidoracatWatchLight": "Desmontar módulo de luz"
 }

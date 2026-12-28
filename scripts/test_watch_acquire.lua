@@ -525,8 +525,10 @@ do
     local R = MinidoracatWatch_Recipe
     local w, sd = F.item(F.LEFT), F.item("Base.Screwdriver")
     check(R.canDismantle(w) and R.canDismantle(sd) and MinidoracatWatch_dismantleShown(), "拆解：預設錶與螺絲起子都可以、列在合成清單")
+    local mod = F.item("MinidoracatWatch.Module_Comm")
+    check(R.canDismantle(mod), "拆解：一般模組可以")
     SB.AllowCraft = false
-    check(R.canDismantle(w) and MinidoracatWatch_dismantleShown(), "沙盒關閉製作：拆解照樣可以（同原版拆解）")
+    check(R.canDismantle(w) and R.canDismantle(mod) and MinidoracatWatch_dismantleShown(), "沙盒關閉製作：拆解照樣可以（同原版拆解）")
     SB.AllowCraft = nil
     w:getModData()[W.SLOTS_KEY] = { std1 = { id = "ledger", item = "MinidoracatWatch.Module_Ledger" } }
     check(R.canDismantle(w), "裝著已登記的模組：可以")
@@ -541,7 +543,8 @@ do
     check(not R.canDismantle(w), "物品模組不在、找物品退到 Base 的同名物品：這支錶不收")
     F.scripts["MinidoracatWatch.Module_Ledger"] = savedScript
     SB.Enabled = false
-    check(not R.canDismantle(F.item(F.RIGHT)) and not MinidoracatWatch_dismantleShown(), "地圖錶系統關閉：不能拆、不列")
+    check(not R.canDismantle(F.item(F.RIGHT)) and not R.canDismantle(mod) and not MinidoracatWatch_dismantleShown(),
+        "地圖錶系統關閉：錶與模組都不能拆、不列")
     SB.Enabled = true
     -- OnCreate：錶已被移出容器，從消耗清單拿
     local dp, w2 = F.player("dis", 0), F.item(F.RIGHT)
@@ -685,8 +688,9 @@ do
     local f = assert(io.open(F.MEDIA .. "/../scripts/MinidoracatWatch_recipes.txt", "rb"))
     local text = f:read("a"):gsub("/%*.-%*/", "")
     f:close()
-    local scripts = {}
+    local scripts, twice = {}, false
     for name, body in text:gmatch("craftRecipe%s+([%w_]+)%s*(%b{})") do
+        twice = twice or scripts[name] ~= nil
         scripts[name] = { body = body, inputs = body:match("inputs%s*(%b{})") or "", outputs = body:match("outputs%s*(%b{})") or "" }
     end
     local n, matched, nScripts = 0, true, 0
@@ -696,7 +700,7 @@ do
     end
     for _ in pairs(scripts) do nScripts = nScripts + 1 end
     -- 腳本多一條沒登記的配方（例：別款錶）會讓合成選單列出它、卻不受沙盒開關與等級管
-    check(n == 4 and matched and nScripts == n + 1, "R.RECIPES 四筆：每筆的鍵就是那條配方的產出物，腳本裡另外只有拆解一條")
+    check(n == 4 and matched and not twice and nScripts == n + 1 + 6, "R.RECIPES 四筆：每筆的鍵就是那條配方的產出物，腳本裡另外只有拆解七條（錶一、一般模組六）")
     check(R.RECIPES[W.watchType("ValuTech")] == "CraftMinidoracatWatchValuTech" and R.RECIPES[W.watchType("Paws")] == nil,
         "七款錶只有 ValuTech 有配方")
     local inputs = (scripts.CraftMinidoracatWatchValuTech or { inputs = "" }).inputs
@@ -741,6 +745,35 @@ do
     local scrapOut = tonumber(dis.outputs:match("item%s+(%d+)%s+Base%.ElectronicsScrap"))
     local scrapIn = tonumber(inputs:match("item%s+(%d+)%s+%[Base%.ElectronicsScrap%]"))
     check(scrapOut == 2 and scrapIn ~= nil and scrapOut < scrapIn, "拆解：回 2 個零件，少於做 ValuTech 用的")
+    -- 拆解一般模組（2026-12-29 issue #2）：六種各一條、只收那一種；產出少於製作時的材料（做了再拆一定賠）
+    local craftOf = { Ledger = "CraftMinidoracatWatchLedger", Comm = "CraftMinidoracatWatchComm", Light = "CraftMinidoracatWatchLight" }
+    for _, m in ipairs({ "Ledger", "GPS", "Comm", "Scan", "Detect", "Light" }) do
+        local name, item = "DismantleMinidoracatWatch" .. m, "MinidoracatWatch.Module_" .. m
+        local r = scripts[name] or { body = "", inputs = "", outputs = "" }
+        local part = m == "Comm" and "Base.RadioReceiver" or "Base.ElectronicsScrap"
+        local ins, outs = {}, 0
+        for l in r.inputs:gmatch("item%s[^\r\n]+") do ins[#ins + 1] = l end
+        for _ in r.outputs:gmatch("item%s") do outs = outs + 1 end
+        -- 整行比對：材料格多寫一個 tag 或別的物品（引擎會合併）、少一個 flag 都要抓到
+        check(W.moduleByItem[item] ~= nil and #ins == 2 and ins[1] == "item 1 tags[base:screwdriver] mode:keep flags[NoBrokenItems],"
+            and ins[2] == "item 1 [" .. item .. "] mode:destroy flags[IsNotWorn;ItemCount],",
+            name .. "：螺絲起子留著，只收 1 個這種模組；拿在手上的、收藏的不收")
+        check(outs == 1 and r.outputs:match("item%s+1%s+([%w_.]+)") == part, name .. "：只拆出 1 個 " .. part)
+        -- inputs 以前的設定（工時、標籤、經驗、OnTest、OnAddToMenu…）和拆錶同一份，只少 OnCreate
+        local function head(b) return (b:match("^(.-)inputs") or ""):gsub("%s*OnCreate[^\r\n]*", ""):gsub("%s+", " ") end
+        check(#head(r.body) > 100 and head(r.body) == head(dis.body or "") and not r.body:find("OnCreate", 1, true),
+            name .. "：工時、標籤、經驗與條件同拆錶，沒有 OnCreate")
+        if craftOf[m] then
+            local used, kinds = 0, 0
+            for l in scripts[craftOf[m]].inputs:gmatch("item%s[^\r\n]+") do
+                if not l:find("mode:keep", 1, true) then
+                    kinds = kinds + 1
+                    if l:find("[" .. part .. "]", 1, true) then used = tonumber(l:match("^item%s+(%d+)")) end
+                end
+            end
+            check(used >= 1 and kinds >= 2, name .. "：製作時用掉的比拆出來的多")
+        end
+    end
 end
 
 -- ===== 嗶嗶腕機的螢幕：伺服器 =====

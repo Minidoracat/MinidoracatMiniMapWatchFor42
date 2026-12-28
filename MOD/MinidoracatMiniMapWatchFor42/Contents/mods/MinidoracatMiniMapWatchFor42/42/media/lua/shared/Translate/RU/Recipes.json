@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "Создать Модуль связи",
     "CraftMinidoracatWatchLight": "Создать Модуль освещения",
     "CraftMinidoracatWatchValuTech": "Создать Часы с картой ValuTech",
-    "DismantleMinidoracatWatch": "Разобрать Часы с картой"
+    "DismantleMinidoracatWatch": "Разобрать Часы с картой",
+    "DismantleMinidoracatWatchLedger": "Разобрать Модуль каталога",
+    "DismantleMinidoracatWatchGPS": "Разобрать Модуль позиционирования",
+    "DismantleMinidoracatWatchComm": "Разобрать Модуль связи",
+    "DismantleMinidoracatWatchScan": "Разобрать Модуль сканера",
+    "DismantleMinidoracatWatchDetect": "Разобрать Модуль детектора",
+    "DismantleMinidoracatWatchLight": "Разобрать Модуль освещения"
 }

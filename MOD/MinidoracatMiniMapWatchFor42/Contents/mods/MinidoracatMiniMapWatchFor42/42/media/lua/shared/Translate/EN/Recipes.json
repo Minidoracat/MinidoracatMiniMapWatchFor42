@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "Make Comms Module",
     "CraftMinidoracatWatchLight": "Make Light Module",
     "CraftMinidoracatWatchValuTech": "Make ValuTech Map Watch",
-    "DismantleMinidoracatWatch": "Dismantle Map Watch"
+    "DismantleMinidoracatWatch": "Dismantle Map Watch",
+    "DismantleMinidoracatWatchLedger": "Dismantle Directory Module",
+    "DismantleMinidoracatWatchGPS": "Dismantle Positioning Module",
+    "DismantleMinidoracatWatchComm": "Dismantle Comms Module",
+    "DismantleMinidoracatWatchScan": "Dismantle Scanner Module",
+    "DismantleMinidoracatWatchDetect": "Dismantle Detector Module",
+    "DismantleMinidoracatWatchLight": "Dismantle Light Module"
 }

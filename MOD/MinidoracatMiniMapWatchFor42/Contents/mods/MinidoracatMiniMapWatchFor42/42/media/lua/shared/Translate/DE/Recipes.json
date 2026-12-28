@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "Funkmodul herstellen",
     "CraftMinidoracatWatchLight": "Lichtmodul herstellen",
     "CraftMinidoracatWatchValuTech": "ValuTech-Kartenuhr herstellen",
-    "DismantleMinidoracatWatch": "Kartenuhr zerlegen"
+    "DismantleMinidoracatWatch": "Kartenuhr zerlegen",
+    "DismantleMinidoracatWatchLedger": "Verzeichnismodul zerlegen",
+    "DismantleMinidoracatWatchGPS": "Ortungsmodul zerlegen",
+    "DismantleMinidoracatWatchComm": "Funkmodul zerlegen",
+    "DismantleMinidoracatWatchScan": "Scannermodul zerlegen",
+    "DismantleMinidoracatWatchDetect": "Detektormodul zerlegen",
+    "DismantleMinidoracatWatchLight": "Lichtmodul zerlegen"
 }

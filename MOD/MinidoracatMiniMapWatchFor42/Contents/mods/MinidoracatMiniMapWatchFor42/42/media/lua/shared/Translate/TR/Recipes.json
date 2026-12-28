@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "İletişim Modülü Yap",
     "CraftMinidoracatWatchLight": "Işık Modülü Yap",
     "CraftMinidoracatWatchValuTech": "ValuTech Harita Saati Yap",
-    "DismantleMinidoracatWatch": "Harita Saatini Sök"
+    "DismantleMinidoracatWatch": "Harita Saatini Sök",
+    "DismantleMinidoracatWatchLedger": "Rehber Modülünü Sök",
+    "DismantleMinidoracatWatchGPS": "Konumlama Modülünü Sök",
+    "DismantleMinidoracatWatchComm": "İletişim Modülünü Sök",
+    "DismantleMinidoracatWatchScan": "Tarayıcı Modülünü Sök",
+    "DismantleMinidoracatWatchDetect": "Dedektör Modülünü Sök",
+    "DismantleMinidoracatWatchLight": "Işık Modülünü Sök"
 }

@@ -97,6 +97,14 @@ Take apart a map watch you don't need (any of the seven) with a screwdriver for 
 [*] A watch you are wearing or have favorited is never dismantled.
 [*] A watch with a module from a mod that was removed can't be dismantled (that module can't come out); add that mod back and it can.
 [/list]
+General modules you don't need can be taken apart for parts with a screwdriver too, under the same conditions as watches. Each of the six has its own entry in the crafting list, for example "Dismantle Comms Module".
+[list]
+[*] A Comms Module gives 1 Radio Receiver; Directory, Positioning, Scanner, Detector and Light Modules give 1 Scrap Electronics each.
+[*] A module installed in a watch has to be removed first. A module in your hands or favorited is never dismantled; modules in nearby containers and on the ground count as materials, even if you haven't opened that container. Put any spare you want to keep in your inventory and favorite it.
+[*] Crafting several at once only takes apart one kind. After the last one, the crafting window may switch to another recipe, so check the recipe name before you click Craft again.
+[*] Advanced and Core modules, and modules from other mods, can't be dismantled.
+[*] Admins who sell modules in a shop: price a module above what the shop pays for the part it gives.
+[/list]
 [h3]Zombie drops[/h3]
 [list]
 [*] The [b]first time a corpse is searched[/b], items roll by outfit.

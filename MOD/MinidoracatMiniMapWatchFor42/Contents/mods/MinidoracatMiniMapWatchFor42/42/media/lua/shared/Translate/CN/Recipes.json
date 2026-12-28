@@ -3,5 +3,11 @@
     "CraftMinidoracatWatchComm": "制作通讯模块",
     "CraftMinidoracatWatchLight": "制作照明模块",
     "CraftMinidoracatWatchValuTech": "制作 ValuTech 地图手表",
-    "DismantleMinidoracatWatch": "拆解地图手表"
+    "DismantleMinidoracatWatch": "拆解地图手表",
+    "DismantleMinidoracatWatchLedger": "拆解名录模块",
+    "DismantleMinidoracatWatchGPS": "拆解定位模块",
+    "DismantleMinidoracatWatchComm": "拆解通讯模块",
+    "DismantleMinidoracatWatchScan": "拆解扫描模块",
+    "DismantleMinidoracatWatchDetect": "拆解侦测模块",
+    "DismantleMinidoracatWatchLight": "拆解照明模块"
 }
