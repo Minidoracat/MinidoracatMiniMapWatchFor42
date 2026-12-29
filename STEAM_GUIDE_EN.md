@@ -95,6 +95,7 @@ Take apart a map watch you don't need (any of the seven) with a screwdriver for 
 [list]
 [*] Installed modules and the battery go back to your inventory first; the battery keeps its remaining charge, same as "Remove Battery".
 [*] A watch you are wearing or have favorited is never dismantled.
+[*] Once every watch of one kind is dismantled, clicking Craft again moves on to the next kind. Favorite any watch you want to keep.
 [*] A watch with a module from a mod that was removed can't be dismantled (that module can't come out); add that mod back and it can.
 [/list]
 General modules you don't need can be taken apart for parts with a screwdriver too, under the same conditions as watches. Each of the six has its own entry in the crafting list, for example "Dismantle Comms Module".

@@ -17,7 +17,7 @@ do
             and ui.CAPABILITIES and ui.CAPABILITIES.whatsNew and ui.WhatsNew then
         ui.WhatsNew.register({
             modId = "MinidoracatMiniMapWatchFor42",
-            since = "0.12.0",
+            since = "0.13.0",
             name = "IGUI_MinidoracatWatch_DockLabel",
             text = "IGUI_MinidoracatWatch_WhatsNew",
         })

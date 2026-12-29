@@ -1,23 +1,23 @@
-[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.12.2[/h1]
-[i]2026-12-24[/i]
+[h1]Minidoracat MiniMap - Map Watch for B42 42.23.0-0.13.0[/h1]
+[i]2026-12-29[/i]
 
 [b]English summary[/b]
 [list]
-[*] Fixed wrong locations in the Where to Get window. Only the text changed: spawn locations and odds are the same as before.
-[*] Aurora watches are in pawnshop display cases, not department stores. Aurora and ValuTech watches also turn up in display cases in clothing and gift stores.
-[*] ValuTech watches also appear at liquor store counters, and Cat Paw watches in gift stores.
-[*] Electronics, survival gear, fitness and toy storage is in homes and garages, not warehouses. Toy storage is also in storage units.
-[*] Spiffo Kids' Watches also appear on shelves and in boxes in Spiffo's kitchens, and Ranger watches in lockers in army tents, not barracks.
+[*] Dismantle spare General modules with a screwdriver: right-click the module, or pick its recipe in the crafting list. No surface or skill level needed.
+[*] A Comms Module gives 1 Radio Receiver. Directory, Positioning, Scanner, Detector and Light Modules give 1 Scrap Electronics each. Advanced and Core modules can't be dismantled.
+[*] Modules in nearby containers and on the ground count as materials. To keep a spare, put it in your inventory and favorite it.
+[*] After the last module of a kind, the crafting window may switch to another recipe. Check the recipe name before clicking Craft again.
+[*] Map watches already worked like this: once one kind is used up, Craft moves on to the next. Favorite any watch you want to keep.
 [/list]
 
-[h3]🔧 修正[/h3]
+[h3]✨ 新增[/h3]
 [list]
-[*] [b]「取得方式」有幾個地點寫錯，照著去找會撲空[/b]：寫錯和漏寫的都改對了；東西實際出現的地方與機率沒有變。
+[*] [b]用不到的模組可以拆成零件[/b]：名錄、定位、通訊、掃描、偵測、照明模組都可以用螺絲起子拆解，不用桌面、不需要電工等級。合成清單裡六種各有一條，例如「拆解通訊模組」。
 [list]
-[*] 極光：不在百貨公司，在當鋪的展示櫃；服裝店與禮品店的展示櫃也有，ValuTech 也是。
-[*] ValuTech 還會在酒類商店的櫃檯，貓爪還會在禮品店。
-[*] 寫成「倉庫裡的」電子用品箱、生存用品箱、健身器材箱與玩具箱，其實是住宅與車庫的箱子和櫃子；玩具的在倉儲單元也有。
-[*] Spiffo 兒童手錶也會在 Spiffo's 廚房的貨架與箱子裡；遊騎兵也會在軍用帳篷的儲物櫃，不是軍營寢室。
+[*] 通訊模組拆出 1 個無線電接收器，其他五種各拆出 1 個電子零件。做得出來的模組，拆掉拿回的比製作時用掉的少。
+[*] 裝在錶上的要先拆下來。拿在手上或加入收藏的不會被拆；旁邊容器裡和地上的也算材料，想留著的備用模組請先收進背包、加入收藏。
+[*] 拆完最後一個後，合成視窗可能自動改選別的配方，再按「製作」前請先看配方名稱。
+[*] 拆地圖手錶原本就會這樣：同一款拆完，再按「製作」會接著拆下一款。想留的手錶請先加入收藏。
+[*] 進階、核心模組，還有其他 MOD 的模組不能拆。
 [/list]
-[*] [b]簡體中文的殭屍有兩種寫法[/b]：統一成「丧尸」。
 [/list]
